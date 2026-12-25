@@ -1,0 +1,7 @@
+{
+  "omni": {
+    "deployment": {
+      "max_model_len": 16384
+    }
+  }
+}

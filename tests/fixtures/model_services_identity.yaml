@@ -1,0 +1,83 @@
+# Test fixture only. Placeholder paths; never use to start model services.
+# Model Service Configuration for P5 Local Model Serving
+version: "1.0"
+
+# Path to the isolated vLLM virtualenv python binary
+serving_python_bin: "/opt/omni-host/.venv-vllm/bin/python"
+serving_vllm_bin: "/opt/omni-host/.venv-vllm/bin/vllm"
+
+services:
+  embedding:
+    model_id: "Qwen/Qwen3-VL-Embedding-2B"
+    model_revision: "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda"
+    local_snapshot_path: "/opt/omni-host/.cache/huggingface/hub/models--Qwen--Qwen3-VL-Embedding-2B/snapshots/9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda"
+    runner: "pooling"
+    default_port: 8001
+    min_free_vram_mb: 12000
+    max_model_len: 8192
+    gpu_memory_utilization: 0.35
+    dtype: "bfloat16"
+    hf_overrides: {}
+    extra_args:
+      - "--trust-remote-code"
+
+  reranker:
+    model_id: "Qwen/Qwen3-VL-Reranker-2B"
+    model_revision: "4bd860ac4f15ad1897a214615cccc700f8f71818"
+    local_snapshot_path: "/opt/omni-host/.cache/huggingface/hub/models--Qwen--Qwen3-VL-Reranker-2B/snapshots/4bd860ac4f15ad1897a214615cccc700f8f71818"
+    runner: "pooling"
+    default_port: 8002
+    min_free_vram_mb: 12000
+    max_model_len: 8192
+    gpu_memory_utilization: 0.35
+    dtype: "bfloat16"
+    hf_overrides:
+      architectures:
+        - "Qwen3VLForSequenceClassification"
+      classifier_from_token:
+        - "no"
+        - "yes"
+      is_original_qwen3_reranker: true
+    extra_args:
+      - "--trust-remote-code"
+      # vLLM's default per-step budget on A100s is 2,048 tokens (and the image
+      # budget follows it), so one page filled a step.  Raised 2026-10-26; it
+      # did not change throughput under load (the reranker is compute-bound:
+      # a page search is ~40k text tokens plus 5 page images), and ranking
+      # was unchanged.  Kept because it does no harm.
+      - "--max-num-batched-tokens"
+      - "32768"
+
+  generation:
+    model_id: "Qwen/Qwen3.5-9B"
+    model_revision: "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    local_snapshot_path: "/opt/omni-host/.cache/huggingface/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    runner: "generate"
+    default_port: 8003
+    min_free_vram_mb: 24000
+    max_model_len: 16384
+    gpu_memory_utilization: 0.65
+    dtype: "bfloat16"
+    hf_overrides: {}
+    extra_args:
+      - "--trust-remote-code"
+      - "--reasoning-parser"
+      - "qwen3"
+      - "--default-chat-template-kwargs"
+      - '{"enable_thinking": false}'
+      - "--limit-mm-per-prompt"
+      - '{"image": 16, "video": 2}'
+      # Server-level structured-output setting (vLLM 0.28.0, xgrammar): Qwen3.5 otherwise pads guided JSON with unbounded
+      # whitespace until max_tokens (vllm-project/vllm#38696). Per-request disable_any_whitespace is ignored (#48765).
+      - "--structured-outputs-config"
+      - '{"backend":"xgrammar","disable_any_whitespace":true}'
+
+  experimental_minicpmo:
+    model_id: "openbmb/MiniCPM-o-4_5"
+    model_revision: "503e754207c94da6bb26850b4469f367c9ea3582"
+    local_snapshot_path: "/opt/omni-host/.cache/huggingface/hub/models--openbmb--MiniCPM-o-4_5/snapshots/503e754207c94da6bb26850b4469f367c9ea3582"
+    runner: "fastapi_omni"
+    default_port: 8004
+    enabled: false
+    target_physical_gpu: 1
+    dtype: "bfloat16"

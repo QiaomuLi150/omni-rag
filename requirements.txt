@@ -1,0 +1,62 @@
+# Omni-RAG core runtime dependencies (CPU-compatible).
+# Verified on Python 3.12.3.
+#
+# Installation profiles:
+#   1) CPU-only / portable dev & tests (recommended for CI and local dev):
+#        python3.12 -m venv .venv
+#        source .venv/bin/activate
+#        pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0
+#        pip install -r requirements-dev.txt
+#      For fully pinned reproducible CPU installs, use requirements-cpu.lock.
+#
+#   2) Optional GPU model serving (vLLM + CUDA):
+#        See requirements-serving.txt (separate serving venv recommended).
+#
+#   3) Optional PDF layout/OCR worker (CPU-only Docling + RapidOCR):
+#        See requirements-docparse.txt and scripts/setup_docparse.sh.
+#
+#   4) Optional OCR engine for src/ocr.py (not required by default):
+#        pip install rapidocr-onnxruntime
+
+# Web API & HTTP clients
+fastapi==0.141.1
+starlette==1.6.0
+uvicorn==0.52.4
+pydantic==2.13.4
+anyio==4.14.2
+httpx==0.28.1
+requests==2.34.2
+urllib3==2.7.0
+python-dotenv==1.2.3
+PyYAML==6.0.3
+
+# Core ML / NLP / Retrieval (CPU-compatible)
+torch==2.13.0
+transformers==5.19.0
+tokenizers==0.23.1
+sentence-transformers==6.1.0
+scikit-learn==1.8.0
+faiss-cpu==1.15.0
+qdrant-client==1.19.0
+qwen-vl-utils==0.0.14
+openai==3.8.0
+
+# Data & plotting
+numpy==2.5.2
+pandas==3.0.5
+pyarrow==25.0.1
+matplotlib==3.11.1
+
+# Document, image, audio & video handling
+pillow==12.3.0
+opencv-python-headless==5.0.0.93
+pypdf==6.16.2
+pymupdf==1.28.2
+pytesseract==0.3.13
+faster-whisper==1.2.1
+ctranslate2==4.8.2
+av==18.1.0
+imageio-ffmpeg==0.6.0
+
+# UI
+streamlit==1.63.0

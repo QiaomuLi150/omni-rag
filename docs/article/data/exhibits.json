@@ -1,0 +1,183 @@
+{
+ "note": "Numbers behind the article's tables. 'published' says whether the source record is in this repository.",
+ "reranking_comparison": {
+  "section": 4,
+  "source": "M21 v8 controlled reranking re-evaluation (development record)",
+  "published": false,
+  "model": "Qwen/Qwen3-VL-Reranker-2B 4bd860ac4f15ad1897a214615cccc700f8f71818",
+  "questions": 200,
+  "candidates_per_question": 20,
+  "image_candidates_per_question": 10,
+  "images_not_sent_A1_A2": {
+   "candidates_in_score_ties": [
+    1845,
+    1846
+   ],
+   "same_top5_between_runs": 164,
+   "top5_holds_all_support": [
+    17,
+    14
+   ],
+   "with_selector": [
+    44,
+    42
+   ],
+   "reranker_p95_ms": [
+    121.7,
+    115.9
+   ],
+   "mean_request_bytes": 6720,
+   "mean_prompt_tokens": 3466.0
+  },
+  "images_sent_B1_B2": {
+   "candidates_in_score_ties": [
+    31,
+    31
+   ],
+   "same_top5_between_runs": 193,
+   "top5_holds_all_support": [
+    66,
+    66
+   ],
+   "with_selector": [
+    73,
+    73
+   ],
+   "reranker_p95_ms": [
+    507.5,
+    429.7
+   ],
+   "mean_request_bytes": 573391,
+   "mean_prompt_tokens": 6009.7
+  },
+  "frozen_gate": {
+   "min_repeat_agreement": 0.95,
+   "max_latency_ratio": 1.5,
+   "latency_ratio": 4.38,
+   "outcome": "RERANKING_UNSTABLE"
+  }
+ },
+ "historical_tied_images": {
+  "section": 4,
+  "published": false,
+  "M16-X": {
+   "tied_image_rows": 1740,
+   "image_rows": 1875
+  }
+ },
+ "historical_funnel": {
+  "section": 3,
+  "published": false,
+  "reader": "Qwen/Qwen3.5-9B",
+  "M16-X": {
+   "questions": 200,
+   "union": 120,
+   "fusion": 85
+  },
+  "M36-R": {
+   "questions": 39,
+   "union": 27,
+   "fusion": 18,
+   "fusion_losses_that_were_images": "9 of 9"
+  }
+ },
+ "oracle": {
+  "section": 3,
+  "published": false,
+  "reader": "Qwen/Qwen3.5-9B",
+  "questions": 200,
+  "pipeline_exact": 60,
+  "gold_only_exact": 104,
+  "gold_only_exact_range": [
+   104,
+   105
+  ],
+  "closed_book_exact": 8
+ },
+ "positive_control": {
+  "section": 5,
+  "published": true,
+  "source": "docs/acceptance/M44_SAME_READER_IMAGE.md",
+  "cards": 4,
+  "Qwen3.8-27B_correct": 4,
+  "MiniCPM-o-4_5_correct": 4
+ },
+ "fault_injection": {
+  "section": 7,
+  "published": true,
+  "source": [
+   "docs/release/evidence/fault_injection_before.json",
+   "docs/release/evidence/fault_injection_after.json"
+  ],
+  "leaks_closed": 7,
+  "controls_unchanged": 6,
+  "approved_deliveries_kept": 11
+ },
+ "authorization_overhead_us": {
+  "section": 7,
+  "published": true,
+  "source": "docs/release/evidence/overhead_microbench.py",
+  "text": [
+   3.6,
+   3.7
+  ],
+  "image_ext4": [
+   146,
+   151
+  ],
+  "image_nfs": [
+   151,
+   170
+  ],
+  "samples": 2000,
+  "calls_per_sample": 50
+ },
+ "handoff_comparison": {
+  "section": 9,
+  "published": true,
+  "source": "docs/acceptance/HANDOFF_LIVE_RESULT.md",
+  "cases": 11,
+  "model_calls": 72,
+  "correct_in_both": 6,
+  "wrong_in_both": 4,
+  "gains": 0,
+  "regressions": 1
+ },
+ "same_reader_comparison": {
+  "section": 9,
+  "published": true,
+  "source": [
+   "docs/acceptance/M44_SAME_READER_IMAGE.md",
+   "docs/acceptance/traces/m44_score.json"
+  ],
+  "image_only": {
+   "cases": 10,
+   "withheld": 0,
+   "attached": 8
+  },
+  "text_answer": {
+   "cases": 5,
+   "withheld": 5,
+   "attached": 5
+  },
+  "unanswerable_abstained": {
+   "cases": 5,
+   "withheld": 5,
+   "attached": 1
+  },
+  "kv_cache_gib": {
+   "text_only": 12.14,
+   "images_enabled": 7.67
+  }
+ },
+ "ui_demonstration": {
+  "section": 11,
+  "published": true,
+  "source": "docs/acceptance/DEMONSTRATION_UI_RESULT.md",
+  "commit": "a39d043",
+  "workflows": 7,
+  "expected_answer_or_refusal": 7,
+  "model_calls": 17,
+  "withheld_page_shown_on_page": false
+ }
+}

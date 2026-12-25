@@ -1,0 +1,6 @@
+# Development and portable test dependencies (install alongside requirements.txt).
+# Verified on Python 3.12.3.
+-r requirements.txt
+
+pytest==9.1.1
+httpx2==2.12.0

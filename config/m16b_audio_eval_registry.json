@@ -1,0 +1,29 @@
+{
+  "version": "m16-b-audio-eval-v1",
+  "default_scope": "m16b_audio_eval",
+  "scopes": {
+    "m16b_audio_eval": {
+      "collection_name": "m16b_clotho_audio_eval_v1",
+      "collection_alias": null,
+      "serving_role": "m16b_isolated_evaluation_only",
+      "request_selectable": true,
+      "authorization_mode": "explicit_bounded_evaluation_scope",
+      "modality": "audio",
+      "dense_vector_name": "audio_native",
+      "dense_dim": 512,
+      "dense_model": "laion/clap-htsat-unfused",
+      "dense_revision": "8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a",
+      "sparse_vector_name": null,
+      "bm25_path": null,
+      "identity_field": "candidate_id",
+      "uses_persistent_engine": false,
+      "allow_degraded_fallback": false,
+      "required_payload": {
+        "dataset": "Clotho",
+        "representation": "native_waveform_clap_audio_embedding",
+        "source_partition": "omni.m9_caption_retrieval_partition/v1",
+        "authorization": "m16b_frozen_m9_eligible_pool"
+      }
+    }
+  }
+}

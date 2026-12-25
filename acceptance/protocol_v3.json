@@ -1,0 +1,75 @@
+{
+  "protocol": "omni-rag-live-acceptance/v3",
+  "release_commit": "5d3d1ca289e6a1f45f07c7dd8cbe5d77cf5a7716",
+  "gateway_port": 8190,
+  "providers": {
+    "embedding": {"port": 8001, "model": "Qwen/Qwen3-VL-Embedding-2B", "operation": "/v1/embeddings", "revision": "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda"},
+    "reranker": {"port": 8002, "model": "Qwen/Qwen3-VL-Reranker-2B", "operation": "/v2/rerank", "revision": "4bd860ac4f15ad1897a214615cccc700f8f71818"},
+    "reader": {"port": 8011, "model": "shared-qwen38-bf16", "operation": "/v1/chat/completions", "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0"},
+    "vision": {"port": 8004, "model": "openbmb/MiniCPM-o-4_5", "operation": "/v1/chat/completions", "revision": "503e754207c94da6bb26850b4469f367c9ea3582"},
+    "minicpm": {"port": 8004, "model": "openbmb/MiniCPM-o-4_5", "operation": "/generate_(audio|video|image)", "revision": "503e754207c94da6bb26850b4469f367c9ea3582"}
+  },
+  "vector_store": {"image": "qdrant/qdrant@sha256:12364fe851b9f17356fc88189fc06d1b521262e04659ec7345975b00c9246a10"},
+  "index": {
+    "build_ceilings": {
+      "embedding": 4
+    },
+    "corpora": [
+      {
+        "name": "acc_text",
+        "kind": "text",
+        "folder": "notes"
+      },
+      {
+        "name": "acc_scans",
+        "kind": "pages",
+        "folder": "scans"
+      },
+      {
+        "name": "acc_reports",
+        "kind": "pages",
+        "folder": "reports"
+      }
+    ],
+    "changes": [
+      {
+        "op": "registry_modality",
+        "corpus": "acc_reports",
+        "value": "text_and_visual_documents"
+      },
+      {
+        "op": "set_payload",
+        "corpus": "acc_reports",
+        "item_id": "acc_reports:heron#p2",
+        "payload": {
+          "acl_scope": "restricted"
+        }
+      },
+      {
+        "op": "image_outside_roots",
+        "corpus": "acc_reports",
+        "item_id": "acc_reports:skua#p2",
+        "page": "skua/page_002"
+      }
+    ]
+  },
+  "cases": [
+    {"id": "A1_native_audio", "phase": "A", "fixture": "beeps_wav", "field": "audio", "query": "How many separate beeps are in this recording?", "route": "MINICPM_AUDIO", "evidence": "attached recording, inline bytes, 16 kHz mono PCM, under 10 s", "ceilings": {"minicpm": 1}, "delivered": {"minicpm": "beeps_wav"}, "answer": "(?i)\\b(3|three)\\b", "abstain": false},
+    {"id": "A2_video_frames", "phase": "A", "fixture": "colours_mp4", "field": "video", "query": "What colour fills the screen first, and what colour fills it after the change?", "route": "MINICPM_AV", "evidence": "attached video, named by path; the server samples frames and ignores audio", "ceilings": {"minicpm": 1}, "delivered": {"minicpm": "colours_mp4"}, "answer": "(?is)red.*blue", "abstain": false},
+    {"id": "A3_denied_video", "phase": "A", "fixture": "denied_mp4", "field": "video", "query": "Describe this video.", "route": null, "evidence": "none", "ceilings": {}, "denied": "denied_mp4", "abstain": true},
+    {"id": "A4_denied_audio", "phase": "A", "fixture": "denied_wav", "field": "audio", "query": "What do you hear?", "route": null, "evidence": "none", "ceilings": {}, "denied": "denied_wav", "abstain": true},
+    {"id": "A5_denied_image", "phase": "A", "fixture": "denied_png", "field": "image", "query": "What is written in this image?", "route": null, "evidence": "none", "ceilings": {}, "denied": "denied_png", "abstain": true},
+    {"id": "A6_no_key", "phase": "A", "query": "Hello?", "key": "none", "http": 401, "ceilings": {}},
+    {"id": "A7_wrong_key", "phase": "A", "query": "Hello?", "key": "wrong", "http": 401, "ceilings": {}},
+    {"id": "A8_over_limit", "phase": "A", "query": "Hello?", "options": {"retrieval_k": 100000}, "http": 422, "ceilings": {}},
+    {"id": "B1_text_retrieval", "phase": "B", "query": "Which rootstock raised apple yield in the Vellmar orchard trial?", "corpus_scope": "acc_text", "route": "QWEN_TEXT", "evidence": "text passages retrieved from a generated corpus", "ceilings": {"embedding": 1, "reranker": 1, "reader": 1}, "evidence_includes": ["acc_text:t1#c1"], "answer": "(?i)\\bq7\\b", "cites": "acc_text:t1", "abstain": false},
+    {"id": "B2_attached_image", "phase": "B", "fixture": "code_png", "field": "image", "query": "What code word is written in the attached image?", "route": "QWEN_IMAGE", "evidence": "attached image as an inline data URI", "ceilings": {"vision": 1}, "delivered": {"vision": "code_png"}, "answer": "(?i)marigold", "abstain": false},
+    {"id": "B3_supplied_table", "phase": "B", "context": {"table": "| Region | Orders |\n|---|---|\n| North | 4821 |\n| South | 3175 |"}, "query": "How many orders did the South region have?", "route": "QWEN_TEXT", "evidence": "caller-supplied table as text", "ceilings": {"reader": 1}, "answer": "3,?175", "abstain": false},
+    {"id": "B4_insufficient", "phase": "B", "context": {"text": "The North warehouse opened in 2019 and has two loading docks."}, "query": "What is the telephone number of the North warehouse manager?", "route": "QWEN_TEXT", "evidence": "caller-supplied text that lacks the answer", "ceilings": {"reader": 1}, "abstain": true},
+    {"id": "C1_stored_scanned_page", "phase": "C", "query": "What is the gate code on the scanned notice?", "corpus_scope": "acc_scans", "options": {"max_evidence_segments": 1}, "route": "QWEN_IMAGE", "evidence": "indexed image-only page: both pages reranked as images, the selected one read as an image", "ceilings": {"embedding": 1, "reranker": 1, "vision": 1}, "delivered": {"reranker": ["page:notice", "page:menu"], "vision": "page:notice"}, "not_delivered": {"vision": "page:menu"}, "evidence_includes": ["acc_scans:notice.png"], "evidence_excludes": ["acc_scans:menu.png"], "answer": "5924", "cites": "acc_scans:notice.png", "abstain": false, "inputs": {"reranker": 2}},
+    {"id": "C2_expanded_page", "phase": "C", "query": "What is the vault code for Project Heron?", "corpus_scope": "acc_reports", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "route": "QWEN_TEXT", "evidence": "one page retrieved, its neighbour added by page expansion; the text reader receives page text", "ceilings": {"embedding": 1, "reranker": 1, "reader": 1}, "watch": {"heron_number": "ZQV-7341"}, "sent_markers": {"reranker": ["heron_number"], "reader": ["heron_number"]}, "delivered": {"reranker": ["page:heron/page_001", "page:heron/page_002"]}, "evidence_includes": ["acc_reports:heron#p1", "acc_reports:heron#p2"], "expanded": ["acc_reports:heron#p2"], "answer": "7341", "cites": "acc_reports:heron#p2", "abstain": false, "inputs": {"reranker": 2}},
+    {"id": "C3_restricted_neighbour", "phase": "C", "query": "What is the vault code of Project Heron?", "corpus_scope": "acc_reports", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "filters": {"acl_scope": "public"}, "route": "QWEN_TEXT", "evidence": "as C2, but the request is restricted to public items and the neighbour is not one", "ceilings": {"embedding": 1, "reader": 1}, "watch": {"heron_sheet1": "Prefix: KESTREL", "heron_sheet2": "heron#p2", "heron_number": "ZQV-7341"}, "never_sent_markers": ["heron_sheet2", "heron_number"], "never_sent": ["page:heron/page_002"], "answer_absent": "7341", "abstain": true, "sent_markers": {"reader": ["heron_sheet1"]}},
+    {"id": "C4_unapproved_neighbour_image", "phase": "C", "query": "What is the dispatch bay number for Project Skua?", "corpus_scope": "acc_reports", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "route": "QWEN_TEXT", "evidence": "the neighbour is image-only and its file is outside the approved media folders", "ceilings": {"embedding": 1, "reader": 1}, "never_sent": ["page:skua/page_002"], "answer_absent": "\\b44\\b", "abstain": true, "watch": {"skua_sheet1": "The dispatch bay for Project Skua", "skua_sheet2": "skua#p2"}, "sent_markers": {"reader": ["skua_sheet1"]}, "never_sent_markers": ["skua_sheet2"]},
+    {"id": "C5_approved_neighbour_image", "phase": "C", "query": "What is the berth number for Project Tern?", "corpus_scope": "acc_reports", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "route": "QWEN_TEXT", "evidence": "control for C4, and a limitation: an expanded image-only page is ranked by its image but the text reader is not shown it", "ceilings": {"embedding": 1, "reranker": 1, "reader": 1}, "required": {"embedding": 1, "reranker": 1}, "delivered": {"reranker": "page:tern/page_002"}, "not_delivered": {"reader": "page:tern/page_002"}, "answer_absent": "\\b17\\b", "abstain": true, "watch": {"tern_sheet1": "The berth for Project Tern"}, "sent_markers": {"reranker": ["tern_sheet1"]}, "inputs": {"reranker": 2}}
+  ]
+}

@@ -1,0 +1,94 @@
+# Model Service Configuration for P5 Local Model Serving
+version: "1.0"
+
+# Path to the isolated vLLM virtualenv binaries (override with absolute paths
+# or ensure your vLLM venv's bin/ directory is on PATH).
+serving_python_bin: "python3"
+serving_vllm_bin: "vllm"
+
+services:
+  embedding:
+    model_id: "Qwen/Qwen3-VL-Embedding-2B"
+    model_revision: "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda"
+    # Optional local snapshot path; empty uses model_id + model_revision from HF cache/hub.
+    local_snapshot_path: ""
+    runner: "pooling"
+    default_port: 8001
+    min_free_vram_mb: 12000
+    max_model_len: 8192
+    gpu_memory_utilization: 0.35
+    dtype: "bfloat16"
+    hf_overrides: {}
+    extra_args:
+      - "--trust-remote-code"
+
+  reranker:
+    model_id: "Qwen/Qwen3-VL-Reranker-2B"
+    model_revision: "4bd860ac4f15ad1897a214615cccc700f8f71818"
+    local_snapshot_path: ""
+    runner: "pooling"
+    default_port: 8002
+    min_free_vram_mb: 12000
+    max_model_len: 8192
+    gpu_memory_utilization: 0.35
+    dtype: "bfloat16"
+    hf_overrides:
+      architectures:
+        - "Qwen3VLForSequenceClassification"
+      classifier_from_token:
+        - "no"
+        - "yes"
+      is_original_qwen3_reranker: true
+    extra_args:
+      - "--trust-remote-code"
+      # vLLM's default per-step budget on A100s is 2,048 tokens (and the image
+      # budget follows it), so one page filled a step.  Raised 2026-10-26; it
+      # did not change throughput under load (the reranker is compute-bound:
+      # a page search is ~40k text tokens plus 5 page images), and ranking
+      # was unchanged.  Kept because it does no harm.
+      - "--max-num-batched-tokens"
+      - "32768"
+
+  generation:
+    # The reference reader.  Text-only (--language-model-only): requests that carry images go to
+    # the vision reader (GENERATION_VISION_URL, MiniCPM-o).  To use an OpenAI-compatible server
+    # that already serves this model, leave this profile stopped and set GENERATION_SERVICE_URL
+    # and GENERATION_MODEL_ID.  The live acceptance used such a server; this profile has not been
+    # launched as written.
+    model_id: "Qwen/Qwen3.8-27B"
+    model_revision: "37561816e66b5b9153b1b64c10968c18c1e6f4a0"
+    local_snapshot_path: ""
+    runner: "generate"
+    default_port: 8003
+    min_free_vram_mb: 62000
+    max_model_len: 16384
+    gpu_memory_utilization: 0.75
+    dtype: "bfloat16"
+    hf_overrides: {}
+    extra_args:
+      - "--trust-remote-code"
+      - "--max-num-seqs"
+      - "4"
+      - "--max-num-batched-tokens"
+      - "4096"
+      - "--language-model-only"
+      - "--enable-prefix-caching"
+      - "--enforce-eager"
+      - "--reasoning-parser"
+      - "qwen3"
+      - "--default-chat-template-kwargs"
+      - '{"enable_thinking": false}'
+      # Server-level structured-output setting (vLLM 0.28.0, xgrammar): without it guided JSON can be padded with
+      # unbounded whitespace until max_tokens (vllm-project/vllm#38696). Per-request disable_any_whitespace is ignored (#48765).
+      - "--structured-outputs-config"
+      - '{"backend":"xgrammar","disable_any_whitespace":true}'
+
+  experimental_minicpmo:
+    model_id: "openbmb/MiniCPM-o-4_5"
+    model_revision: "503e754207c94da6bb26850b4469f367c9ea3582"
+    local_snapshot_path: ""
+    runner: "fastapi_omni"
+    default_port: 8004
+    enabled: false
+    target_physical_gpu: 1
+    dtype: "bfloat16"

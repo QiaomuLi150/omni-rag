@@ -1,0 +1,7 @@
+# The document-parsing environment (.venv-docparse): Docling for PDFs, RapidOCR for scans.
+# Kept apart from the serving environment; scripts/docparse_worker.py runs in it, CPU only.
+# Versions the tests and measurements in docs/sdd/MILESTONE_REPORT_4.md were made with.
+# Install with scripts/setup_docparse.sh (PyTorch from its CPU index first).
+docling==2.143.0
+rapidocr==3.10.0
+onnxruntime==1.31.1

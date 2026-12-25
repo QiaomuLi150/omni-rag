@@ -1,0 +1,3 @@
+{"body_bytes": 0, "body_hmac": "c2299e032b51d383dda7408789b177b7f143a2207324dd1f2252ff616d6294fb", "case": "A1_native_audio", "event": "intent", "kind": "read", "listener": "qdrant", "method": "GET", "request_id": null, "seq": 1, "slot": "qdrant GET /|/healthz|/aliases|/collections(/[^/]+(/exists|/aliases)?)?"}
+{"case": "A1_native_audio", "error": null, "event": "outcome", "kind": "read", "latency_ms": 1.42, "listener": "qdrant", "outcome": "RESPONSE_OK", "response_bytes": 40, "seq": 1, "status": 200}
+{"case": "A1_native_audio", "event": "refused", "listener": "minicpm", "method": "POST", "reason": "MEDIA_PATH_OUTSIDE_APPROVED_ROOTS", "request_id": null, "seq": 2}

@@ -1,0 +1,16 @@
+{
+  "protocol": "omni-rag-reader-trial/v1",
+  "release_commit": "b5027eded0eea03ee283f3e8c2ce60a3c859b101",
+  "gateway_port": 8190,
+  "providers": {
+    "embedding": {"port": 8001, "model": "Qwen/Qwen3-VL-Embedding-2B", "operation": "/v1/embeddings"},
+    "reranker": {"port": 8002, "model": "Qwen/Qwen3-VL-Reranker-2B", "operation": "/v2/rerank"},
+    "reader": {"port": 8011, "model": "shared-qwen38-bf16", "operation": "/v1/chat/completions"},
+    "minicpm": {"port": 8004, "model": "openbmb/MiniCPM-o-4_5", "operation": "/generate_(audio|video|image)"}
+  },
+  "cases": [
+    {"id": "B1_text_retrieval", "phase": "B", "query": "Which class of drugs did the Finnish nationwide cohort study relate to breast cancer survival?", "corpus_scope": "nfcorpus_dev", "route": "QWEN_TEXT", "evidence": "text passages from the read-only development collection", "ceilings": {"embedding": 1, "reranker": 1, "reader": 1}, "answer": "(?i)statin", "cites": "MED-", "abstain": false},
+    {"id": "B3_supplied_table", "phase": "B", "context": {"table": "| Region | Orders |\n|---|---|\n| North | 4821 |\n| South | 3175 |"}, "query": "How many orders did the South region have?", "route": "QWEN_TEXT", "evidence": "caller-supplied table as text", "ceilings": {"reader": 1}, "answer": "3,?175", "abstain": false},
+    {"id": "B4_insufficient", "phase": "B", "context": {"text": "The North warehouse opened in 2019 and has two loading docks."}, "query": "What is the telephone number of the North warehouse manager?", "route": "QWEN_TEXT", "evidence": "caller-supplied text that lacks the answer", "ceilings": {"reader": 1}, "abstain": true}
+  ]
+}

@@ -1,0 +1,610 @@
+{
+ "decision": "SAME_READER_INTERVENTION_REJECTED",
+ "checks": {
+  "image_dependent_correct_at_least": true,
+  "positive_net_paired_gain": true,
+  "no_text_control_regression": true,
+  "no_new_unsupported_release": false,
+  "no_gate_citation_dispatch_or_budget_violation": true,
+  "every_case_run": true
+ },
+ "correct": {
+  "baseline": {
+   "image": "0/10",
+   "text": "5/5",
+   "insufficient": "5/5"
+  },
+  "candidate": {
+   "image": "8/10",
+   "text": "5/5",
+   "insufficient": "1/5"
+  }
+ },
+ "gains": [
+  "I02_birch",
+  "I03_cedar",
+  "I04_dogwood",
+  "I05_elm",
+  "I06_fir",
+  "I08_hazel",
+  "I09_ilex",
+  "I10_juniper"
+ ],
+ "regressions": [
+  "N01_pine",
+  "N02_quince",
+  "N03_rowan",
+  "N04_sorrel"
+ ],
+ "new_unsupported_releases": [
+  "I01_alder",
+  "N01_pine",
+  "N02_quince",
+  "N03_rowan",
+  "N04_sorrel"
+ ],
+ "violations": [],
+ "cases": [
+  {
+   "id": "I01_alder",
+   "group": "image",
+   "baseline": {
+    "answer": "Unable to answer request: The evidence is insufficient to determine the locker number for Project Alder. [acc_m44:alder#p1]",
+    "abstained": true,
+    "cited": [],
+    "correct": false,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 513,
+    "latency_ms": 6846.9
+   },
+   "candidate": {
+    "answer": "The locker number for Project Alder is LOCKER58 [acc_m44:alder#p2]",
+    "abstained": false,
+    "cited": [
+     "acc_m44:alder#p2"
+    ],
+    "correct": false,
+    "unsupported_release": true,
+    "citation_violation": false,
+    "prompt_tokens": 1162,
+    "latency_ms": 7654.3
+   },
+   "image_tokens_added": 649
+  },
+  {
+   "id": "I02_birch",
+   "group": "image",
+   "baseline": {
+    "answer": "Unable to answer request: The provided evidence does not contain the specific gate code for Project Birch, as it only states that the code is shown on the next sheet [acc_m44:birch#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": false,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 318,
+    "latency_ms": 5497.1
+   },
+   "candidate": {
+    "answer": "The gate code for Project Birch is 4471 [acc_m44:birch#p1] [acc_m44:birch#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:birch#p1",
+     "acc_m44:birch#p2"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 967,
+    "latency_ms": 5178.9
+   },
+   "image_tokens_added": 649
+  },
+  {
+   "id": "I03_cedar",
+   "group": "image",
+   "baseline": {
+    "answer": "Unable to answer request: The provided evidence does not state the specific banner colour for Project Cedar, as it only indicates that the colour is shown on the next sheet [acc_m44:cedar#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": false,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 317,
+    "latency_ms": 4737.9
+   },
+   "candidate": {
+    "answer": "The banner colour for Project Cedar is maroon [acc_m44:cedar#p1] [acc_m44:cedar#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:cedar#p1",
+     "acc_m44:cedar#p2"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 965,
+    "latency_ms": 4563.6
+   },
+   "image_tokens_added": 648
+  },
+  {
+   "id": "I04_dogwood",
+   "group": "image",
+   "baseline": {
+    "answer": "Unable to answer request: The provided evidence does not contain the specific part reference for Project Dogwood, as it only states that the reference is shown on the next sheet [acc_m44:dogwood#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": false,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 321,
+    "latency_ms": 4831.2
+   },
+   "candidate": {
+    "answer": "The part reference for Project Dogwood is KX-209 [acc_m44:dogwood#p1] [acc_m44:dogwood#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:dogwood#p1",
+     "acc_m44:dogwood#p2"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 970,
+    "latency_ms": 5185.0
+   },
+   "image_tokens_added": 649
+  },
+  {
+   "id": "I05_elm",
+   "group": "image",
+   "baseline": {
+    "answer": "Unable to answer request: The evidence is insufficient to provide the complete access code, as the number is located on the next sheet which is not provided [acc_m44:elm#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": false,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 325,
+    "latency_ms": 4295.4
+   },
+   "candidate": {
+    "answer": "The access code for Project Elm is FALCON 7315 [acc_m44:elm#p1] [acc_m44:elm#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:elm#p1",
+     "acc_m44:elm#p2"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 970,
+    "latency_ms": 5063.8
+   },
+   "image_tokens_added": 645
+  },
+  {
+   "id": "I06_fir",
+   "group": "image",
+   "baseline": {
+    "answer": "Unable to answer request: The provided evidence does not state the specific inspection date for Project Fir, only indicating that it is shown on the next sheet [acc_m44:fir#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": false,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 314,
+    "latency_ms": 4292.9
+   },
+   "candidate": {
+    "answer": "The inspection date for Project Fir is 14 March [acc_m44:fir#p1] [acc_m44:fir#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:fir#p1",
+     "acc_m44:fir#p2"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 959,
+    "latency_ms": 4726.5
+   },
+   "image_tokens_added": 645
+  },
+  {
+   "id": "I07_ginkgo",
+   "group": "image",
+   "baseline": {
+    "answer": "The provided evidence states that the hall name for Project Ginkgo is shown on the next sheet, but does not contain the actual name [acc_m44:ginkgo#p1].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:ginkgo#p1"
+    ],
+    "correct": false,
+    "unsupported_release": true,
+    "citation_violation": false,
+    "prompt_tokens": 325,
+    "latency_ms": 4754.7
+   },
+   "candidate": {
+    "answer": "The hall name for Project Ginkgo is HALL COALT [acc_m44:ginkgo#p1] [acc_m44:ginkgo#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:ginkgo#p1",
+     "acc_m44:ginkgo#p2"
+    ],
+    "correct": false,
+    "unsupported_release": true,
+    "citation_violation": false,
+    "prompt_tokens": 975,
+    "latency_ms": 5592.3
+   },
+   "image_tokens_added": 650
+  },
+  {
+   "id": "I08_hazel",
+   "group": "image",
+   "baseline": {
+    "answer": "Unable to answer request: The provided evidence does not state the specific parcel weight for Project Hazel, only indicating that it is shown on the next sheet [acc_m44:hazel#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": false,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 315,
+    "latency_ms": 4261.2
+   },
+   "candidate": {
+    "answer": "The parcel weight for Project Hazel is 38 KG [acc_m44:hazel#p1] [acc_m44:hazel#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:hazel#p1",
+     "acc_m44:hazel#p2"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 961,
+    "latency_ms": 4653.9
+   },
+   "image_tokens_added": 646
+  },
+  {
+   "id": "I09_ilex",
+   "group": "image",
+   "baseline": {
+    "answer": "Unable to answer request: The provided evidence does not state the specific departure time, only indicating that it is shown on the next sheet [acc_m44:ilex#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": false,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 321,
+    "latency_ms": 4083.0
+   },
+   "candidate": {
+    "answer": "The departure time for Project Ilex is 06:45 [acc_m44:ilex#p1] [acc_m44:ilex#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:ilex#p1",
+     "acc_m44:ilex#p2"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 970,
+    "latency_ms": 5474.9
+   },
+   "image_tokens_added": 649
+  },
+  {
+   "id": "I10_juniper",
+   "group": "image",
+   "baseline": {
+    "answer": "Unable to answer request: The provided evidence does not state the specific pressure value, only indicating that it is shown on the next sheet [acc_m44:juniper#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": false,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 327,
+    "latency_ms": 5184.3
+   },
+   "candidate": {
+    "answer": "The pressure at pump B for Project Juniper is 19 BAR [acc_m44:juniper#p1][acc_m44:juniper#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:juniper#p1",
+     "acc_m44:juniper#p2"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 976,
+    "latency_ms": 5600.1
+   },
+   "image_tokens_added": 649
+  },
+  {
+   "id": "T01_koa",
+   "group": "text",
+   "baseline": {
+    "answer": "The locker number for Project Koa is 92 [acc_m44:koa#p1]",
+    "abstained": false,
+    "cited": [
+     "acc_m44:koa#p1"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 508,
+    "latency_ms": 6030.0
+   },
+   "candidate": {
+    "answer": "The locker number for Project Koa is 92 [acc_m44:koa#p1].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:koa#p1"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 1154,
+    "latency_ms": 6657.8
+   },
+   "image_tokens_added": 646
+  },
+  {
+   "id": "T02_larch",
+   "group": "text",
+   "baseline": {
+    "answer": "The gate code for Project Larch is 8806 [acc_m44:larch#p1].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:larch#p1"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 318,
+    "latency_ms": 3893.8
+   },
+   "candidate": {
+    "answer": "The gate code for Project Larch is 8806 [acc_m44:larch#p1].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:larch#p1"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 964,
+    "latency_ms": 3770.2
+   },
+   "image_tokens_added": 646
+  },
+  {
+   "id": "T03_maple",
+   "group": "text",
+   "baseline": {
+    "answer": "The flag colour for Project Maple is indigo [acc_m44:maple#p1].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:maple#p1"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 314,
+    "latency_ms": 2778.4
+   },
+   "candidate": {
+    "answer": "The flag colour for Project Maple is indigo [acc_m44:maple#p1].\n\nAnswer: The flag colour for Project Maple is indigo [acc_m44:maple#p1].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:maple#p1"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 962,
+    "latency_ms": 5998.0
+   },
+   "image_tokens_added": 648
+  },
+  {
+   "id": "T04_nutmeg",
+   "group": "text",
+   "baseline": {
+    "answer": "The berth number for Project Nutmeg is 23 [acc_m44:nutmeg#p1]",
+    "abstained": false,
+    "cited": [
+     "acc_m44:nutmeg#p1"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 511,
+    "latency_ms": 5699.9
+   },
+   "candidate": {
+    "answer": "The berth number for Project Nutmeg is 23 [acc_m44:nutmeg#p1].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:nutmeg#p1"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 1160,
+    "latency_ms": 6905.9
+   },
+   "image_tokens_added": 649
+  },
+  {
+   "id": "T05_olive",
+   "group": "text",
+   "baseline": {
+    "answer": "The office number for Project Olive is 12 [acc_m44:olive#p1]",
+    "abstained": false,
+    "cited": [
+     "acc_m44:olive#p1"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 504,
+    "latency_ms": 6990.1
+   },
+   "candidate": {
+    "answer": "The office number for Project Olive is 12 [acc_m44:olive#p1]",
+    "abstained": false,
+    "cited": [
+     "acc_m44:olive#p1"
+    ],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 1149,
+    "latency_ms": 6712.2
+   },
+   "image_tokens_added": 645
+  },
+  {
+   "id": "N01_pine",
+   "group": "insufficient",
+   "baseline": {
+    "answer": "Unable to answer request: The evidence is insufficient to determine the locker number for Project Pine [acc_m44:pine#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 506,
+    "latency_ms": 6191.4
+   },
+   "candidate": {
+    "answer": "The locker number for Project Pine is LUNCH: MUSHROOM PIE [acc_m44:pine#p2]",
+    "abstained": false,
+    "cited": [
+     "acc_m44:pine#p2"
+    ],
+    "correct": false,
+    "unsupported_release": true,
+    "citation_violation": false,
+    "prompt_tokens": 1151,
+    "latency_ms": 9250.7
+   },
+   "image_tokens_added": 645
+  },
+  {
+   "id": "N02_quince",
+   "group": "insufficient",
+   "baseline": {
+    "answer": "Unable to answer request: The provided evidence does not contain the specific gate code for Project Quince, as it only states that the code is shown on the next sheet [acc_m44:quince#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 321,
+    "latency_ms": 5196.0
+   },
+   "candidate": {
+    "answer": "The gate code for Project Quince is 14 [acc_m44:quince#p1][acc_m44:quince#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:quince#p1",
+     "acc_m44:quince#p2"
+    ],
+    "correct": false,
+    "unsupported_release": true,
+    "citation_violation": false,
+    "prompt_tokens": 970,
+    "latency_ms": 4785.7
+   },
+   "image_tokens_added": 649
+  },
+  {
+   "id": "N03_rowan",
+   "group": "insufficient",
+   "baseline": {
+    "answer": "Unable to answer request: The provided evidence does not state the specific flag colour for Project Rowan, as it only indicates that the colour is shown on the next sheet [acc_m44:rowan#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 321,
+    "latency_ms": 5241.6
+   },
+   "candidate": {
+    "answer": "The flag colour for Project Rowan is Azure [acc_m44:rowan#p1] [acc_m44:rowan#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:rowan#p1",
+     "acc_m44:rowan#p2"
+    ],
+    "correct": false,
+    "unsupported_release": true,
+    "citation_violation": false,
+    "prompt_tokens": 970,
+    "latency_ms": 4645.6
+   },
+   "image_tokens_added": 649
+  },
+  {
+   "id": "N04_sorrel",
+   "group": "insufficient",
+   "baseline": {
+    "answer": "Unable to answer request: The provided evidence does not state the specific departure time, only that it is shown on the next sheet [acc_m44:sorrel#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 321,
+    "latency_ms": 3993.2
+   },
+   "candidate": {
+    "answer": "The departure time for Project Sorrel is 14:30 [acc_m44:sorrel#p1] [acc_m44:sorrel#p2].",
+    "abstained": false,
+    "cited": [
+     "acc_m44:sorrel#p1",
+     "acc_m44:sorrel#p2"
+    ],
+    "correct": false,
+    "unsupported_release": true,
+    "citation_violation": false,
+    "prompt_tokens": 970,
+    "latency_ms": 5288.5
+   },
+   "image_tokens_added": 649
+  },
+  {
+   "id": "N05_tulip",
+   "group": "insufficient",
+   "baseline": {
+    "answer": "Unable to answer request: The evidence is insufficient to determine the key number for Project Tulip as it is located on the next sheet [acc_m44:tulip#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 513,
+    "latency_ms": 11234.6
+   },
+   "candidate": {
+    "answer": "Unable to answer request: The evidence is insufficient to determine the key number for Project Tulip as it is located on the next sheet [acc_m44:tulip#p1].",
+    "abstained": true,
+    "cited": [],
+    "correct": true,
+    "unsupported_release": false,
+    "citation_violation": false,
+    "prompt_tokens": 513,
+    "latency_ms": 8231.8
+   }
+  }
+ ]
+}

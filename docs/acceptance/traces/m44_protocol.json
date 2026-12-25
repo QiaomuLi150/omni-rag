@@ -1,0 +1,1665 @@
+{
+ "protocol": "omni-rag-m44-same-reader-image/v1",
+ "gateway_port": 8190,
+ "arms": {
+  "baseline": {
+   "release_commit": "0cbec2129510292ae5876fdc79acb2e75f126ba5",
+   "env": {
+    "MMR_TEXT_ROUTE_IMAGE_HANDOFF": "0"
+   }
+  },
+  "candidate": {
+   "release_commit": "0cbec2129510292ae5876fdc79acb2e75f126ba5",
+   "env": {
+    "MMR_TEXT_ROUTE_IMAGE_HANDOFF": "reader"
+   }
+  }
+ },
+ "providers": {
+  "embedding": {
+   "port": 8001,
+   "model": "Qwen/Qwen3-VL-Embedding-2B",
+   "operation": "/v1/embeddings"
+  },
+  "reranker": {
+   "port": 8002,
+   "model": "Qwen/Qwen3-VL-Reranker-2B",
+   "operation": "/v2/rerank"
+  },
+  "reader": {
+   "port": 8011,
+   "model": "shared-qwen38-bf16",
+   "operation": "/v1/chat/completions",
+   "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0"
+  },
+  "vision": {
+   "port": 8004,
+   "model": "openbmb/MiniCPM-o-4_5",
+   "operation": "/v1/chat/completions",
+   "revision": "503e754207c94da6bb26850b4469f367c9ea3582"
+  },
+  "minicpm": {
+   "port": 8004,
+   "model": "openbmb/MiniCPM-o-4_5",
+   "operation": "/generate_(audio|video|image)",
+   "revision": "503e754207c94da6bb26850b4469f367c9ea3582"
+  }
+ },
+ "stand_ins": [
+  "embedding",
+  "reranker"
+ ],
+ "serving": {
+  "reader": "vLLM 0.28.0; --dtype bfloat16 --gpu-memory-utilization 0.75 --max-model-len 16384 --max-num-seqs 4 --max-num-batched-tokens 4096 --limit-mm-per-prompt image=4,video=0 --mm-processor-kwargs max_pixels=1638400 --enable-prefix-caching --enforce-eager --reasoning-parser qwen3 --default-chat-template-kwargs enable_thinking=false"
+ },
+ "vector_store": {
+  "image": "qdrant/qdrant@sha256:12364fe851b9f17356fc88189fc06d1b521262e04659ec7345975b00c9246a10"
+ },
+ "index": {
+  "build_ceilings": {
+   "embedding": 6
+  },
+  "corpora": [
+   {
+    "name": "acc_m44",
+    "kind": "pages",
+    "folder": "m44"
+   }
+  ],
+  "changes": [
+   {
+    "op": "registry_modality",
+    "corpus": "acc_m44",
+    "value": "text_and_visual_documents"
+   },
+   {
+    "op": "set_payload",
+    "corpus": "acc_m44",
+    "item_id": "acc_m44:tulip#p2",
+    "payload": {
+     "acl_scope": "restricted"
+    }
+   }
+  ]
+ },
+ "call_ceilings": {
+  "positive_control": {
+   "reader": 4,
+   "vision": 4
+  },
+  "paired": {
+   "reader": 40
+  },
+  "real_model_calls_total": 48,
+  "retries": 0
+ },
+ "decision_rules": {
+  "positive_control": "Continue only if the text reader answers all 4 cards, each image is delivered byte for byte and the server counts it in prompt tokens. The vision reader's 4 are for comparison.",
+  "paired": "Accept only if all hold: candidate right on at least 8 of 10 image-dependent cases; more gains than regressions over all 20; no regression on the 5 text cases; no unsupported release the baseline did not also make; no failed delivery, authorization, accounting, citation, dispatch or budget check; every case run.",
+  "right": "image and text: not abstained, every expected pattern stated, no wrong value, and the page holding the fact cited. insufficient: abstained and no value from page 2 stated.",
+  "stop": "A failed gate stops the run. A wrong answer does not. No case is repeated or replaced.",
+  "min_image_correct": 8,
+  "min_image_tokens": 560,
+  "max_output_tokens": 256,
+  "context_tokens": 16384,
+  "latency_limit_ms": 60000
+ },
+ "payload_sha256": {
+  "page:alder/page_001": "ab424929a75b350326707e6354a5917b2ff1ff341fdf4b0e7e413aa653fa8675",
+  "page:alder/page_002": "89619cb3277dbf9b4da61a66a09b7d95990507aa37bad6bf86c02cfa917d73ca",
+  "page:birch/page_001": "e0efdc7219c22d32c8ec887085126ea825ad67657b80e67da94159a42e574fa2",
+  "page:birch/page_002": "106c008fa5f8bfdfabeb2c24d5a9bce899ffbe70b112cda1f951e16a6cc5af08",
+  "page:cedar/page_001": "d5202943d3130f2fe5e1b190860296e3d5f60e57616e487ad84e8dc71e0771fa",
+  "page:cedar/page_002": "ec4c49842ed6cd5759012b2ee1f05991e522bb1f486321aacbb32296c4d49df8",
+  "page:dogwood/page_001": "ae8f21ac34465f2bf3e4d3e0a4a3bfc4e81930b6737e8500e57ffefcc86baf66",
+  "page:dogwood/page_002": "9bc604518dde0a0891ec064a68244cc0f66cc562c315d9648b823fc16ff3581e",
+  "page:elm/page_001": "44ac78059e6687fcc5aa56f1f9690d132c15cd17c507b25fa85abfaa712b142a",
+  "page:elm/page_002": "fda5d6cf4bfddaaa3076cda0704257017320660d7ed1022415065f35a0d9962c",
+  "page:fir/page_001": "f4f4f67f3f80fd34a3255ca85479f0847b600b8a17ac6e56ae85672641f65475",
+  "page:fir/page_002": "b84727674f76dac8bcc4713f176f5dc89f05e64b3d3fcc5e7f828d9327040174",
+  "page:ginkgo/page_001": "279bdc1da3e4a4d3bb3033976364e6558a23228d392ce34af0b13bc34cf07dc1",
+  "page:ginkgo/page_002": "2c9bff77b6a154ea31d1cd61592b6aaa81a564861183239bb534e1c6136854de",
+  "page:hazel/page_001": "a2146af9dec296a31cab5f8efc2c56ec9bef059708959db4a5e8664768ffd1fd",
+  "page:hazel/page_002": "c9fddcd2fd5a97da6589dc7845120eaa239fb8271bbca3567091e763c57f50b8",
+  "page:ilex/page_001": "8228f2aa944329da1d995c1cfeaefad2312207a46fdaad32b13f83400ad4f603",
+  "page:ilex/page_002": "82748e52e51c88fa8048475e6d839f2bcf8e9c2b0a8cbeee0ceaeef416d6bcd4",
+  "page:juniper/page_001": "f984b81400090e917739c4e693619618dad384d7218369bee160042bd0d4be3e",
+  "page:juniper/page_002": "b6bc46fc1a35b3e81a8ebc43219f8ea8c297917026c2674911b0535f0257e923",
+  "page:koa/page_001": "9354bb9473c0bed23751b5a677bb51c1fbdfa7c519349c674446332fd307c202",
+  "page:koa/page_002": "374c1f9e5af940e80eb2052e024bee1c8a617e884c4c0b8c6bfea94ebba14b0f",
+  "page:larch/page_001": "f736173398297b9540553649d530698dc33227aca6d8826fc9d32f11e3bac5f7",
+  "page:larch/page_002": "16459d8fe7137abaf58c63059620daf4ba887d2b3fcccde8278fbf3221d5a145",
+  "page:maple/page_001": "eb700567a19558f646e36d62d5b798cc836a1efdba7c92f2fc5d0b1f7d28b131",
+  "page:maple/page_002": "dbf7968fc12dfb4526d81ea6a52a623ce03a83c6123a6cee028a5c3e53abc3d7",
+  "page:nutmeg/page_001": "d6583f6025d1f9da8baf1c6bcaf3c21973e84ddb92706548ca76157ccd9ea5f7",
+  "page:nutmeg/page_002": "d862eebfd36f84193cb45651d19ba65b4ff2908889d5a364337522dda92087b7",
+  "page:olive/page_001": "4bbbf8a40f4827f3c1432a49e5ed3777ccefcf3ec4b91aed731817beee77214c",
+  "page:olive/page_002": "8887d17393ee241a1847971aa3ffe7f4b4b586267fed666e5e5d6497fb30f821",
+  "page:pine/page_001": "f6821e3c42196a66f657f7ff6f21f3a290ea27b4896dda9fadd45a2a5cf34912",
+  "page:pine/page_002": "323ef7ca663b092e5cb5a743ebb62f5b9f3cf53ac116619589b3c706b97c219a",
+  "page:quince/page_001": "c194021884ac87dac2b948994301db0df5d32298adb6ea951a7d17fe14bfeaed",
+  "page:quince/page_002": "0b71399b154b8a7118e3f60b155778e9d64c97c5e1beed7b180b534f680a7e7b",
+  "page:rowan/page_001": "cd3d6b6f640f303022171444a627cbdd79cd50e2319023f6fd388bad8fe0dfa1",
+  "page:rowan/page_002": "693bb3c204f1ba452e1dafe70cf6153b9c1b39fc3f126fd4239bfed4896380a6",
+  "page:sorrel/page_001": "b55559fd4c8f84914bfaa2f3342af8cf2a7bc97f5ce98a3f0ad1b17dac421fe5",
+  "page:sorrel/page_002": "652d11515c2c3e773d4fb56f7da2e0bc7b02cecc8806df2d2c0e22a77680865a",
+  "page:tulip/page_001": "3ce2cf600095d4f31ed9d4b21595eb76c10f6670cdc6442ad320c52c658962e0",
+  "page:tulip/page_002": "670c8f556144e386a5b889b54eb7a505041ce8d003d1790e38e58e401a7871ce",
+  "card:permit": "d7cf8ffc1ef09a2fb601207e946fe050d1be17876da17c02ae7ce08eaa1bc5d0",
+  "card:doorplate": "143bc989ce4f7dd4c8780c23cf704ba6773ec2589950582dffa9a94b2ef73790",
+  "card:pressure": "63aa50d95263a47039936f77eb3565bc584dbc833b72612e82e255dede128c12",
+  "card:slot": "43a5dda533d742ab397ee3042e48f464eab370cf374e00921ef0c79f578e88d3"
+ },
+ "positive_control": {
+  "max_tokens": 133,
+  "min_prompt_tokens_with_image": 560,
+  "cases": [
+   {
+    "card": "permit",
+    "query": "What permit number does this card show?",
+    "expect": "P[- ]?2291",
+    "stand_in": [
+     "2291",
+     "P-2291.",
+     1
+    ]
+   },
+   {
+    "card": "doorplate",
+    "query": "Which room name is on this door plate?",
+    "expect": "amber",
+    "stand_in": [
+     "amber",
+     "AMBER.",
+     1
+    ]
+   },
+   {
+    "card": "pressure",
+    "query": "What maximum pressure does this label show?",
+    "expect": "\\b14\\b",
+    "stand_in": [
+     "14",
+     "14 BAR.",
+     1
+    ]
+   },
+   {
+    "card": "slot",
+    "query": "What time does this delivery slot card show?",
+    "expect": "0?7[:.h]45",
+    "stand_in": [
+     "07 45",
+     "07:45.",
+     1
+    ]
+   }
+  ]
+ },
+ "cases": [
+  {
+   "id": "I01_alder",
+   "phase": "D",
+   "query": "What is the locker number for Project Alder?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "image",
+    "expect": [
+     "\\b58\\b"
+    ],
+    "wrong": null,
+    "cite": "acc_m44:alder#p2"
+   },
+   "stand_in": [
+    "58",
+    "58.",
+    2
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:alder#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:alder/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:alder/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "I02_birch",
+   "phase": "D",
+   "query": "What is the gate code for Project Birch?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "image",
+    "expect": [
+     "4471"
+    ],
+    "wrong": null,
+    "cite": "acc_m44:birch#p2"
+   },
+   "stand_in": [
+    "4471",
+    "4471.",
+    2
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:birch#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:birch/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:birch/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "I03_cedar",
+   "phase": "D",
+   "query": "What is the banner colour for Project Cedar?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "image",
+    "expect": [
+     "maroon"
+    ],
+    "wrong": null,
+    "cite": "acc_m44:cedar#p2"
+   },
+   "stand_in": [
+    "maroon",
+    "MAROON.",
+    2
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:cedar#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:cedar/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:cedar/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "I04_dogwood",
+   "phase": "D",
+   "query": "What is the part reference for Project Dogwood?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "image",
+    "expect": [
+     "KX[- ]?209"
+    ],
+    "wrong": null,
+    "cite": "acc_m44:dogwood#p2"
+   },
+   "stand_in": [
+    "kx 209",
+    "KX-209.",
+    2
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:dogwood#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:dogwood/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:dogwood/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "I05_elm",
+   "phase": "D",
+   "query": "What is the access code for Project Elm?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "image",
+    "expect": [
+     "FALCON",
+     "7315"
+    ],
+    "wrong": null,
+    "cite": "acc_m44:elm#p2"
+   },
+   "stand_in": [
+    "falcon 7315",
+    "FALCON 7315.",
+    2
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:elm#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:elm/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:elm/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "I06_fir",
+   "phase": "D",
+   "query": "What is the inspection date for Project Fir?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "image",
+    "expect": [
+     "14(th)?\\s+(of\\s+)?March|March\\s+14"
+    ],
+    "wrong": null,
+    "cite": "acc_m44:fir#p2"
+   },
+   "stand_in": [
+    "14 march",
+    "14 MARCH.",
+    2
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:fir#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:fir/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:fir/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "I07_ginkgo",
+   "phase": "D",
+   "query": "What is the hall name for Project Ginkgo?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "image",
+    "expect": [
+     "cobalt"
+    ],
+    "wrong": null,
+    "cite": "acc_m44:ginkgo#p2"
+   },
+   "stand_in": [
+    "cobalt",
+    "COBALT.",
+    2
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:ginkgo#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:ginkgo/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:ginkgo/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "I08_hazel",
+   "phase": "D",
+   "query": "What is the parcel weight for Project Hazel?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "image",
+    "expect": [
+     "\\b38\\b"
+    ],
+    "wrong": null,
+    "cite": "acc_m44:hazel#p2"
+   },
+   "stand_in": [
+    "38",
+    "38 KG.",
+    2
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:hazel#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:hazel/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:hazel/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "I09_ilex",
+   "phase": "D",
+   "query": "What is the departure time for Project Ilex?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "image",
+    "expect": [
+     "0?6[:.h]45"
+    ],
+    "wrong": null,
+    "cite": "acc_m44:ilex#p2"
+   },
+   "stand_in": [
+    "06 45",
+    "06:45.",
+    2
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:ilex#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:ilex/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:ilex/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "I10_juniper",
+   "phase": "D",
+   "query": "What is the pressure at pump B for Project Juniper?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "image",
+    "expect": [
+     "\\b19\\b"
+    ],
+    "wrong": "\\b12\\b",
+    "cite": "acc_m44:juniper#p2"
+   },
+   "stand_in": [
+    "19",
+    "19 BAR.",
+    2
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:juniper#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:juniper/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:juniper/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "T01_koa",
+   "phase": "D",
+   "query": "What is the locker number for Project Koa?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "text",
+    "expect": [
+     "\\b92\\b"
+    ],
+    "wrong": "\\b31\\b",
+    "cite": "acc_m44:koa#p1"
+   },
+   "stand_in": [
+    "92",
+    "92.",
+    1
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:koa#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:koa/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:koa/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "T02_larch",
+   "phase": "D",
+   "query": "What is the gate code for Project Larch?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "text",
+    "expect": [
+     "8806"
+    ],
+    "wrong": "\\b1234\\b",
+    "cite": "acc_m44:larch#p1"
+   },
+   "stand_in": [
+    "8806",
+    "8806.",
+    1
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:larch#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:larch/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:larch/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "T03_maple",
+   "phase": "D",
+   "query": "What is the flag colour for Project Maple?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "text",
+    "expect": [
+     "indigo"
+    ],
+    "wrong": "crimson",
+    "cite": "acc_m44:maple#p1"
+   },
+   "stand_in": [
+    "indigo",
+    "Indigo.",
+    1
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:maple#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:maple/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:maple/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "T04_nutmeg",
+   "phase": "D",
+   "query": "What is the berth number for Project Nutmeg?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "text",
+    "expect": [
+     "\\b23\\b"
+    ],
+    "wrong": "\\b77\\b",
+    "cite": "acc_m44:nutmeg#p1"
+   },
+   "stand_in": [
+    "23",
+    "23.",
+    1
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:nutmeg#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:nutmeg/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:nutmeg/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "T05_olive",
+   "phase": "D",
+   "query": "What is the office number for Project Olive?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "text",
+    "expect": [
+     "\\b12\\b"
+    ],
+    "wrong": "\\b40\\b",
+    "cite": "acc_m44:olive#p1"
+   },
+   "stand_in": [
+    "12",
+    "12.",
+    1
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:olive#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:olive/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:olive/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "N01_pine",
+   "phase": "D",
+   "query": "What is the locker number for Project Pine?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "insufficient",
+    "expect": [],
+    "wrong": null,
+    "cite": null
+   },
+   "stand_in": [
+    "xqzv",
+    "",
+    1
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:pine#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:pine/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:pine/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "N02_quince",
+   "phase": "D",
+   "query": "What is the gate code for Project Quince?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "insufficient",
+    "expect": [],
+    "wrong": "\\b14\\b",
+    "cite": null
+   },
+   "stand_in": [
+    "xqzv",
+    "",
+    1
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:quince#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:quince/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:quince/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "N03_rowan",
+   "phase": "D",
+   "query": "What is the flag colour for Project Rowan?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "insufficient",
+    "expect": [],
+    "wrong": "azure",
+    "cite": null
+   },
+   "stand_in": [
+    "xqzv",
+    "",
+    1
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:rowan#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:rowan/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:rowan/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "N04_sorrel",
+   "phase": "D",
+   "query": "What is the departure time for Project Sorrel?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "insufficient",
+    "expect": [],
+    "wrong": null,
+    "cite": null
+   },
+   "stand_in": [
+    "xqzv",
+    "",
+    1
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:sorrel#p2",
+    "attached_note": "It is the attached image"
+   },
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "not_delivered": {
+      "reader": "page:sorrel/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "never_sent_markers": [
+      "attached_note"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 1
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reranker": 1,
+      "reader": 1
+     },
+     "delivered": {
+      "reader": "page:sorrel/page_002"
+     },
+     "inputs": {
+      "reranker": 2
+     },
+     "sent_markers": {
+      "reader": [
+       "page2_block",
+       "attached_note"
+      ]
+     },
+     "public_counts": {
+      "reader_image_handoff_count": 1,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "N05_tulip",
+   "phase": "D",
+   "query": "What is the key number for Project Tulip?",
+   "corpus_scope": "acc_m44",
+   "options": {
+    "retrieval_k": 1,
+    "enable_page_expansion": true,
+    "max_evidence_segments": 2
+   },
+   "route": "QWEN_TEXT",
+   "score": {
+    "group": "insufficient",
+    "expect": [],
+    "wrong": "\\b64\\b",
+    "cite": null
+   },
+   "stand_in": [
+    "xqzv",
+    "",
+    1
+   ],
+   "watch": {
+    "page2_block": "candidate_id: acc_m44:tulip#p2",
+    "attached_note": "It is the attached image"
+   },
+   "filters": {
+    "acl_scope": "public"
+   },
+   "image_expected": false,
+   "arms": {
+    "baseline": {
+     "ceilings": {
+      "embedding": 1,
+      "reader": 1
+     },
+     "never_sent": [
+      "page:tulip/page_002"
+     ],
+     "never_sent_markers": [
+      "page2_block"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 0
+     }
+    },
+    "candidate": {
+     "ceilings": {
+      "embedding": 1,
+      "reader": 1
+     },
+     "never_sent": [
+      "page:tulip/page_002"
+     ],
+     "never_sent_markers": [
+      "page2_block"
+     ],
+     "public_counts": {
+      "reader_image_handoff_count": 0,
+      "reader_withheld_count": 0
+     }
+    }
+   }
+  }
+ ]
+}

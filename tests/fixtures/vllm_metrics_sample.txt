@@ -1,0 +1,69 @@
+# HELP vllm:num_requests_running Number of requests in model execution batches.
+# TYPE vllm:num_requests_running gauge
+vllm:num_requests_running{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 0.0
+# HELP vllm:num_requests_waiting Number of requests waiting to be processed.
+# TYPE vllm:num_requests_waiting gauge
+vllm:num_requests_waiting{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 0.0
+# HELP vllm:num_requests_waiting_by_reason Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting.
+# TYPE vllm:num_requests_waiting_by_reason gauge
+vllm:num_requests_waiting_by_reason{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct",reason="capacity"} 0.0
+vllm:num_requests_waiting_by_reason{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct",reason="deferred"} 0.0
+# HELP vllm:kv_cache_usage_perc KV-cache usage. 1 means 100 percent usage.
+# TYPE vllm:kv_cache_usage_perc gauge
+vllm:kv_cache_usage_perc{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 0.0
+# HELP vllm:prefix_cache_queries_total Prefix cache queries, in terms of number of queried tokens.
+# TYPE vllm:prefix_cache_queries_total counter
+vllm:prefix_cache_queries_total{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 4.9166418e+07
+# HELP vllm:prefix_cache_hits_total Prefix cache hits, in terms of number of cached tokens.
+# TYPE vllm:prefix_cache_hits_total counter
+vllm:prefix_cache_hits_total{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 1.125808e+07
+# HELP vllm:mm_cache_queries_total Multi-modal cache queries, in terms of number of queried items.
+# TYPE vllm:mm_cache_queries_total counter
+vllm:mm_cache_queries_total{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 8463.0
+# HELP vllm:mm_cache_hits_total Multi-modal cache hits, in terms of number of cached items.
+# TYPE vllm:mm_cache_hits_total counter
+vllm:mm_cache_hits_total{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 5610.0
+# HELP vllm:prompt_tokens_total Number of prefill tokens processed.
+# TYPE vllm:prompt_tokens_total counter
+vllm:prompt_tokens_total{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 4.9166418e+07
+# HELP vllm:prompt_tokens_cached_total Number of cached prompt tokens (local + external).
+# TYPE vllm:prompt_tokens_cached_total counter
+vllm:prompt_tokens_cached_total{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 1.125808e+07
+# HELP vllm:generation_tokens_total Number of generation tokens processed.
+# TYPE vllm:generation_tokens_total counter
+vllm:generation_tokens_total{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 1.01412e+06
+# HELP vllm:request_success_total Count of successfully processed requests.
+# TYPE vllm:request_success_total counter
+vllm:request_success_total{engine="0",finished_reason="stop",model_name="Qwen/Qwen3-VL-8B-Instruct"} 17418.0
+vllm:request_success_total{engine="0",finished_reason="length",model_name="Qwen/Qwen3-VL-8B-Instruct"} 1197.0
+vllm:request_success_total{engine="0",finished_reason="abort",model_name="Qwen/Qwen3-VL-8B-Instruct"} 0.0
+vllm:request_success_total{engine="0",finished_reason="error",model_name="Qwen/Qwen3-VL-8B-Instruct"} 324.0
+vllm:request_success_total{engine="0",finished_reason="repetition",model_name="Qwen/Qwen3-VL-8B-Instruct"} 0.0
+# HELP vllm:time_to_first_token_seconds Histogram of time to first token in seconds.
+# TYPE vllm:time_to_first_token_seconds histogram
+vllm:time_to_first_token_seconds_count{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 18939.0
+vllm:time_to_first_token_seconds_sum{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 11636.226160049438
+# HELP vllm:e2e_request_latency_seconds Histogram of e2e request latency in seconds.
+# TYPE vllm:e2e_request_latency_seconds histogram
+vllm:e2e_request_latency_seconds_count{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 18939.0
+vllm:e2e_request_latency_seconds_sum{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 33434.810374975204
+# HELP vllm:request_queue_time_seconds Histogram of time spent in WAITING phase for request.
+# TYPE vllm:request_queue_time_seconds histogram
+vllm:request_queue_time_seconds_count{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 18939.0
+vllm:request_queue_time_seconds_sum{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 2029.0278198728338
+# HELP vllm:request_inference_time_seconds Histogram of time spent in RUNNING phase for request.
+# TYPE vllm:request_inference_time_seconds histogram
+vllm:request_inference_time_seconds_count{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 18939.0
+vllm:request_inference_time_seconds_sum{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 2.088825372379047e+09
+# HELP vllm:request_prefill_time_seconds Histogram of time spent in PREFILL phase for request.
+# TYPE vllm:request_prefill_time_seconds histogram
+vllm:request_prefill_time_seconds_count{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 18939.0
+vllm:request_prefill_time_seconds_sum{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 2.0888035674341123e+09
+# HELP vllm:request_decode_time_seconds Histogram of time spent in DECODE phase for request.
+# TYPE vllm:request_decode_time_seconds histogram
+vllm:request_decode_time_seconds_count{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 18939.0
+vllm:request_decode_time_seconds_sum{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 21804.944928335026
+# HELP vllm:request_prefill_kv_computed_tokens Histogram of new KV tokens computed during prefill (excluding cached tokens).
+# TYPE vllm:request_prefill_kv_computed_tokens histogram
+vllm:request_prefill_kv_computed_tokens_count{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 18939.0
+vllm:request_prefill_kv_computed_tokens_sum{engine="0",model_name="Qwen/Qwen3-VL-8B-Instruct"} 4.0509429e+07

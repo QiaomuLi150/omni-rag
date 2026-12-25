@@ -1,0 +1,55 @@
+# Milestone P6 Search Agent Configuration
+version: "1.0.0"
+agent_name: "BoundedMultimodalSearchAgent"
+
+limits:
+  max_steps: 5
+  max_tool_calls: 8
+  max_model_calls: 8
+  max_inspection_calls: 3
+  deadline_seconds: 20.0
+  max_candidates_in_state: 100
+  max_evidence_items: 30
+  max_context_tokens: 4000
+  max_loop_count: 2
+
+hard_caps:
+  max_steps_limit: 15
+  max_tool_calls_limit: 25
+  deadline_seconds_limit: 60.0
+
+retrieval:
+  text_collection_alias: "search_current"
+  multimodal_collection_alias: "search_multimodal_current"
+  reference_retrieval_policy: "reports/P3_5_test_evidence/recommended_retrieval_policy.json"
+  text_candidate_k: 50
+  multimodal_candidate_k: 20
+  video_candidate_k: 50
+
+reranking:
+  reference_reranking_policy: "reports/P4_test_evidence/recommended_reranking_policy.json"
+  text_top_k: 20
+  docvqa_top_k: 10
+  image_top_k: 10
+  video_top_k: 20
+
+generation:
+  model: "Qwen/Qwen3.8-27B"
+  temperature: 0.0
+  max_tokens: 512
+  service_url: "http://127.0.0.1:8003"
+
+tools:
+  enabled:
+    - "search_text"
+    - "search_lexical"
+    - "search_multimodal"
+    - "search_video"
+    - "inspect_image"
+    - "inspect_page"
+    - "inspect_video_segment"
+
+parallel_execution:
+  enabled: true
+  max_parallel_branches: 2
+  timeout_margin_seconds: 0.5

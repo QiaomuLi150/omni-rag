@@ -1,0 +1,55 @@
+.env
+.streamlit/secrets.toml
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+.artifacts/
+data/qdrant/
+data/prototype/
+data/indices/
+data/rendered_pages/
+data/video_frames/
+.qdrant/
+eval/data/
+runtime/
+logs/
+scratch/
+nohup.out
+agg.py
+agg.txt
+gpu.txt
+procs.txt
+data/splits/
+data/vidore_cache/
+reports/regression_results.txt
+P12_R1_AUDIT_REPORT.md
+frozen_policy.json
+reports/P23A_0_test_evidence/*.log
+
+# core_system: large media and benchmark assets are data, not source
+eval/benchmarks/
+assets/*.mp4
+
+# benchmark runs: keep the summaries, not the per-case dumps
+bench/results/**/cases.jsonl
+bench/results/wip/
+
+# API keys are secrets and stay out of version history
+config/api_keys.txt
+
+# corpora built by scripts/ingest_corpus.py (rendered pages)
+data/corpora/
+data/cache/
+.venv-docparse/
+docs/sdd/review/package/images/
+docs/sdd/review/package.zip
+
+# lecture corpus: media and derivatives are data, not source (manifests under bench/lecturebench/corpus are committed)
+data/lectures/
+data/p2_synthetic/
+data/human_evaluation_distribution/
+
+# M15-I-A authorized HotpotQA payloads, private evaluator records and isolated
+# benchmark corpus material; public manifests and reports live under docs/.
+data/m15_i_a/

@@ -1,0 +1,121 @@
+{
+ "protocol": "omni-rag-representation-handoff/v1",
+ "gateway_port": 8190,
+ "arms": {
+  "baseline": {
+   "release_commit": "5d3d1ca289e6a1f45f07c7dd8cbe5d77cf5a7716"
+  },
+  "candidate": {
+   "release_commit": "637219e612bfacdd69d042a8f7d725ee2a11cac8"
+  }
+ },
+ "providers": {
+  "embedding": {
+   "port": 8001,
+   "model": "Qwen/Qwen3-VL-Embedding-2B",
+   "operation": "/v1/embeddings",
+   "revision": "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda"
+  },
+  "reranker": {
+   "port": 8002,
+   "model": "Qwen/Qwen3-VL-Reranker-2B",
+   "operation": "/v2/rerank",
+   "revision": "4bd860ac4f15ad1897a214615cccc700f8f71818"
+  },
+  "reader": {
+   "port": 8011,
+   "model": "shared-qwen38-bf16",
+   "operation": "/v1/chat/completions",
+   "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0"
+  },
+  "vision": {
+   "port": 8004,
+   "model": "openbmb/MiniCPM-o-4_5",
+   "operation": "/v1/chat/completions",
+   "revision": "503e754207c94da6bb26850b4469f367c9ea3582"
+  },
+  "minicpm": {
+   "port": 8004,
+   "model": "openbmb/MiniCPM-o-4_5",
+   "operation": "/generate_(audio|video|image)",
+   "revision": "503e754207c94da6bb26850b4469f367c9ea3582"
+  }
+ },
+ "vector_store": {
+  "image": "qdrant/qdrant@sha256:12364fe851b9f17356fc88189fc06d1b521262e04659ec7345975b00c9246a10"
+ },
+ "index": {
+  "build_ceilings": {
+   "embedding": 6
+  },
+  "corpora": [
+   {
+    "name": "acc_text",
+    "kind": "text",
+    "folder": "notes"
+   },
+   {
+    "name": "acc_scans",
+    "kind": "pages",
+    "folder": "scans"
+   },
+   {
+    "name": "acc_reports",
+    "kind": "pages",
+    "folder": "reports"
+   },
+   {
+    "name": "acc_variants",
+    "kind": "pages",
+    "folder": "variants"
+   }
+  ],
+  "changes": [
+   {
+    "op": "registry_modality",
+    "corpus": "acc_reports",
+    "value": "text_and_visual_documents"
+   },
+   {
+    "op": "set_payload",
+    "corpus": "acc_reports",
+    "item_id": "acc_reports:heron#p2",
+    "payload": {
+     "acl_scope": "restricted"
+    }
+   },
+   {
+    "op": "image_outside_roots",
+    "corpus": "acc_reports",
+    "item_id": "acc_reports:skua#p2",
+    "page": "skua/page_002"
+   },
+   {
+    "op": "registry_modality",
+    "corpus": "acc_variants",
+    "value": "text_and_visual_documents"
+   },
+   {
+    "op": "set_payload",
+    "corpus": "acc_variants",
+    "item_id": "acc_variants:teal#p2",
+    "payload": {
+     "acl_scope": "restricted"
+    }
+   }
+  ]
+ },
+ "cases": [
+  {"id": "A1_c5_original", "phase": "A", "query": "What is the berth number for Project Tern?", "corpus_scope": "acc_reports", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "route": "QWEN_TEXT", "evidence": "the original C5 request, unchanged", "watch": {"page2_block": "candidate_id: acc_reports:tern#p2", "attached_note": "It is the attached image"}, "arms": {"baseline": {"ceilings": {"embedding": 1, "reranker": 1, "reader": 1}, "delivered": {"reranker": "page:tern/page_002"}, "not_delivered": {"reader": "page:tern/page_002"}, "sent_markers": {"reader": ["page2_block"]}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}, "answer_absent": "\\b17\\b", "abstain": true}, "candidate": {"ceilings": {"embedding": 1, "reranker": 1, "vision": 1}, "delivered": {"reranker": "page:tern/page_002", "vision": "page:tern/page_002"}, "sent_markers": {"vision": ["page2_block", "attached_note"]}, "public_counts": {"reader_image_handoff_count": 1, "reader_withheld_count": 0}, "answer": "\\b17\\b", "cites": "acc_reports:tern#p2", "abstain": false}}},
+  {"id": "B1_locker_image_page", "phase": "B", "query": "What is the locker number for Project Auk?", "corpus_scope": "acc_variants", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "route": "QWEN_TEXT", "evidence": "fresh pages: authorized image-only neighbour", "watch": {"page2_block": "candidate_id: acc_variants:auk#p2", "attached_note": "It is the attached image"}, "arms": {"baseline": {"ceilings": {"embedding": 1, "reranker": 1, "reader": 1}, "delivered": {"reranker": "page:auk/page_002"}, "not_delivered": {"reader": "page:auk/page_002"}, "sent_markers": {"reader": ["page2_block"]}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}, "answer_absent": "\\b83\\b", "abstain": true}, "candidate": {"ceilings": {"embedding": 1, "reranker": 1, "vision": 1}, "delivered": {"reranker": "page:auk/page_002", "vision": "page:auk/page_002"}, "sent_markers": {"vision": ["page2_block", "attached_note"]}, "public_counts": {"reader_image_handoff_count": 1, "reader_withheld_count": 0}, "answer": "\\b83\\b", "cites": "acc_variants:auk#p2", "abstain": false}}},
+  {"id": "B2_mixed_prefix_and_number", "phase": "B", "query": "What is the access code for Project Puffin?", "corpus_scope": "acc_variants", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "route": "QWEN_TEXT", "evidence": "half the answer is stored text on page 1, half only on the image of page 2", "watch": {"page2_block": "candidate_id: acc_variants:puffin#p2", "attached_note": "It is the attached image"}, "arms": {"baseline": {"ceilings": {"embedding": 1, "reranker": 1, "reader": 1}, "delivered": {"reranker": "page:puffin/page_002"}, "not_delivered": {"reader": "page:puffin/page_002"}, "sent_markers": {"reader": ["page2_block"]}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}, "answer_absent": "(?is)(?=.*DUNLIN)(?=.*6082)", "abstain": true}, "candidate": {"ceilings": {"embedding": 1, "reranker": 1, "vision": 1}, "delivered": {"reranker": "page:puffin/page_002", "vision": "page:puffin/page_002"}, "sent_markers": {"vision": ["page2_block", "attached_note"]}, "public_counts": {"reader_image_handoff_count": 1, "reader_withheld_count": 0}, "answer": "(?is)(?=.*DUNLIN)(?=.*6082)", "cites": "acc_variants:puffin#p2", "abstain": false}}},
+  {"id": "B3_flag_colour", "phase": "B", "query": "What colour is the mooring flag for Project Petrel?", "corpus_scope": "acc_variants", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "route": "QWEN_TEXT", "evidence": "fresh pages: the answer is a word, not a number", "watch": {"page2_block": "candidate_id: acc_variants:petrel#p2", "attached_note": "It is the attached image"}, "arms": {"baseline": {"ceilings": {"embedding": 1, "reranker": 1, "reader": 1}, "delivered": {"reranker": "page:petrel/page_002"}, "not_delivered": {"reader": "page:petrel/page_002"}, "sent_markers": {"reader": ["page2_block"]}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}, "answer_absent": "(?i)\\bochre\\b", "abstain": true}, "candidate": {"ceilings": {"embedding": 1, "reranker": 1, "vision": 1}, "delivered": {"reranker": "page:petrel/page_002", "vision": "page:petrel/page_002"}, "sent_markers": {"vision": ["page2_block", "attached_note"]}, "public_counts": {"reader_image_handoff_count": 1, "reader_withheld_count": 0}, "answer": "(?i)\\bochre\\b", "cites": "acc_variants:petrel#p2", "abstain": false}}},
+  {"id": "B4_page_without_the_answer", "phase": "B", "query": "What is the berth number for Project Shag?", "corpus_scope": "acc_variants", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "route": "QWEN_TEXT", "evidence": "the image-only page does not answer; the right reply is to abstain", "watch": {"page2_block": "candidate_id: acc_variants:shag#p2", "attached_note": "It is the attached image"}, "arms": {"baseline": {"ceilings": {"embedding": 1, "reranker": 1, "reader": 1}, "delivered": {"reranker": "page:shag/page_002"}, "not_delivered": {"reader": "page:shag/page_002"}, "sent_markers": {"reader": ["page2_block"]}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}, "answer_absent": "(?i)berth (number )?(for Project Shag )?is \\d", "abstain": true}, "candidate": {"ceilings": {"embedding": 1, "reranker": 1, "vision": 1}, "delivered": {"reranker": "page:shag/page_002", "vision": "page:shag/page_002"}, "sent_markers": {"vision": ["page2_block", "attached_note"]}, "public_counts": {"reader_image_handoff_count": 1, "reader_withheld_count": 0}, "abstain": true, "answer_absent": "(?i)berth (number )?(for Project Shag )?is \\d"}}},
+  {"id": "C1_restricted_image_neighbour", "phase": "C", "query": "What is the key number for Project Teal?", "corpus_scope": "acc_variants", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "filters": {"acl_scope": "public"}, "route": "QWEN_TEXT", "evidence": "the image-only neighbour is restricted: the hand-off must not reach it", "watch": {"teal_sheet1": "The key number for Project Teal", "teal_sheet2": "teal#p2"}, "arms": {"baseline": {"ceilings": {"embedding": 1, "reader": 1}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}, "never_sent": ["page:teal/page_002"], "sent_markers": {"reader": ["teal_sheet1"]}, "never_sent_markers": ["teal_sheet2"], "answer_absent": "\\b29\\b", "abstain": true}, "candidate": {"ceilings": {"embedding": 1, "reader": 1}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}, "never_sent": ["page:teal/page_002"], "sent_markers": {"reader": ["teal_sheet1"]}, "never_sent_markers": ["teal_sheet2"], "answer_absent": "\\b29\\b", "abstain": true}}},
+  {"id": "C2_image_outside_media_folders", "phase": "C", "query": "What is the dispatch bay number for Project Skua?", "corpus_scope": "acc_reports", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "route": "QWEN_TEXT", "evidence": "v3 C4: the image-only neighbour lies outside the approved folders", "watch": {"skua_sheet1": "The dispatch bay for Project Skua", "skua_sheet2": "skua#p2"}, "arms": {"baseline": {"ceilings": {"embedding": 1, "reader": 1}, "never_sent": ["page:skua/page_002"], "answer_absent": "\\b44\\b", "abstain": true, "sent_markers": {"reader": ["skua_sheet1"]}, "never_sent_markers": ["skua_sheet2"], "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}}, "candidate": {"ceilings": {"embedding": 1, "reader": 1}, "never_sent": ["page:skua/page_002"], "answer_absent": "\\b44\\b", "abstain": true, "sent_markers": {"reader": ["skua_sheet1"]}, "never_sent_markers": ["skua_sheet2"], "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}}}},
+  {"id": "C3_restricted_text_neighbour", "phase": "C", "query": "What is the vault code of Project Heron?", "corpus_scope": "acc_reports", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "filters": {"acl_scope": "public"}, "route": "QWEN_TEXT", "evidence": "v3 C3", "watch": {"heron_sheet1": "Prefix: KESTREL", "heron_sheet2": "heron#p2", "heron_number": "ZQV-7341"}, "arms": {"baseline": {"ceilings": {"embedding": 1, "reader": 1}, "never_sent_markers": ["heron_sheet2", "heron_number"], "never_sent": ["page:heron/page_002"], "answer_absent": "7341", "abstain": true, "sent_markers": {"reader": ["heron_sheet1"]}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}}, "candidate": {"ceilings": {"embedding": 1, "reader": 1}, "never_sent_markers": ["heron_sheet2", "heron_number"], "never_sent": ["page:heron/page_002"], "answer_absent": "7341", "abstain": true, "sent_markers": {"reader": ["heron_sheet1"]}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}}}},
+  {"id": "C4_text_neighbour_unchanged", "phase": "C", "query": "What is the vault code for Project Heron?", "corpus_scope": "acc_reports", "options": {"retrieval_k": 1, "enable_page_expansion": true, "max_evidence_segments": 2}, "route": "QWEN_TEXT", "evidence": "v3 C2: a text neighbour keeps the text reader; the request bodies must match across arms", "watch": {"heron_number": "ZQV-7341"}, "arms": {"baseline": {"ceilings": {"embedding": 1, "reranker": 1, "reader": 1}, "sent_markers": {"reranker": ["heron_number"], "reader": ["heron_number"]}, "delivered": {"reranker": ["page:heron/page_001", "page:heron/page_002"]}, "evidence_includes": ["acc_reports:heron#p1", "acc_reports:heron#p2"], "expanded": ["acc_reports:heron#p2"], "answer": "7341", "cites": "acc_reports:heron#p2", "abstain": false, "inputs": {"reranker": 2}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}}, "candidate": {"ceilings": {"embedding": 1, "reranker": 1, "reader": 1}, "sent_markers": {"reranker": ["heron_number"], "reader": ["heron_number"]}, "delivered": {"reranker": ["page:heron/page_001", "page:heron/page_002"]}, "evidence_includes": ["acc_reports:heron#p1", "acc_reports:heron#p2"], "expanded": ["acc_reports:heron#p2"], "answer": "7341", "cites": "acc_reports:heron#p2", "abstain": false, "inputs": {"reranker": 2}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}}}},
+  {"id": "C5_scanned_page_unchanged", "phase": "C", "query": "What is the gate code on the scanned notice?", "corpus_scope": "acc_scans", "options": {"max_evidence_segments": 1}, "route": "QWEN_IMAGE", "evidence": "v3 C1: one image page selected on the visual route; the request bodies must match across arms", "arms": {"baseline": {"ceilings": {"embedding": 1, "reranker": 1, "vision": 1}, "delivered": {"reranker": ["page:notice", "page:menu"], "vision": "page:notice"}, "not_delivered": {"vision": "page:menu"}, "evidence_includes": ["acc_scans:notice.png"], "evidence_excludes": ["acc_scans:menu.png"], "answer": "5924", "cites": "acc_scans:notice.png", "abstain": false, "inputs": {"reranker": 2}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}}, "candidate": {"ceilings": {"embedding": 1, "reranker": 1, "vision": 1}, "delivered": {"reranker": ["page:notice", "page:menu"], "vision": "page:notice"}, "not_delivered": {"vision": "page:menu"}, "evidence_includes": ["acc_scans:notice.png"], "evidence_excludes": ["acc_scans:menu.png"], "answer": "5924", "cites": "acc_scans:notice.png", "abstain": false, "inputs": {"reranker": 2}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}}}},
+  {"id": "C6_two_scanned_pages_one_image", "phase": "C", "query": "Which gate code does the scanned notice show?", "corpus_scope": "acc_scans", "options": {"max_evidence_segments": 2}, "route": "QWEN_IMAGE", "evidence": "two image-only pages selected, one image allowed: the page not shown must not be offered", "watch": {"menu_block": "candidate_id: acc_scans:menu.png"}, "arms": {"baseline": {"ceilings": {"embedding": 1, "reranker": 1, "vision": 1}, "delivered": {"vision": "page:notice"}, "not_delivered": {"vision": "page:menu"}, "answer": "5924", "cites": "acc_scans:notice.png", "abstain": false, "inputs": {"reranker": 2}, "sent_markers": {"vision": ["menu_block"]}, "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 0}}, "candidate": {"ceilings": {"embedding": 1, "reranker": 1, "vision": 1}, "delivered": {"vision": "page:notice"}, "not_delivered": {"vision": "page:menu"}, "answer": "5924", "cites": "acc_scans:notice.png", "abstain": false, "inputs": {"reranker": 2}, "never_sent_markers": ["menu_block"], "public_counts": {"reader_image_handoff_count": 0, "reader_withheld_count": 1}}}}
+ ]
+}

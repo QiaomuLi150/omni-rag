@@ -1,0 +1,308 @@
+{
+ "declaration": {
+  "derived_from": "omni-eval-candidate-2-qwen35 (tag omni-candidate-2-qwen35)",
+  "not_changed": [
+   "prompts of the final reader",
+   "retrieval weights",
+   "media sampling",
+   "models"
+  ],
+  "reader": "Qwen/Qwen3.5-9B unchanged",
+  "status": "DECLARED 2026-11-04 for the M9 V1 retrieval-only validation; defaults of every option are unchanged (legacy); the m9 profile (src/omni/m9_profile.py) is what the validation runs",
+  "validation_manifest_sealed": "tag omni-m9-validation-sealed (docs/sdd/omni/m9/validation_manifest.json)"
+ },
+ "defaults": {
+  "assemble_config": {
+   "bonus_cap": 0.1,
+   "broad_notes_seed": false,
+   "cluster_gap_s": 15.0,
+   "dedupe_gap_s": 30.0,
+   "lam": 0.05,
+   "max_frames": 3,
+   "max_moments": 3,
+   "max_span_s": 90.0,
+   "min_overlap_s": 0.0,
+   "mu": 0.05,
+   "pad_s": 5.0
+  },
+  "constants": {
+   "av_select": {
+    "ANCHOR_TOLERANCE_S": 1.0,
+    "MIN_MOMENT_OVERLAP_S": 2.0
+   },
+   "avsync": {
+    "ANSWER_TOKENS": 320,
+    "AUDIO_TOKENS_PER_S": 10,
+    "CONTEXT": 8192,
+    "FRAME_MAX_SIDE": 448,
+    "FRAME_TOKENS": 64,
+    "SCAFFOLD_TOKENS": 700,
+    "SR": 16000,
+    "STEP_TOKEN_OVERHEAD": 40
+   },
+   "http_service": {
+    "QUERY_INSTRUCTION": "Find a lecture segment, board image or notes section that answers the given question.",
+    "USER_IMAGE_MAX_SIDE": 768,
+    "outcomes": [
+     "ANSWERED_CITED",
+     "ANSWERED_NO_VALID_CITATION",
+     "ABSTAINED_NO_EVIDENCE"
+    ]
+   },
+   "mvp": {
+    "AV_LEAD_S": 3.0,
+    "AV_MAX_CLIP_S": 40.0,
+    "EXCLUSION_MARGIN_S": 0.5,
+    "MIN_CLIP_S": 6.0
+   },
+   "reader": {
+    "READER_MAX_TOKENS": 640,
+    "SUPPORT_MIN": 0.6
+   }
+  },
+  "lecture_settings": {
+   "av_timeout_s": 55.0,
+   "floor": 0.8,
+   "verifier": true
+  },
+  "pack_config": {
+   "answer": 640,
+   "context": 8192,
+   "max_images": 8,
+   "max_side": 768,
+   "safety": 250,
+   "scaffold": 900,
+   "scales": [
+    1.0,
+    0.75,
+    0.5
+   ],
+   "text_cap": 3200
+  },
+  "retriever": {
+   "depth": 40,
+   "floor": 0.85,
+   "frame_top": 3,
+   "link_frames": 2,
+   "link_s": 90.0,
+   "max_standalone": 2,
+   "standalone_notes": true,
+   "standalone_top": 3,
+   "text_anchored": true
+  },
+  "retriever_profile": "REAL-OMNI",
+  "service_provider": {
+   "embedding_model": "Qwen/Qwen3-VL-Embedding-2B",
+   "generation_model": "Qwen/Qwen3.5-9B",
+   "max_retries": 0,
+   "note": "the lecture service builds its provider with max_retries=0, resend_on_500=False; every logical call is one HTTP request",
+   "resend_on_500": false,
+   "temperature": 0.0,
+   "timeout_sec": 60.0
+  }
+ },
+ "derived_from": "omni-eval-candidate-2-qwen35",
+ "environment": {
+  "EMBEDDING_SERVICE_URL": "http://127.0.0.1:8001",
+  "GENERATION_SERVICE_URL": "http://127.0.0.1:8003",
+  "MAX_ACTIVE_REQUESTS": "8",
+  "MAX_QUEUED_REQUESTS": "16",
+  "MMR_LECTURE_AUDIT_DIR": "<root>/_audit (mode 0700; 'off' disables)",
+  "MMR_LECTURE_AV": "1",
+  "MMR_LECTURE_AV_ENDPOINT": "first of MMR_MINICPMO_BASE_URL",
+  "MMR_LECTURE_E1": "<root>/_e1",
+  "MMR_LECTURE_ENABLED": "0 (the route is not mounted)",
+  "MMR_LECTURE_IDS": "every individually cleared lecture",
+  "MMR_LECTURE_ROOT": "required",
+  "MMR_LECTURE_TEXT_ONLY": "0 (1: the text-only evaluation arm)",
+  "MMR_LECTURE_TMP": "system temp dir",
+  "MMR_LECTURE_WARM_AUDIO": "background",
+  "MMR_MEDIA_ROOTS": "none",
+  "MMR_MINICPMO_BASE_URL": "none",
+  "REQUEST_DEADLINE_SECONDS": "60"
+ },
+ "files_sha256": {
+  "api/main.py": "3debe87ffc3b92429959335502f7d57e0b834ab0b0d3498ac4d215a1401a54b7",
+  "api/outbound_guard.py": "02ecf394c2f1959a18cbebe2bfc90d2c73692b8106a91009b05196cb45a18870",
+  "api/routes/lecture.py": "48ea53a0368918bc3d697082a659cda73f5423b66362d77e3fe64899088c5b9c",
+  "api/routes/omni.py": "57e158b92f2e9432d8b5fae2563bef6c06b1b1fd810a26fd946da8d9f9c21fc8",
+  "bench/e1_embed.py": "494f1a2aa37c3a91feb53d4bc33630cd68731a987b41e8473bf42d2a0dc0eb23",
+  "bench/lecturebench/staging.py": "e499662af7f0c26f4811a5d50e82cc3a12c4dd354904a617dff32cd20769cc4c",
+  "bench/omni_m9_v1.py": "54009571c911ff4a026a25cee621c16fc2e17b4b51f5ca3dce1ab8b899865c48",
+  "bench/omni_m9_validation.py": "3a9e435e8141f6f747f0dffc3fd314eeabc4b927f74dc3b9d4896618acd59ab0",
+  "config/model_services.yaml": "2b0891630f5598d7ade91ff5a176dd5c3781498ee150e86e26eccc9377e71f98",
+  "src/gateway/__init__.py": "5f62f288dddee0f3b3301bc4bd55c8ab806551d52c9d11023bb3694ed6dc26cd",
+  "src/gateway/answer_prompts.py": "53132ba252d83731ec3d75bcdda5eebb94f2a0d270d2589f1f37f2f07ea66851",
+  "src/gateway/base.py": "33f885c7a96c6a7b745b414b7543049a25cc1ce43fa7531466b9887af934437c",
+  "src/gateway/calculation.py": "24aa11a09b615385f38eae285ae2b50227debaa04dc5f9f6303cd880736b2ffe",
+  "src/gateway/canonical_evidence.py": "cc69bfed84e3895a92d3de58336a70cb30d98f322d9464b1986c8dde1bafd493",
+  "src/gateway/citations.py": "41129bcc46ae13d59250b8e5f052d444e4f9d6305766f752ac50d21d822fa1ae",
+  "src/gateway/claim_check.py": "b4696b843855eb9f0acd305b10d37019b8d69e5b1821b1674eb37f87cc64c1f4",
+  "src/gateway/context_budget.py": "a7ab18452bd9ba7a29f0f5d9d3616e210f14ecc2068df7e3fa24457bb2f8083c",
+  "src/gateway/evidence_selectors.py": "8d7f2c421f55b515be23465220f27532b66efa0f992639df5300816cb9aad188",
+  "src/gateway/hierarchical_router.py": "642e16e34ca0f542cdfa1023913865e7fe3e0f2a24038d0bc7431f4ed135854a",
+  "src/gateway/model_gateway.py": "11289e0c16fe7547af4e4b0dcebf93ff19f63d66f9cb3af419bcd85d956ef589",
+  "src/gateway/native_audio.py": "17f825339bd6f67136a6f7e41f1be140ec06b6b5ab208e47fb5564e799e206b8",
+  "src/gateway/numerical_reasoning.py": "d94b27a09152fab017fa27b0fc9088ff6300b91ce2dee1bab9fc6c983e56d949",
+  "src/gateway/omni_inputs.py": "b5a40a7a33a0f8f097be9fc155b8b70d6e073b8b9156969e87d68137e3fc5967",
+  "src/gateway/production_controller.py": "00c303db58dcb1987cf21b49c2feb144cb78bc1986a81e5ae7071a9114351975",
+  "src/gateway/query_language.py": "c8fb5f03a872dc8979b69f3a5b4583dbc37ce8ef4b0ecd1187ef1c07e53bf67f",
+  "src/gateway/request_media.py": "7da29041a2d359d6d0cd990a9bd4b86c4f503556253f83b1012852be815925a9",
+  "src/gateway/vllm_provider.py": "2566f76505cae565eb5280ac70a1f42c002adb9e2bf589f2be8c45be139d9077",
+  "src/lectures/__init__.py": "40d9b24cff62ca34fc6831a7abed1d6fd6e296f8c6c43456e8da857cfc7536f8",
+  "src/lectures/align.py": "b0fc947c96aec64cd6b530f90504d99695a86acc4227a34c73eb150784062e95",
+  "src/lectures/av_select.py": "15f1a5a49dbb70962f4ff1f248cf82f5c3238eacddd6d0161b07a009a1cab27b",
+  "src/lectures/avsync.py": "ce29844c22d62d9079829b325521bc19f1657ba5655f48097cc90ea3863a10dc",
+  "src/lectures/bundle.py": "a5c2230148cc00d5bda0f121032205e695e107cd6d62c2d91cc680d1479a6905",
+  "src/lectures/framequality.py": "a1f63b89f0259b1c5ea49218ca9f84e372cdee193a888f80d8ca64512b5de848",
+  "src/lectures/http_service.py": "7f2f9e8d916d1bd3557eb067a419adf6c34a2122c21ef73a71d85fd7746a34a1",
+  "src/lectures/ingest_cpu.py": "7b0d9c134f89a85b294521a1afb47441f989946142cfa1acbe3d005d61b25827",
+  "src/lectures/jobs.py": "f8fe70fe2a8a5acbd4bddc08567655a484ef2a1499b2a1575dc05bce7434fb61",
+  "src/lectures/keyframes.py": "a990e5c60f07611b62f687fa5ef3f441634736d1d423ba23e906a17acb4a4aea",
+  "src/lectures/licensecheck.py": "72750ab5f84182a6b764a4a328cca45723388212b9656dfb944819741fa7601d",
+  "src/lectures/moments.py": "c5b2306a5cbd45ae4d75e965aa07740efd498263cca78062a44d3ad3beb35fa0",
+  "src/lectures/mvp.py": "a652811ab83ee2ef5d6720db4de39ffe1daa2282126604b479cdb5c78f67bfaa",
+  "src/lectures/notes.py": "744ca89f2474f954f905237904ecd57153e0200bee218d23fcb08567632beac3",
+  "src/lectures/packer.py": "63efa87725fba873db9d659a514487b708b478b246ae1b7889fdc7eb9608a08a",
+  "src/lectures/provenance.py": "76235d53c98e829c0f83451987a8fedc7e183b02ee5b60a86acca7469d9b568a",
+  "src/lectures/reader.py": "196d40206b8a3c3c7a86fea3404c8a9409f25616c602dfdd4a5623e619b300f0",
+  "src/lectures/retention.py": "4432544a5f779c3255396a80097bb3ad3fdf2e790cbda160484ed87f6e02fd57",
+  "src/lectures/retriever.py": "36398e7381bf8209f990050a5d027c27222da29d9c9633507ad7dd94ac5743ee",
+  "src/lectures/schema.py": "08297f40f78aeb0e025c2af4f9756e1c940f0bb02cbd5ae4d20c26ca25cb1ead",
+  "src/lectures/service.py": "dbbf245b410f3d42b5e647a78e05b38e3ea70fc9519787f7dea2c7ca04b8ab68",
+  "src/lectures/sim.py": "48e289df08238a6642b4bd768078035f6a1d24ec5f72740d2925a0eb48194727",
+  "src/lectures/synth_course.py": "ae0be01c0f9b53d8522c4652ed3cbffcbbdaaa0dbdaab1afa54c13b6493ffbe8",
+  "src/lectures/synth_speech_course.py": "55f4993780fa3e13e30791bea220114ae04a5644eeb92ec5a0414b36f471d699",
+  "src/lectures/transcript.py": "3da9c85be78b1ccbce1b5a6c2a47356319260a36b18eb4f731c8b016a2a0f9be",
+  "src/lectures/visual_first.py": "e213506b54a46221d2ea0e7cf0fded842ff0909daca914fa723cc19a771259e5",
+  "src/omni/__init__.py": "39497a35b71d2d8ce71dcd34f1af3f7623538edef373d119ab50cf7b286bc205",
+  "src/omni/answer_norm.py": "bb7c7c1b5ef46b71290470ce1befe2d847ddd4340c4680d4bd38a46cadf1fc4b",
+  "src/omni/asr_guard.py": "c90be425d695c376df7ac983647afdfe48119ad268876e24e5f21d263129cccb",
+  "src/omni/av_channel.py": "a8c354f0e7d69f6730a0f7ab3fc2d34501c829968601b47b1332ccab5c22aaf3",
+  "src/omni/av_contract.py": "7a4e5b046a5ca4b7cead374a86cd45a2b52d430ddf7571501536d2db0a0e7e12",
+  "src/omni/av_ingest.py": "32f4676eb70563021359c5705d9aa72bad44a0df86b6f7f3625699134053f03b",
+  "src/omni/av_observer.py": "4f5c62683cdc47391cf9da825e4e35c07d71275d7b90b17446d81e17fd78aa1e",
+  "src/omni/av_store.py": "e44cc0871a9bb0c589eaa1354c5c7fa986c5d2f44336e33aa7bf8389adc808fb",
+  "src/omni/av_wiring.py": "0e6494fe5a4a7021684a2e0c924df22d8820e3ee0a2948fe6fb093d91c7a58ae",
+  "src/omni/channels.py": "3654d7cc2db0929ad6395c3ab88090c92126b46fbe4e669bb278eb273bc76d98",
+  "src/omni/citations.py": "048961be1a67ac2bcb3f4efd3737cb601c3144e763026f8b22157d9611aea9ac",
+  "src/omni/claims.py": "9517839bae1655a8e39be55fbd1ddada2bbb337c52b4581b90c511e50fe980f0",
+  "src/omni/clip_select.py": "cc5a98d72c3524df1243d795b93c214a10cbe539a5623ee8c9877c388242cc58",
+  "src/omni/derived.py": "502fe193630f409d2d7bad0fcbe08239e350950e40d6aed714eb726c5e1e94bf",
+  "src/omni/dispatch.py": "d9315b15ead5861ee677faacec9bf147625802f6efc3a3250f8224e505da3d27",
+  "src/omni/evidence.py": "947f288ba61af4971da188cab6a206c00295756cdb4be1368de159b0ef980162",
+  "src/omni/evidence_adapter.py": "50c5ede53aaf0ebbb8fb5e068769901a502ad5e9b3b67a35e349de461022a629",
+  "src/omni/fixture_lecture.py": "931daf61856214008524ebe528c3e27e553dd8923750cb31b46d138359fe3724",
+  "src/omni/funnel.py": "c3b31a794548dd97352bfe0bb6ecd3d55dc9e1e7e22db34d32c4bd70bc474c2f",
+  "src/omni/fusion.py": "f523ba2b925f4cd574f87d7f926ba01d6042750f7426f477ad458217f202008a",
+  "src/omni/grounding.py": "29b3fc4feb6b823a2529b82c8a35ce01c888a7b278abd3f8b37c495406a19815",
+  "src/omni/m9_profile.py": "7310c530938400f8ef7d79efba4cd4257647df3b8ca5e2a6c563e6e1f2fd8424",
+  "src/omni/manifest.py": "448a3f5a9eb1b009aaf42f6eb8509b3c5e47bef5ba11bddd1b30f46b3231803f",
+  "src/omni/media.py": "5e65c0d9d08d604633ea0b439872f58beb61bbc39a38a3706f3402d22ed4ba34",
+  "src/omni/multichannel.py": "b72755ba89cee3738bfc34932507e1e228b957519236752348579f4d6538935a",
+  "src/omni/native_slot.py": "c5335471825ac74802ca1f4cccf79e080c33e55f7f2c4454151b088593ddb225",
+  "src/omni/observer.py": "4886616543558d5753c500ea5b9d3b58e744b9518def7a468aeb325ae2f1f5d6",
+  "src/omni/parity.py": "13a3daacf94d5fedda39cdea74fb5c50248231f89bfc78bb116b9320da0fd279",
+  "src/omni/query_plan.py": "b22cd516ec15fac55fcec3b43a2bb531d46e095797abe1d5fb9d087e41c3486b",
+  "src/omni/question_obs.py": "da13be144a145fc918972891dee76e08981212f3e4e715600d5289e4d076164d",
+  "src/omni/qwen_reader.py": "6794c657dc5ff3099b00f1586a79b62b374721aa0187be188f01bce8e33458e7",
+  "src/omni/recorder.py": "55577171f1dd8c7897bc282157d57355e2a38d6c68ac1f1f4013664795c3b70c",
+  "src/omni/relevance.py": "0e236aafe7f58a73d5dcb5057b8f0c503b54d4f8bd2243bda44a79f7eb7fcd3b",
+  "src/omni/support.py": "246e67c69d6f9aa3cd953e908d4385b7bc2f6b9d7bfe16e8175b2d87dd0dcb46"
+ },
+ "models": {
+  "embedding": {
+   "model_id": "Qwen/Qwen3-VL-Embedding-2B",
+   "model_revision": "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda"
+  },
+  "experimental_minicpmo": {
+   "model_id": "openbmb/MiniCPM-o-4_5",
+   "model_revision": "503e754207c94da6bb26850b4469f367c9ea3582"
+  },
+  "generation": {
+   "model_id": "Qwen/Qwen3.5-9B",
+   "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+  },
+  "reranker": {
+   "model_id": "Qwen/Qwen3-VL-Reranker-2B",
+   "model_revision": "4bd860ac4f15ad1897a214615cccc700f8f71818"
+  }
+ },
+ "name": "omni-eval-candidate-3-m9",
+ "omni": {
+  "deployment": {
+   "default_chat_template_kwargs": "{\"enable_thinking\": false}",
+   "max_model_len": 16384,
+   "mm_limits": "{\"image\": 16, \"video\": 2}",
+   "model_id": "Qwen/Qwen3.5-9B",
+   "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+   "reasoning_parser": "qwen3",
+   "thinking": "off (server default {\"enable_thinking\": false})"
+  },
+  "experimental_options_defaults": {
+   "degenerate_space_range (AVChannel)": null,
+   "derived_figure_guard (ground_answer derived=)": false,
+   "support_gate": false
+  },
+  "m9_profile": {
+   "av_candidate_policy": "protected",
+   "degenerate_space_range": 0.02,
+   "guard_derived_figures": true,
+   "guard_typed_attribution": true,
+   "name": "m9",
+   "native_reads_per_request": 1,
+   "native_slot_policy": "champion",
+   "observer_mode": "question_aware"
+  },
+  "multi_config": {
+   "chars_per_token": 3.0,
+   "context_tokens": 16384,
+   "doc_block_chars": 2400,
+   "doc_head_chars": 600,
+   "document_page_images": true,
+   "final_max_tokens": 420,
+   "guard_derived_figures": false,
+   "guard_typed_attribution": false,
+   "image_scales": [
+    1.0,
+    0.75,
+    0.5
+   ],
+   "max_component_recordings": 3,
+   "max_page_images": 2,
+   "max_query_observer_calls": 1,
+   "max_reader_calls": 2,
+   "max_selected": 4,
+   "media_roots": [],
+   "native_slot_policy": "legacy",
+   "observation_guided_retrieval": true,
+   "observer_max_lines": 6,
+   "observer_timeout_s": 75.0,
+   "page_image_scales": [
+    1.0,
+    0.75,
+    0.5,
+    0.35,
+    0.25
+   ],
+   "per_channel_min": 1,
+   "reader_timeout_s": 75.0,
+   "reserve_s": 3.0,
+   "retrieval_timeout_s": 30.0,
+   "safety_tokens": 250,
+   "support_gate": false,
+   "transcript_fallback": true
+  }
+ },
+ "policy": "provisional (unvalidated) modality-aware reader policy; clip must contain its verified event; citations only name evidence the model was shown",
+ "purpose": "candidate pipeline for the held-out multimodal grounding evaluation; supersedes 740bf43 (kept as the historical integration baseline). Declared AFTER the M3 evidence-consistency correction.",
+ "versions": {
+  "fastapi": "0.141.1",
+  "numpy": "2.5.2",
+  "opencv-python-headless": "5.0.0.93",
+  "pydantic": "2.13.4",
+  "python": "3.12.3",
+  "qdrant-client": "1.19.0",
+  "requests": "2.34.2"
+ }
+}

@@ -1,0 +1,125 @@
+# Excluded from the portable suite: module or test <tab> category <tab> reason
+tests/test_ab_plan_report.py::test_the_mini_plan_is_drawn_from_questions_b_changes_that_fit_the_context_and_needs_no_embedding_or_search	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_e2e_rehearsal.py	not-collected	every test in the module skips in a clean checkout
+tests/test_hnsw_verification.py	not-collected	every test in the module skips in a clean checkout
+tests/test_m14_f1_segment_prep.py::test_full_recording_segment_is_canonical_authorized_and_preserves_history	data	needs the historical audio catalogue, which is not tracked
+tests/test_m14_l_inventory.py	data	needs a private evaluator record under data/m15_i_a
+tests/test_m14_x.py::test_rights_audit_records_fixed_exclusions_without_reading_test_annotations	data	needs clotho_aqa_metadata.csv, which is not in the repository
+tests/test_m14_x.py::test_execution_schedule_is_frozen_v2_no_replacement_and_gold_free	data	needs clotho_aqa_metadata.csv, which is not in the repository
+tests/test_m15_c.py::test_m15c_audit_freezes_authenticated_corpus_without_gold_text	data	needs license_audit.json, which is not in the repository
+tests/test_m15_e.py::test_m15d_manifest_and_index_are_immutable_and_valid	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_e.py::test_case_cohorts_reconcile_from_saved_sanitized_ledger	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_e.py::test_rank_correction_uses_eleven_saved_observations	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g1.py::test_m15_g1_frozen_inventory_is_30_cases_with_original_cohorts	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g1.py::test_m15_g1_manifest_is_gold_blind_and_stable	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g2.py::test_m15_g2_selection_is_frozen_to_eight_g_cases_and_four_controls	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g2.py::test_m15_g2_normalization_audit_identifies_only_the_three_harmful_legacy_cases	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g2.py::test_m15_g2_manifest_is_gold_blind_and_budgeted	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g2.py::test_m15_g2_payload_trace_records_hashes_not_prompt_or_image_bytes	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g3.py::test_m15_g3_reuses_the_exact_m15_g2_case_order_and_cohorts	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g3.py::test_m15_g3_requests_keep_attachment_and_retrieval_arms_separate	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g3.py::test_m15_g3_trace_presence_preserves_unknown_when_a_stage_is_unobserved	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g3.py::test_m15_g3_payload_trace_hashes_the_actual_reader_attachment	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g3.py::test_m15_g3_fake_provider_exercises_actual_route_and_proves_media_mapping	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_g3.py::test_m15_g3_manifest_budget_and_flag_contract	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m15_i_j.py::test_frozen_population_is_authenticated_union_minus_eight_cases	data	needs private_evaluator_records.json, which is not in the repository
+tests/test_m16_b_audio_retrieval.py::test_m16b_frozen_workload_is_authentic_and_split_balanced	data	needs clotho_audio_candidates.jsonl, which is not in the repository
+tests/test_multimodal_collection.py	gpu-or-service	every test is marked serving or gpu
+tests/test_omni_m10_caption.py::test_the_rehearsal_enforces_prototype_first_unseen_once_and_a_total_of_3966_items	data	needs clotho_captions_development.csv, which is not in the repository
+tests/test_omni_m10_caption.py::test_the_pool_is_fixed_661_with_every_query_mapped_to_one_gold_and_no_text_shadow_in_the_representation	data	needs clotho_captions_development.csv, which is not in the repository
+tests/test_omni_m11.py::test_the_plan_counts_the_exact_missing_budget_and_finds_too_few_existing_window_vectors	data	needs 01-31 Footsteps, Wood, Barefoot, Jumps &amp; Scuffs.wav, which is not in the repository
+tests/test_omni_m11.py::test_the_window_embedding_run_is_gated_and_ledgered	data	needs 01-31 Footsteps, Wood, Barefoot, Jumps &amp; Scuffs.wav, which is not in the repository
+tests/test_omni_m11.py::test_the_window_run_with_a_stand_in_clap_embeds_each_window_once_and_the_evaluation_runs_end_to_end	data	needs 01-31 Footsteps, Wood, Barefoot, Jumps &amp; Scuffs.wav, which is not in the repository
+tests/test_omni_m11.py::test_the_native_read_analysis_reproduces_the_m10_ranks_and_refuses_to_score_what_it_cannot_measure	data	needs clotho_captions_development.csv, which is not in the repository
+tests/test_omni_m11.py::test_the_full_analysis_runs_on_stand_in_window_vectors_and_accounts_for_every_caption	data	needs 01-31 Footsteps, Wood, Barefoot, Jumps &amp; Scuffs.wav, which is not in the repository
+tests/test_omni_m11.py::test_the_window_run_refuses_without_the_preflight_and_freeze_and_the_exact_window_list_hash	data	needs 01-31 Footsteps, Wood, Barefoot, Jumps &amp; Scuffs.wav, which is not in the repository
+tests/test_omni_m11.py::test_the_saved_window_run_used_exactly_the_authorised_items_the_frozen_config_and_changed_nothing_else	data	needs 01-31 Footsteps, Wood, Barefoot, Jumps &amp; Scuffs.wav, which is not in the repository
+tests/test_omni_m2c.py	not-collected	every test in the module skips in a clean checkout
+tests/test_omni_m2d.py	not-collected	every test in the module skips in a clean checkout
+tests/test_omni_m42_visual.py	not-collected	every test in the module skips in a clean checkout
+tests/test_omni_m5a_smoke.py	not-collected	every test in the module skips in a clean checkout
+tests/test_omni_m5b_smoke.py	not-collected	every test in the module skips in a clean checkout
+tests/test_omni_m5e.py::test_the_prepared_joint_av_diagnosis_is_three_audio_video_requests_and_nothing_else	data	needs clotho_aqa_metadata.csv, which is not in the repository
+tests/test_omni_m6.py::test_the_approved_window_rule_is_computed_from_the_window_file_not_from_a_list_of_names	data	needs approved_av_windows.json, which is not in the repository
+tests/test_omni_m7.py::test_the_smoke_rebuilds_every_reader_input_and_matches_the_saved_prompt_length	data	needs the M6 page-pool index docs/sdd/omni/m6/real/pools/docimg/meta.json, never committed, whose entries point at benchmark images outside the repository; without it the smoke raises KeyError on a case ID
+tests/test_omni_m7.py::test_the_smoke_rehearsal_makes_no_forbidden_call_and_refuses_a_real_run_without_confirmation	data	needs the M6 page-pool index docs/sdd/omni/m6/real/pools/docimg/meta.json, never committed, whose entries point at benchmark images outside the repository; without it the smoke raises KeyError on a case ID
+tests/test_omni_m8.py::test_the_smoke_inventory_equals_the_approved_one_and_the_plan_hash_is_the_authorised_one	data	needs the M6 page-pool index docs/sdd/omni/m6/real/pools/docimg/meta.json, never committed, whose entries point at benchmark images outside the repository; without it the smoke raises KeyError on a case ID
+tests/test_omni_m8.py::test_a_changed_input_stops_the_run_before_any_call	data	needs the M6 page-pool index docs/sdd/omni/m6/real/pools/docimg/meta.json, never committed, whose entries point at benchmark images outside the repository; without it the smoke raises KeyError on a case ID
+tests/test_omni_m8.py::test_the_first_service_error_stops_the_run_and_nothing_is_resent	data	needs the M6 page-pool index docs/sdd/omni/m6/real/pools/docimg/meta.json, never committed, whose entries point at benchmark images outside the repository; without it the smoke raises KeyError on a case ID
+tests/test_omni_m9.py::test_the_sealed_partition_recomputes_excludes_every_exposed_case_and_touches_no_final_data	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_omni_m9.py::test_the_v1_rehearsal_proves_the_fixed_corpus_and_queries_fit_the_embedding_ceiling_with_nothing_else_called	data	needs corpus_manifest.json, which is not in the repository
+tests/test_omni_m9_followup.py::test_the_sealed_caption_partition_recomputes_is_disjoint_by_recording_and_excludes_every_aqa_gold_recording	data	needs clotho_aqa_metadata.csv, which is not in the repository
+tests/test_omni_m9_v2a.py::test_grading_never_rewrites_a_model_output_and_records_the_grader_version	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_omni_pilot.py	not-collected	every test in the module skips in a clean checkout
+tests/test_omni_stage2.py	not-collected	every test in the module skips in a clean checkout
+tests/test_p5_serving_integration.py	gpu-or-service	every test is marked serving or gpu
+tests/test_p6_agent_integration.py	gpu-or-service	every test is marked serving or gpu
+tests/test_pool_offline.py	not-collected	every test in the module skips in a clean checkout
+tests/test_qdrant_integration.py	gpu-or-service	every test is marked serving or gpu
+tests/test_qwen_multimodal_integration.py	gpu-or-service	every test is marked serving or gpu
+tests/test_table_render.py::test_real_development_pages_keep_every_figure_and_do_not_grow	data	needs dev_cases.jsonl, which is not in the repository
+tests/test_m14_f1_segment_prep.py::test_actual_source_bound_route_reads_full_recording_without_retrieval	data	needs a Clotho recording, which is not in the repository
+tests/test_m14_f1_segment_prep.py::test_source_bound_route_rejects_mismatched_binding_before_fake_inference	data	needs a Clotho recording, which is not in the repository
+tests/test_eval_freeze.py::test_candidate_1_matches_its_own_committed_snapshot	history	needs Git commit or tag 6fd802a of the history that is not published
+tests/test_eval_freeze.py::test_candidate_2_matches_its_own_committed_snapshot	history	needs Git commit or tag omni-candidate-2-qwen35 of the history that is not published
+tests/test_lecture_eval_v2_tools.py::test_a_set_is_frozen_only_by_a_complete_person_signed_review_of_exactly_that_file	data	needs bench/lecture_eval_l15_v2_candidate.json, which is not published
+tests/test_lecture_eval_v2_tools.py::test_the_candidate_set_is_not_frozen_discloses_its_author_and_is_independent_of_the_earlier_questions	data	needs bench/lecture_eval_l15_v2_candidate.json, which is not published
+tests/test_lecture_eval_v2_tools.py::test_the_embed_only_stage_needs_a_frozen_set_and_the_exact_authorized_count_and_sends_one_request_per_question	data	needs bench/lecture_eval_l15_v2_candidate.json, which is not published
+tests/test_lecture_eval_v2_tools.py::test_the_revised_candidate_questions_state_the_requested_distinctions_and_the_design_is_described_honestly	data	needs bench/lecture_eval_l15_v2_candidate.json, which is not published
+tests/test_m14_v_prepare.py::test_frozen_development_and_locked_manifests_are_source_disjoint	data	needs docs/sdd/omni/m14/m14_v/development_manifest.json, which is not published
+tests/test_m14_v_prepare.py::test_frozen_sidecars_match_manifests	data	needs docs/sdd/omni/m14/m14_v/development_manifest.json, which is not published
+tests/test_m14_w.py::test_locked_manifest_drift_is_rejected	data	needs docs/sdd/omni/m14/m14_v/locked_test_manifest.json, which is not published
+tests/test_m14_w.py::test_locked_manifest_integrity_is_read_only_and_gold_value_free	data	needs docs/sdd/omni/m14/m14_v/locked_test_manifest.json, which is not published
+tests/test_m14_w.py::test_protocol_is_outcome_independent_and_deterministic	data	needs docs/sdd/omni/m14/m14_v/locked_test_manifest.json, which is not published
+tests/test_m15_c.py::test_m15c_lecture_questions_are_not_answer_eligible	data	needs bench/lecture_eval_l15_v1.json, which is not published
+tests/test_m15_e2.py::test_frozen_m15e2_manifest_preserves_the_m15d_identity	data	needs docs/sdd/omni/m15/m15_e2/frozen_execution_manifest.json, which is not published
+tests/test_m15_e2.py::test_m15e2_artifacts_do_not_commit_raw_inputs_or_outputs	data	needs docs/sdd/omni/m15/m15_e2/call_ledger.json, which is not published
+tests/test_m15_e2.py::test_oracle_partial_ledger_cannot_be_read_as_reader_grades	data	needs docs/sdd/omni/m15/m15_e2/diagnostic_summary.json, which is not published
+tests/test_m15_e2.py::test_retrieval_metrics_keep_r2_scoped_to_its_registered_cohort	data	needs docs/sdd/omni/m15/m15_e2/retrieval_metrics.json, which is not published
+tests/test_m15_g0.py::test_audit_represents_unavailable_metrics_as_null_with_reason	data	needs docs/sdd/omni/m15/m15_g0/scoring_audit.json, which is not published
+tests/test_m15_i_h.py::test_existing_i_g_audit_is_nonblocking_and_reconciled	data	needs docs/sdd/omni/m15/m15_i_h/m15_i_g_audit.json, which is not published
+tests/test_m15_i_h.py::test_independent_manifest_is_frozen_balanced_and_gold_blind	data	needs docs/sdd/omni/m15/m15_i_h/frozen_independent_manifest.json, which is not published
+tests/test_m15_i_i.py::test_continuation_manifest_is_gold_blind_and_excludes_four_consumed_cases	data	needs docs/sdd/omni/m15/m15_i_h/frozen_independent_manifest.json, which is not published
+tests/test_m16_b_audio_retrieval.py::test_m16b_retrieval_only_payload_cannot_carry_gold_or_reader_inputs	data	needs docs/sdd/omni/m16_b/frozen_workload_manifest.sha256, which is not published
+tests/test_omni_m5c.py::test_d1_a_time_bearing_visual_reading_is_marked_not_promoted_c3	data	needs docs/sdd/omni/m5c/real/m5c_smoke.json, which is not published
+tests/test_omni_m5c.py::test_d1_an_uncited_conclusion_that_states_a_mismatch_is_kept_c6	data	needs docs/sdd/omni/m5c/real/m5c_smoke.json, which is not published
+tests/test_omni_m5c.py::test_d1_an_unread_recording_cannot_support_an_absence_claim_c1	data	needs docs/sdd/omni/m5c/real/m5c_smoke.json, which is not published
+tests/test_omni_m5c.py::test_f1_s3_recorded_frame_sentence_is_kept_and_cited	data	needs docs/sdd/omni/m5b/real/m5b_smoke.json, which is not published
+tests/test_omni_m5c.py::test_f1_s5_recorded_sentence_is_kept_as_model_observation	data	needs docs/sdd/omni/m5b/real/m5b_smoke.json, which is not published
+tests/test_omni_m5c.py::test_f6_s1_attached_image_sentence_citing_only_a_title_is_withheld_but_frames_sentence_stays	data	needs docs/sdd/omni/m5b/real/m5b_smoke.json, which is not published
+tests/test_omni_m5c.py::test_f6_s7_title_does_not_establish_the_attached_image	data	needs docs/sdd/omni/m5b/real/m5b_smoke.json, which is not published
+tests/test_omni_m5c.py::test_known_correct_answers_and_legitimate_abstentions_are_not_withheld[S2]	data	needs docs/sdd/omni/m5b/real/m5b_smoke.json, which is not published
+tests/test_omni_m5c.py::test_known_correct_answers_and_legitimate_abstentions_are_not_withheld[S4]	data	needs docs/sdd/omni/m5b/real/m5b_smoke.json, which is not published
+tests/test_omni_m5c.py::test_known_correct_answers_and_legitimate_abstentions_are_not_withheld[S6]	data	needs docs/sdd/omni/m5b/real/m5b_smoke.json, which is not published
+tests/test_omni_m5c.py::test_support_assessment_on_the_recorded_smoke_cases	data	needs docs/sdd/omni/m5b/real/m5b_smoke.json, which is not published
+tests/test_omni_m5e.py::test_B_metadata_attributed_as_metadata_is_still_a_text_attribution	data	needs docs/sdd/omni/m5d/real/catalogue/assets.json, which is not published
+tests/test_omni_m5e.py::test_B_the_recorded_D3_metadata_sentence_cannot_borrow_an_unrelated_observation	data	needs docs/sdd/omni/m5d/real/m5d_smoke.json, which is not published
+tests/test_omni_m5e.py::test_B_the_recorded_D6_sentence_is_kept_but_metadata_is_not_promoted_to_an_acoustic_fact	data	needs docs/sdd/omni/m5d/real/m5d_smoke.json, which is not published
+tests/test_omni_m5e.py::test_B_the_reverse_borrowing_is_caught_and_the_correct_forms_pass	data	needs docs/sdd/omni/m5d/real/catalogue/assets.json, which is not published
+tests/test_omni_m5e.py::test_C_the_recorded_D1_times_are_labelled_by_where_they_come_from_and_stay_unverified	data	needs docs/sdd/omni/m5d/real/m5d_smoke.json, which is not published
+tests/test_omni_m5e.py::test_C_the_recorded_D2_sentence_is_no_longer_withheld_for_the_digits_of_an_asset_id	data	needs docs/sdd/omni/m5d/real/m5d_smoke.json, which is not published
+tests/test_omni_m6.py::test_a_non_evaluable_case_makes_no_request_and_no_model_call	data	needs docs/sdd/omni/m6/manifest.json, which is not published
+tests/test_omni_m6.py::test_a_real_run_is_refused_without_its_confirmations	data	needs docs/sdd/omni/m6/manifest.json, which is not published
+tests/test_omni_m6.py::test_arms_follow_the_label_kind	data	needs docs/sdd/omni/m6/manifest.json, which is not published
+tests/test_omni_m6.py::test_eligibility_is_recorded_apart_from_the_untouched_manifest	data	needs docs/sdd/omni/m6/manifest.json, which is not published
+tests/test_omni_m6.py::test_every_negative_carries_a_screen_for_independent_support_and_is_never_called_proven_absent	data	needs docs/sdd/omni/m6/manifest.json, which is not published
+tests/test_omni_m6.py::test_no_final_data_no_msrvtt_and_the_rights_gaps_are_stated	data	needs docs/sdd/omni/m6/manifest.json, which is not published
+tests/test_omni_m6.py::test_pools_hold_their_gold_and_the_sources_of_the_negatives_exist	data	needs docs/sdd/omni/m6/manifest.json, which is not published
+tests/test_omni_m6.py::test_the_budget_is_the_plan_the_rehearsal_and_the_upper_bounds	data	needs docs/sdd/omni/m6/manifest.json, which is not published
+tests/test_omni_m6.py::test_the_manifest_file_equals_its_recorded_hash	data	needs docs/sdd/omni/m6/manifest.json, which is not published
+tests/test_omni_m6.py::test_the_strata_label_kinds_and_sizes	data	needs docs/sdd/omni/m6/manifest.json, which is not published
+tests/test_omni_m6.py::test_validation_cases_were_never_run_or_discussed_in_an_omni_milestone_artifact	data	needs docs/sdd/omni/m6/manifest.json, which is not published
+tests/test_omni_m7.py::test_the_m6_closed_book_calls_lacked_a_model_and_the_audit_says_so	data	needs docs/sdd/omni/m7/qwen35_audit.json, which is not published
+tests/test_omni_m7.py::test_the_migration_record_separates_model_serving_context_and_text_changes_and_finds_no_prompt_or_grounding_hunk	data	needs docs/sdd/omni/m7/qwen35_migration.json, which is not published
+tests/test_omni_m9.py::test_candidate_3_still_verifies_at_its_own_committed_snapshot_and_records_the_profile	history	needs Git commit or tag omni-candidate-3-m9 of the history that is not published
+tests/test_omni_m9.py::test_the_v1_run_command_refuses_without_confirmation_a_wrong_plan_or_an_oversized_corpus	data	needs docs/sdd/omni/m9/validation_manifest.json, which is not published
+tests/test_omni_m9_v2a.py::test_the_plan_hash_covers_the_grader_the_prompts_the_ceilings_and_the_request_list	data	needs docs/sdd/omni/m9/validation_manifest.json, which is not published
+tests/test_omni_m9_v2a.py::test_the_request_list_is_exactly_the_sealed_v2_block_with_the_authorised_counts	data	needs docs/sdd/omni/m9/validation_manifest.json, which is not published
+tests/test_omni_m9_v2a.py::test_the_run_command_refuses_without_confirmation_a_wrong_plan_hash_or_a_non_loopback_service	data	needs docs/sdd/omni/m9/validation_manifest.json, which is not published
+tests/test_p29a.py::test_candidate_manifest_has_no_caption_or_query_fields	data	needs reports/P29A_test_evidence/candidate_manifests/clotho_audio_candidates.jsonl, which is not published
+tests/test_p2_narration_kit.py::test_edited_script_text_is_refused	data	needs tools/p2_narration_mac, which is not published
+tests/test_p2_narration_kit.py::test_kit_scripts_are_exactly_the_builders_text_and_match_the_checksums	data	needs tools/p2_narration_mac, which is not published
+tests/test_p2_narration_kit.py::test_script_generates_15_wavs_and_a_manifest	data	needs tools/p2_narration_mac, which is not published
+tests/test_p2_narration_kit.py::test_script_refuses_a_non_mac_without_the_test_override	data	needs tools/p2_narration_mac, which is not published
+tests/test_p2_narration_kit.py::test_unknown_voice_lists_english_voices_and_fails	data	needs tools/p2_narration_mac, which is not published
+tests/test_partitions_stats.py::test_committed_partitions_match_the_arithmetic	data	needs docs/sdd/partitions.json, which is not published

@@ -1,0 +1,78 @@
+[
+ {
+  "path": "expanded neighbouring page",
+  "class": "reachable from a public request",
+  "unapproved_reached_model": false,
+  "approved_reached_model": true
+ },
+ {
+  "path": "native audio hit, default collection",
+  "class": "reachable from a public request",
+  "unapproved_reached_model": false,
+  "approved_reached_model": true
+ },
+ {
+  "path": "native audio hit, selected scope (text question)",
+  "class": "already guarded (control)",
+  "unapproved_reached_model": false,
+  "approved_reached_model": true
+ },
+ {
+  "path": "cached/replayed candidate image_path at reranker",
+  "class": "internal entry point",
+  "unapproved_reached_model": false,
+  "approved_reached_model": true
+ },
+ {
+  "path": "cached/replayed candidate media_path at reranker",
+  "class": "internal entry point",
+  "unapproved_reached_model": false,
+  "approved_reached_model": true
+ },
+ {
+  "path": "cached/replayed candidate frame_paths at reranker",
+  "class": "internal entry point",
+  "unapproved_reached_model": false,
+  "approved_reached_model": true
+ },
+ {
+  "path": "evidence video alias at reader entry",
+  "class": "internal entry point",
+  "unapproved_reached_model": false,
+  "approved_reached_model": true
+ },
+ {
+  "path": "index image_path",
+  "class": "already guarded (control)",
+  "unapproved_reached_model": false,
+  "approved_reached_model": true
+ },
+ {
+  "path": "index nested metadata alias",
+  "class": "already guarded (control)",
+  "unapproved_reached_model": false,
+  "approved_reached_model": true
+ },
+ {
+  "path": "index media_path alias",
+  "class": "already guarded (control)",
+  "unapproved_reached_model": false,
+  "approved_reached_model": true
+ },
+ {
+  "path": "symlink inside folder to outside",
+  "class": "already guarded (control)",
+  "unapproved_reached_model": false
+ },
+ {
+  "path": "local fallback chunk",
+  "class": "already guarded (control)",
+  "unapproved_reached_model": false,
+  "approved_reached_model": true
+ },
+ {
+  "path": "unset MMR_MEDIA_ROOTS, file outside the project",
+  "class": "reachable from a public request",
+  "unapproved_reached_model": false
+ }
+]

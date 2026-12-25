@@ -1,0 +1,25 @@
+# PROPOSED, NOT APPLIED. The smallest server-side change that lets a client select the model's omni layout (omni_mode) and keep each message's audio separate.
+# Defaults reproduce today's behaviour exactly; applying it needs a restart of the shared MiniCPM-o service, i.e. the service owner's authorization.
+# Variant B (the model's own video_url input: frames + 1 s audio segments built inside the model utilities) would additionally need a `video_url` branch in _format_chat_messages
+# and the `minicpmo` python package in the server environment; not included here.
+--- a/deploy/minicpmo45/server.py
++++ b/deploy/minicpmo45/server.py
+@@ -192,6 +192,8 @@
+     max_tokens: Optional[int] = 128
+     temperature: Optional[float] = 0.0
+     num_beams: Optional[int] = None
++    omni_mode: bool = False                          # join image/audio tokens without newlines (the model's omni input layout); default keeps today's behaviour
++    merge_audio_from_same_content: bool = True       # False: keep each message's audio separate instead of concatenating the audio of one message
+ 
+ 
+ def _load_image(req: ImageRequest) -> Image.Image:
+@@ -422,7 +424,8 @@
+         raise HTTPException(status_code=503, detail="Model not loaded")
+ 
+     formatted_msgs = await asyncio.to_thread(_format_chat_messages, req.messages)
+-    text, seconds, _beams = await _run_chat(formatted_msgs, req.max_tokens or 128, req.temperature, req.num_beams)
++    text, seconds, _beams = await _run_chat(formatted_msgs, req.max_tokens or 128, req.temperature, req.num_beams,
++                                            omni_mode=req.omni_mode, merge_audio_from_same_content=req.merge_audio_from_same_content)
+     return {
+         "id": f"chatcmpl-{int(time.time()*1000)}",
+         "object": "chat.completion",
