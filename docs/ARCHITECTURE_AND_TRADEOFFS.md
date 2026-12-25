@@ -30,10 +30,25 @@ is described in the [overview](PROJECT_OVERVIEW.md#4-contributions).
 |---|---|---|---|---|---|
 | Text, Markdown, HTML, PDF text | `ingest_corpus.py --kind text` | passages | dense and BM25, fused | the text | the text |
 | Tables | the same, with `--elements` | row groups that repeat the header rows | as their corpus | the text | the text |
-| PDF and scanned pages | `--kind pages` (optional OCR) | per page, the image and any text layer; one vector, the sum of the image and text vectors | dense only, by default | text if the page has at least 200 characters, otherwise the image | image route: one page image and the text of the other pages. Text routes: stored text only |
+| PDF and scanned pages | `--kind pages` (OCR at ingestion) | per page, the image and its text layer or OCR text; one vector, the sum of the image and text vectors | dense only, by default | text if the page has at least 200 characters, otherwise the image | image route: one page image and the text of the other pages. Text routes: stored text only |
 | Image files | `--kind images` | the image and an optional caption, one summed vector | dense | the image (the caption's text if it is long) | the image |
 | Audio and video | upload through the prototype API | overlapping windows (audio 8 s, video 10 s), with a transcript when speech is recognised; at most 180 s per file and 24 windows per build | sound (CLAP), video frames and transcript (Qwen3-VL) | frames or transcript; audio with neither keeps its first-stage place | the chosen clip or frames, or the transcript |
 | Files attached to a question | sent with the request | nothing | not searched | not ranked when all of them are delivered | the image, audio or sampled frames; long speech as a transcript |
+
+**OCR happens at ingestion, never at query time.** It needs the separate document-parsing environment. With
+`--ocr auto` it reads pages with no text layer, and image pages whose layer is nearly empty (at most 32 characters
+besides spaces, images over at least half the page), such as a scan that carries only its page number. The OCR text
+is used only if it reads more than the layer held; the payload marks it and keeps the replaced text. The earlier
+policy, still available as `--ocr missing-only`, skipped any page with a non-empty layer. The change affects what is
+indexed: an existing index is unchanged until it is rebuilt with `--replace`.
+
+- *Historical benchmark:* on a scanned copy of one 10-page paper (clean 200 dpi renders, 24 questions fixed in
+  advance), OCR raised first-stage hit@1 from 0.50 to 0.83, and reranked hit@1 from 0.83 to 0.96. This measured
+  pages with no text layer at all, not the nearly empty ones, and says nothing about answers.
+- The live acceptance runs built their corpora with `--ocr off`, on purpose: their stored-page cases test the
+  delivery of pages that have no text.
+- The reranker judges a candidate with 200 or more characters of text on that text, and one with less on its image
+  as well. A reader is not chosen by this threshold: a text route sends whatever text is stored, however short.
 
 ## 3. The request path
 
@@ -91,7 +106,8 @@ flowchart TD
    request abstains without calling a reader. Otherwise the top five are selected in rank order; experimental
    selectors are off.
 6. **Delivery plan.** On the text, image and transcript routes the gateway decides what the chosen reader can take.
-   What it cannot take leaves the prompt and the citation list together, with a reason (section 5).
+   What it cannot take leaves the prompt and the citation list together, with a reason. What it takes only in part
+   is recorded (section 5).
 7. **Reading.** Requests carrying images go to the address in `GENERATION_VISION_URL` (MiniCPM-o); text goes to
    the text reader; audio and video go to MiniCPM-o's generate endpoints. A request makes at most four reader
    calls.
@@ -130,7 +146,8 @@ This authorizes **files, not people**. It does not cover:
 - **Reranker input** is recorded per candidate: `SERIALIZED` (media sent), `TEXT_ONLY`, or
   `REFERENCE_NOT_SERIALIZED` (there was a media reference and no media went).
 - **Reader text** is packed into 12,000 characters shared among the selected items, at least 1,200 each; longer
-  items are cut and marked. A token-aware packager that records what it omits is opt-in.
+  items are cut and marked, and each cut is recorded with the item's character count and the count sent. A
+  token-aware packager that records what it omits is opt-in.
 - **Reader images:** one per request by default.
 
 ```mermaid
@@ -139,7 +156,7 @@ flowchart TD
     C -.->|"refused, no text"| W1["Dropped before ranking<br/>(operator log and trace)"]
     R -->|"top 5"| S["Selected"]
     R -.->|"below the cut"| N["Not selected"]
-    S -->|"reader can take it"| D["Delivered:<br/>in the request, citable"]
+    S -->|"reader can take it"| D["Delivered, whole or in part:<br/>in the request, citable"]
     S -.->|"reader cannot"| W2["Withheld with a reason,<br/>no citation token"]
     D -.->|"not observable"| U["Used by the model?"]
 ```
@@ -152,9 +169,23 @@ flowchart TD
 | `MEDIA_OUTSIDE_ALLOWED_ROOTS`, `MEDIA_FILE_MISSING` | The file may not be read, or is gone |
 | `UNSUPPORTED_REPRESENTATION`, `NO_READABLE_CONTENT` | Nothing in the item that this reader can take |
 
-What the caller sees: a count of withheld items; when evidence is returned, each withheld item marked with its
-reason. A declined answer returns only the count. A file refused before ranking is not reported to the caller at
-all.
+An item cut to nothing when a context-length refusal forces a smaller budget is withheld too
+(`CONTEXT_BUDGET_OMITTED`).
+
+**Delivered in part** is a different state: the item stays citable, and the record says what was not sent.
+
+| Record | Meaning |
+|---|---|
+| `IMAGE_NOT_SENT`, with a cause | The item has a page image and only its text went: the route sends text, the image limit was used, or the file was refused or missing |
+| `AUDIO_NOT_SENT`, `VIDEO_NOT_SENT` | The item has a recording or clip and these routes send only its text |
+| shortened text | The characters the item had and the characters sent, counted without markers or wrappers, from the prompt actually sent |
+
+None of this says that the text sent supports an answer: a page number that reaches the reader is "delivered".
+
+**What the caller sees** are public telemetry counts (`reader_withheld_count`, `reader_partial_count`,
+`reader_truncated_count`, `reader_image_handoff_count`) and, when evidence is returned, a mark on each affected
+item. A declined answer returns only the counts. **Operators** additionally see fallback codes, refused files and the
+packing record. A file refused before ranking, with no text to deliver, is not reported to the caller at all.
 
 ## 6. Where delivery cannot be observed
 
@@ -171,7 +202,7 @@ all.
 | Guided-output config | set in the profile | not set |
 | Vision, audio, video | `MiniCPM-o 4.5` from `deploy/minicpmo45`, port 8004 | The same revision, from a copy of the server that differs only in how it finds the weights |
 | Reranking images | `MMR_RERANK_IMAGES=none` (`config/runtime.env`) | the same |
-| Typed JSON answers | on by default in the prototype only | off (`MMR_PROTOTYPE_TYPED_READER_CONTRACT=0`) |
+| Typed JSON answers | opt-in (`MMR_PROTOTYPE_TYPED_READER_CONTRACT=1`, prototype only) | off |
 | Call limits (acceptance runs) | defaults: 8 active requests, 60 s deadline, 4 reader calls | 1 active request, 180 s deadline, 1 reader call, no retries |
 | Hardware | not specified | one host with 8 A100 80 GB GPUs, two of them used |
 
@@ -236,7 +267,7 @@ measure the released system.
   historical; sending images also cost 4.38× P95 reranker latency). The vector sum and the text-only reranking
   default rest on development comparisons noted beside the code (`scripts/ingest_corpus.py`,
   `config/runtime.env`), not among the released claims.
-- **Open:** a caption- or OCR-based alternative for reading was not tried.
+- **Open:** captions or OCR text in place of pixels for reading were not compared.
 
 ### D4. Dedicated text and multimodal readers, or one reader
 
@@ -266,7 +297,7 @@ measure the released system.
 
 - **Requirement:** do not cite what the reader could not see.
 - **Alternatives:** hand the request to the vision reader; attach the image to the text reader; run OCR at query
-  time (rejected as a new stage, not tested); leave the page out and report it.
+  time (rejected as a new stage, not tested; OCR at ingestion is separate, section 2); leave the page out and report it.
 - **Chosen:** leave it out, remove its citation token, count it, mark it.
 - **Buys:** behaviour the gateway can enforce and tests can check.
 - **Costs:** such questions go unanswered.
@@ -298,8 +329,8 @@ measure the released system.
 
 ### D9. Typed JSON answers, or free text with citations
 
-- **Chosen:** free text with bracketed citations on `/v1/search`. The prototype asks for typed JSON by default,
-  and that default was never run live.
+- **Chosen:** free text with bracketed citations. The prototype asks for typed JSON only when told to; it was on by
+  default there until after the released code, and was never run live.
 - **Evidence:** in an earlier evaluation the typed format changed measured exact match from 0 to 52 of 92 because
   answers could be parsed; it is not evidence of better reasoning (C-CON-1).
 - **Costs:** the `MiniCPM-o` server does not enforce the format.

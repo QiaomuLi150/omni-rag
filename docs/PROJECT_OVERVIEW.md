@@ -9,7 +9,7 @@ Omni-RAG answers questions over text, tables, scanned pages, images, audio and v
 self-hosted models. Building it showed that evidence can be retrieved, ranked and selected and then be lost,
 degraded or wrongly authorized before a model receives it, while every service reports success. The work described
 here makes those boundaries explicit: files are authorized wherever they are about to be ranked or read; an item a
-reader cannot take is withheld with a reason and cannot be cited; and what leaves the gateway is recorded and
+reader cannot take is withheld with a reason and cannot be cited, and one it takes only in part is recorded; and what leaves the gateway is recorded and
 checked. In offline fault injection this closed 7 of 7 reproduced leaks while keeping 11 of 11 approved deliveries.
 Two ways of making a reader see an image-only page were rejected: one gained nothing, and one answered 8 of 10
 questions that had gone unanswered but also answered 4 of 5 that it should have declined. The released system
@@ -86,7 +86,8 @@ flowchart TD
 - **Representations per modality:** text passages and table row groups; page images with their text layer; images;
   audio and video windows with transcripts. Attached files are read directly and are not indexed.
 - **Media authorization** by folder, applied after retrieval, at the reranker, at selection and at the reader.
-- **A delivery plan** that offers the reader only what it can take, and keeps citations to that.
+- **A delivery plan** that offers the reader only what it can take, keeps citations to that, and records what was
+  sent only in part or shortened.
 - **Served** by a FastAPI gateway with Streamlit pages, on vLLM and a small MiniCPM-o server.
 
 The full diagram, the paths that skip retrieval or the reader, and where delivery cannot be observed are in
@@ -126,6 +127,7 @@ contributions.
 | What does that check cost? | About 4 µs per text item, 146–170 µs per image | microbenchmark | keep it |
 | Can a reader be made to see an image-only page? | Hand-off: 0 gains, 1 regression. Image to the text reader: 0 → 8 of 10 image questions, but correct refusals 5 → 1 of 5 | synthetic experiment | withhold and say so |
 | Does the released system work end to end? | 17 of 17 delivery gates and model checks, then 7 of 7 page workflows | synthetic acceptance | released as functionally checked |
+| Is partial or shortened delivery reported? | Yes, on the text, image and transcript routes (added after the released live runs) | offline tests | not yet run live |
 | Can the CPU results be reproduced? | GitHub Actions: 2,495 passed, 69 skipped, 122 deselected, in both file orders | tests and CI | published |
 
 The last acceptance result is for the released code. A pair of runs on an earlier commit passed all
@@ -155,7 +157,7 @@ Alternatives, costs and open questions: [design decisions](ARCHITECTURE_AND_TRAD
   declined answer gives only a count.
 - **No per-caller permissions** on `/v1/search`.
 - **The gateway cannot make a model decline.**
-- No person outside the project has reviewed the code, the results or the documents.
+- No formal independent review, security audit or certification.
 
 Full list: [known limitations](release/KNOWN_LIMITATIONS.md). Permitted wording for every number:
 [claims ledger](../PUBLIC_CLAIMS_LEDGER.md).

@@ -8,6 +8,7 @@
   "questions": 200,
   "candidates_per_question": 20,
   "image_candidates_per_question": 10,
+  "questions_with_all_support_among_candidates": 85,
   "images_not_sent_A1_A2": {
    "candidates_in_score_ties": [
     1845,

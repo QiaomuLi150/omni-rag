@@ -11,7 +11,7 @@
 | Streamlit UI (`ui/prototype.py`) | `SEARCH_API_BASE_URL` | `http://127.0.0.1:8005` | Base URL of the prototype API (`api.prototype_main`; loopback IP only) |
 | Streamlit UI (`ui/prototype.py`) | `SEARCH_API_KEY` | unset | Key sent to `/v1/*` on the main search gateway |
 | Both APIs | `MMR_MEDIA_ROOTS` | unset (disabled) | Required colon-separated directories for server-side media paths and corpus page images. The prototype adds its upload folders itself, but **not** `data/corpora/`, where the pages of an uploaded PDF are stored |
-| Prototype API | `MMR_PROTOTYPE_TYPED_READER_CONTRACT` | `1` | Asks readers for a typed JSON answer. Live acceptance ran without it, and the MiniCPM-o server does not enforce the format. `0` gives the prompts that were accepted |
+| Prototype API | `MMR_PROTOTYPE_TYPED_READER_CONTRACT` | `0` | `1` asks readers for a typed JSON answer. Never run live, and the MiniCPM-o server does not enforce the format |
 
 Without an API key configured, the **main** gateway (`api.main`) accepts loopback callers (`127.0.0.1`) only; the **prototype** API (`api.prototype_main`) refuses to import/start unless `MMR_PROTOTYPE_API_KEY` is at least 24 characters. Never commit real keys to git.
 
@@ -22,7 +22,6 @@ Without an API key configured, the **main** gateway (`api.main`) accepts loopbac
 ```bash
 export MMR_PROTOTYPE_API_KEY="replace-with-a-random-24-plus-char-secret"
 export MMR_MEDIA_ROOTS="$PWD/data/corpora"          # without it, pages of an uploaded PDF are dropped
-export MMR_PROTOTYPE_TYPED_READER_CONTRACT=0        # the prompts that live runs used; the typed-JSON default is not tested live
 uvicorn api.prototype_main:app --host 127.0.0.1 --port 8005
 ```
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 392" width="760" height="392" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
 <title id="t">Reranking with and without the page images</title>
-<desc id="d">Over 200 questions, with images not sent 1,845 of 4,000 candidates were tied and the same top five came back for 164; with images sent, 31 were tied and 193 agreed. Complete support in the top five rose from 17 and 14 to 66, and P95 latency from about 120 ms to 430 to 510 ms.</desc>
+<desc id="d">Over 200 questions, with images not sent 1,845 of 4,000 candidates were tied and the same top five came back for 164; with images sent, 31 were tied and 193 agreed. Complete support in the top five rose from 17 and 14 to 66, against a ceiling of 85 set by the candidate lists, and P95 latency from about 120 ms to 430 to 510 ms.</desc>
 <rect width="760" height="392" fill="#ffffff"/>
 <text x="20" y="28" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Reranking with and without the page images</text>
 <text x="20" y="47" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">Historical diagnostic: Qwen3-VL-Reranker-2B, each arm run twice, no answers generated</text>
@@ -8,51 +8,53 @@
 <text x="20" y="106" font-size="12.5" fill="#191919" text-anchor="start" font-weight="600">Candidates tied with another (of 4,000)</text>
 <text x="56" y="129" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 1</text>
 <path d="M64,118h92.8625a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-92.8625z" fill="#257de0"/>
-<text x="166.863" y="129" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">1,845</text>
+<text x="164.863" y="129" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">1,845</text>
 <text x="56" y="145" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 2</text>
 <path d="M64,134h92.915a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-92.915z" fill="#257de0"/>
-<text x="166.915" y="145" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">1,846</text>
+<text x="164.915" y="145" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">1,846</text>
 <text x="56" y="169" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 1</text>
 <path d="M64,158h0a1.6275,1.6275 0 0 1 1.6275,1.6275v10.745a1.6275,1.6275 0 0 1 -1.6275,1.6275h-0z" fill="#f47230"/>
-<text x="71.6275" y="169" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">31</text>
+<text x="69.6275" y="169" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">31</text>
 <text x="56" y="185" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 2</text>
 <path d="M64,174h0a1.6275,1.6275 0 0 1 1.6275,1.6275v10.745a1.6275,1.6275 0 0 1 -1.6275,1.6275h-0z" fill="#f47230"/>
-<text x="71.6275" y="185" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">31</text>
+<text x="69.6275" y="185" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">31</text>
 <line x1="64" y1="114" x2="64" y2="190" stroke="#c2c2c2" stroke-width="1"/>
 <text x="394" y="106" font-size="12.5" fill="#191919" text-anchor="start" font-weight="600">Same top 5 in both runs (of 200 questions)</text>
 <text x="430" y="129" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">1 &amp; 2</text>
 <path d="M438,118h168.2a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-168.2z" fill="#257de0"/>
-<text x="616.2" y="129" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">164 (82.0%)</text>
+<text x="614.2" y="129" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">164 (82.0%)</text>
 <text x="430" y="153" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">1 &amp; 2</text>
 <path d="M438,142h198.65a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-198.65z" fill="#f47230"/>
-<text x="646.65" y="153" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">193 (96.5%)</text>
+<text x="644.65" y="153" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">193 (96.5%)</text>
 <line x1="438" y1="114" x2="438" y2="158" stroke="#c2c2c2" stroke-width="1"/>
 <text x="20" y="252" font-size="12.5" fill="#191919" text-anchor="start" font-weight="600">Top 5 holds all supporting items (of 200)</text>
 <text x="56" y="275" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 1</text>
 <path d="M64,264h13.85a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-13.85z" fill="#257de0"/>
-<text x="87.85" y="275" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">17</text>
+<text x="85.85" y="275" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">17</text>
 <text x="56" y="291" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 2</text>
 <path d="M64,280h10.7a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-10.7z" fill="#257de0"/>
-<text x="84.7" y="291" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">14</text>
+<text x="82.7" y="291" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">14</text>
 <text x="56" y="315" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 1</text>
 <path d="M64,304h65.3a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-65.3z" fill="#f47230"/>
-<text x="139.3" y="315" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">66</text>
+<text x="137.3" y="315" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">66</text>
 <text x="56" y="331" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 2</text>
 <path d="M64,320h65.3a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-65.3z" fill="#f47230"/>
-<text x="139.3" y="331" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">66</text>
+<text x="137.3" y="331" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">66</text>
+<line x1="153.25" y1="260" x2="153.25" y2="336" stroke="#666666" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="158.25" y="348" font-size="10.5" fill="#666666" text-anchor="start" font-weight="normal">ceiling 85</text>
 <line x1="64" y1="260" x2="64" y2="336" stroke="#c2c2c2" stroke-width="1"/>
 <text x="394" y="252" font-size="12.5" fill="#191919" text-anchor="start" font-weight="600">Reranker P95 latency, ms</text>
 <text x="430" y="275" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 1</text>
 <path d="M438,264h38.595a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-38.595z" fill="#257de0"/>
-<text x="486.595" y="275" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">121.7</text>
+<text x="484.595" y="275" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">121.7</text>
 <text x="430" y="291" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 2</text>
 <path d="M438,280h36.565a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-36.565z" fill="#257de0"/>
-<text x="484.565" y="291" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">115.9</text>
+<text x="482.565" y="291" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">115.9</text>
 <text x="430" y="315" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 1</text>
 <path d="M438,304h173.625a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-173.625z" fill="#f47230"/>
-<text x="621.625" y="315" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">507.5</text>
+<text x="619.625" y="315" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">507.5</text>
 <text x="430" y="331" font-size="10.5" fill="#666666" text-anchor="end" font-weight="normal">run 2</text>
 <path d="M438,320h146.395a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-146.395z" fill="#f47230"/>
-<text x="594.395" y="331" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">429.7</text>
+<text x="592.395" y="331" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">429.7</text>
 <line x1="438" y1="260" x2="438" y2="336" stroke="#c2c2c2" stroke-width="1"/>
 </svg>

@@ -229,6 +229,28 @@ evidence is returned. In the withheld arm 19 of 20 cases withheld one page and n
   no models.
 - **Evidence:** C-CI-1, C-TEST-1; [clean-room record](../CLEAN_ROOM_VERIFICATION.md).
 
+## Q12. Does the caller learn that evidence arrived only in part?
+
+- **Problem found after the released code:** a page whose text layer held only `2` or `Page 2` reached a text reader
+  as that text, with no record that its image stayed behind; text cut to the context budget was noted only
+  internally.
+- **Change:** partial and shortened delivery are recorded and counted in the response
+  ([architecture](ARCHITECTURE_AND_TRADEOFFS.md#5-representation-budgets-and-omission)).
+- **Evidence (offline):** regression tests with stand-in models, which failed before the change
+  (`tests/test_reader_representation.py`), and a rehearsal of the acceptance protocol.
+- **Not measured:** nothing here is about answer quality, and it has not been run against live models.
+
+## Q13. Does OCR reach a scan that carries only its page number?
+
+- **Before:** no. Any non-empty text layer skipped OCR.
+- **Change:** `--ocr auto` also reads image pages whose layer is nearly empty; `--ocr missing-only` is the earlier
+  policy. Ingestion only.
+- **Evidence (offline):** ingestion tests with a stand-in OCR engine, and one run of the real engine on two synthetic
+  pages (the page with text was read; the picture without text kept its page number and claimed no OCR text).
+- **Not measured:** the effect on retrieval or answers. A paired OCR-off and OCR-on protocol on synthetic pages is
+  prepared (`acceptance/ocr_eval.py`) and has been rehearsed with stand-in models only.
+- **Earlier, different evidence:** C-OCR-1, on pages with no text layer at all.
+
 ## Not established
 
 - Answer accuracy of the released readers on representative questions.

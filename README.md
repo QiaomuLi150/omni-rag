@@ -17,6 +17,9 @@ reports success. Three cases turned up in this project:
 - a folder allow-list **silently removed** legitimate images, and let unapproved files in by other routes;
 - a scanned page reached the text reader as an **empty block that could be cited**.
 
+Two more of the same kind were fixed later: a scan whose text layer held only its page number reached the text reader
+as that number, and text cut to fit the context budget was not reported to the caller.
+
 [*When Retrieved Images Never Reach the Model*](docs/article/ARTICLE.md) tells how each was found and what changed.
 
 ## The system
@@ -25,7 +28,7 @@ reports success. Three cases turned up in this project:
 flowchart LR
     Q["Question,<br/>attachments"] --> R["Route and<br/>retrieve"]
     R --> K["Authorize,<br/>rerank, select"]
-    K --> P["Delivery plan: deliver,<br/>or withhold with a reason"]
+    K --> P["Delivery plan: whole, in part,<br/>or withheld with a reason"]
     P --> T["Qwen3.8-27B<br/>text"]
     P --> O["MiniCPM-o 4.5<br/>images, audio, video"]
     K -. "audio and video:<br/>no delivery record" .-> O
@@ -39,7 +42,8 @@ in [architecture and trade-offs](docs/ARCHITECTURE_AND_TRADEOFFS.md).
 ## What was built
 
 - **Evidence-boundary integrity.** A file is authorized wherever it is about to be ranked or read. On the text, image
-  and transcript routes, an item the reader cannot take is withheld with a reason and loses its citation token.
+  and transcript routes, an item the reader cannot take is withheld with a reason and loses its citation token. One
+  it gets only in part (text without its page image, or shortened text) is recorded and counted.
 - **Seeing where evidence is lost.** Stage counts, per-item delivery records, generation calls counted by role, and a
   recording proxy that hashes what leaves the gateway.
 - **Decisions by rule.** Changes were judged by rules fixed before the run. One that answered more questions but also
@@ -55,8 +59,8 @@ in [architecture and trade-offs](docs/ARCHITECTURE_AND_TRADEOFFS.md).
 | Does the released code work end to end? | 17 of 17 synthetic cases and 7 of 7 page workflows | synthetic acceptance |
 
 **Not established:** answer accuracy of the released readers, latency, behaviour under load, production security, or
-whether a model used what it was sent. The live checks are small made-up cases, not a benchmark. No person outside the
-project has reviewed it.
+whether a model used what it was sent. The live checks are small made-up cases, not a benchmark. It has had no formal
+independent review, security audit or certification.
 
 ## Read
 

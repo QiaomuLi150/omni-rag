@@ -16,6 +16,17 @@ The count shown for a declined answer with withheld items has not been seen live
 | U2 | Replies to attached-file requests could carry temporary server paths | Replaces the attachment folder, and any absolute value of a media path field, with `[server_path]` |
 | U3, page only | The page gave no sign that a refusal came from the reader | Says that the reader was called and declined |
 
+## Changed after the released live runs
+
+Checked offline only; no live model has run these.
+
+- Partial delivery (text without its page image, recording or video) and shortened text are recorded and counted.
+  Before, neither was reported to the caller.
+- A scan whose text layer holds only a page number is now read with OCR at ingestion. Existing indices keep what
+  they hold until rebuilt. The thresholds (32 characters, half the page) were chosen, not measured; the rule does not
+  apply with `--parser docling`; a page whose picture is drawn as vectors is not caught.
+- The prototype no longer asks for typed JSON answers unless `MMR_PROTOTYPE_TYPED_READER_CONTRACT=1`.
+
 ## Open: answers and retrieval
 
 - **An image-only page is not read on a text question.** It is left out of the prompt, cannot be cited and is counted.
@@ -40,8 +51,7 @@ The count shown for a declined answer with withheld items has not been seen live
 - The outcome label is cut off (`ANSWERED_…`), as the screenshots of both live page runs show.
 - For audio and video questions the page says that the reply does not record what the reader was given: those
   routes keep no delivery record.
-- The default typed-JSON answer setting has never been run live; live runs set
-  `MMR_PROTOTYPE_TYPED_READER_CONTRACT=0`.
+- The opt-in typed-JSON answer setting has never been run live.
 - Pages of an uploaded PDF are read only if `MMR_MEDIA_ROOTS` covers `data/corpora/`.
 
 ## Open: security and operations
@@ -57,6 +67,8 @@ The count shown for a declined answer with withheld items has not been seen live
 - No per-caller rate limit. Vision-reader calls are counted but not capped by `MMR_MINICPM_REQUEST_CALL_BUDGET`.
 - Unknown request fields are ignored without an error.
 - A new install has no usable default corpus.
+- A registry edited by hand to mark a corpus `text_and_visual_documents` lets its picture and audio routes search the
+  default collections as well. The ingestion tool and the prototype never write that value.
 - What a model server does with what it is sent is not observable from the gateway.
 - Single-turn: no conversation memory and no agentic loop on the request path.
 
@@ -73,4 +85,4 @@ The count shown for a declined answer with withheld items has not been seen live
   file that is not published.
 - One test of that suite can fail on a busy machine, because of how the test guard treats ports
   ([details](TEST_SUITES.md)).
-- No person outside the project has reviewed the code, the results or the documents.
+- No formal independent review, security audit or certification of the code, the results or the documents.

@@ -80,16 +80,24 @@ def reranking():
                 label = f"run {run}" if len(values) > 1 else "1 & 2"
                 body.append(text(x0 - 8, y + BAR - 3, label, 10.5, MUTED, "end"))
                 body.append(bar(x0, y, w, colour))
-                body.append(text(x0 + w + 6, y + BAR - 3, fmt(value), 11.5))
+                body.append(text(x0 + w + 4, y + BAR - 3, fmt(value), 11.5))
                 y += BAR + 2
             y += 8
+        if index == 2:
+            # No reranker can pass this: only these questions have every supporting item among the candidates.
+            ceiling = data["questions_with_all_support_among_candidates"]
+            cx = x0 + full * ceiling / maximum
+            body.append(f'<line x1="{cx:g}" y1="{py + 18}" x2="{cx:g}" y2="{y - 8}" stroke="{MUTED}" '
+                        f'stroke-width="1" stroke-dasharray="3 3"/>')
+            body.append(text(cx + 5, y + 4, f"ceiling {ceiling}", 10.5, MUTED))
         body.append(f'<line x1="{x0}" y1="{py + 18}" x2="{x0}" y2="{y - 8}" stroke="{BASE}" stroke-width="1"/>')
     description = (f"Over {questions} questions, with images not sent {without['candidates_in_score_ties'][0]:,} of "
                    f"{rows:,} candidates were tied and the same top five came back for "
                    f"{without['same_top5_between_runs']}; with images sent, {with_['candidates_in_score_ties'][0]} "
                    f"were tied and {with_['same_top5_between_runs']} agreed. Complete support in the top five rose "
                    f"from {without['top5_holds_all_support'][0]} and {without['top5_holds_all_support'][1]} to "
-                   f"{with_['top5_holds_all_support'][0]}, and P95 latency from about 120 ms to 430 to 510 ms.")
+                   f"{with_['top5_holds_all_support'][0]}, against a ceiling of "
+                   f"{data['questions_with_all_support_among_candidates']} set by the candidate lists, and P95 latency from about 120 ms to 430 to 510 ms.")
     return document(width, height, "Reranking with and without the page images", description, "\n".join(body))
 
 
