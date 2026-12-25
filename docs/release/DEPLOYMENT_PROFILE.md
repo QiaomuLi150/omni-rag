@@ -64,7 +64,7 @@ other. There is no per-caller rate limit.
 
 | Route | Reader | What it receives |
 |---|---|---|
-| Text, documents, tables | Qwen3.8 | Text blocks only, fitted to a 4,000-token evidence budget; anything left out is recorded |
+| Text, documents, tables | Qwen3.8 | Text blocks only: 12,000 characters shared among the selected items, at least 1,200 each; a longer item is cut and marked. A token-aware packager that records what it leaves out is opt-in |
 | Attached or stored image | MiniCPM-o | One image per request |
 | Audio, video | MiniCPM-o | The clip, or sampled frames; long speech is transcribed and answered from the transcript |
 

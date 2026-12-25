@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" width="760" height="270" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">Image answers gained, abstention lost</title>
+<desc id="d">Answered only by the image: 0 of 10 with the image withheld, 8 of 10 with it attached; Answered by the text: 5 of 5 with the image withheld, 5 of 5 with it attached; Unanswerable: rightly declined: 5 of 5 with the image withheld, 1 of 5 with it attached.</desc>
+<rect width="760" height="270" fill="#ffffff"/>
+<text x="20" y="28" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Giving the text reader the page image it was not getting</text>
+<text x="20" y="47" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">20 paired synthetic cases, Qwen3.8-27B, one run; share of cases, count at the bar end</text>
+<rect x="20" y="62" width="11" height="11" rx="2" fill="#257de0"/><text x="37" y="72" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">Image withheld (released default)</text><rect x="276.8" y="62" width="11" height="11" rx="2" fill="#f47230"/><text x="293.8" y="72" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">Image attached (rejected)</text>
+<line x1="276" y1="90" x2="276" y2="246" stroke="#c2c2c2" stroke-width="1"/>
+<text x="276" y="262" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">0%</text>
+<line x1="481" y1="90" x2="481" y2="246" stroke="#e7e7e7" stroke-width="1"/>
+<text x="481" y="262" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">50%</text>
+<line x1="686" y1="90" x2="686" y2="246" stroke="#e7e7e7" stroke-width="1"/>
+<text x="686" y="262" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">100%</text>
+<text x="266" y="113" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Answered only by the image (n=10)</text>
+
+<text x="282" y="109" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">0/10</text>
+<path d="M276,114h324a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-324z" fill="#f47230"/>
+<text x="610" y="125" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">8/10</text>
+<text x="266" y="165" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Answered by the text (n=5)</text>
+<path d="M276,150h406a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-406z" fill="#257de0"/>
+<text x="692" y="161" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">5/5</text>
+<path d="M276,166h406a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-406z" fill="#f47230"/>
+<text x="692" y="177" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">5/5</text>
+<text x="266" y="217" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Unanswerable: rightly declined (n=5)</text>
+<path d="M276,202h406a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-406z" fill="#257de0"/>
+<text x="692" y="213" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">5/5</text>
+<path d="M276,218h78a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-78z" fill="#f47230"/>
+<text x="364" y="229" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">1/5</text>
+</svg>

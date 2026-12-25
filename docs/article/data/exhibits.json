@@ -1,5 +1,5 @@
 {
- "note": "Numbers behind the article's tables. 'published' says whether the source record is in this repository.",
+ "note": "Numbers behind the article's tables and charts. 'section' is the article section; 'published' says whether the source record is in this repository.",
  "reranking_comparison": {
   "section": 4,
   "source": "M21 v8 controlled reranking re-evaluation (development record)",
@@ -66,7 +66,7 @@
   }
  },
  "historical_funnel": {
-  "section": 3,
+  "section": 4,
   "published": false,
   "reader": "Qwen/Qwen3.5-9B",
   "M16-X": {
@@ -82,7 +82,7 @@
   }
  },
  "oracle": {
-  "section": 3,
+  "section": 4,
   "published": false,
   "reader": "Qwen/Qwen3.5-9B",
   "questions": 200,
@@ -95,7 +95,7 @@
   "closed_book_exact": 8
  },
  "positive_control": {
-  "section": 5,
+  "section": 4,
   "published": true,
   "source": "docs/acceptance/M44_SAME_READER_IMAGE.md",
   "cards": 4,
@@ -103,7 +103,7 @@
   "MiniCPM-o-4_5_correct": 4
  },
  "fault_injection": {
-  "section": 7,
+  "section": 6,
   "published": true,
   "source": [
    "docs/release/evidence/fault_injection_before.json",
@@ -114,7 +114,7 @@
   "approved_deliveries_kept": 11
  },
  "authorization_overhead_us": {
-  "section": 7,
+  "section": 6,
   "published": true,
   "source": "docs/release/evidence/overhead_microbench.py",
   "text": [
@@ -133,7 +133,7 @@
   "calls_per_sample": 50
  },
  "handoff_comparison": {
-  "section": 9,
+  "section": 7,
   "published": true,
   "source": "docs/acceptance/HANDOFF_LIVE_RESULT.md",
   "cases": 11,
@@ -144,7 +144,7 @@
   "regressions": 1
  },
  "same_reader_comparison": {
-  "section": 9,
+  "section": 7,
   "published": true,
   "source": [
    "docs/acceptance/M44_SAME_READER_IMAGE.md",
@@ -171,7 +171,7 @@
   }
  },
  "ui_demonstration": {
-  "section": 11,
+  "section": 9,
   "published": true,
   "source": "docs/acceptance/DEMONSTRATION_UI_RESULT.md",
   "commit": "a39d043",
@@ -179,5 +179,35 @@
   "expected_answer_or_refusal": 7,
   "model_calls": 17,
   "withheld_page_shown_on_page": false
+ },
+ "final_qualification": {
+  "section": 9,
+  "published": true,
+  "source": [
+   "docs/acceptance/ACCEPTANCE_V4_RESULT.md",
+   "docs/acceptance/DEMONSTRATION_UI_RESULT.md",
+   "CLEAN_ROOM_VERIFICATION.md"
+  ],
+  "commit": "a9b586b",
+  "protocol_cases": 17,
+  "delivery_gates_passed": 17,
+  "model_checks_passed": 17,
+  "model_calls": 25,
+  "page_workflows": 7,
+  "page_workflows_passed": 7,
+  "page_model_calls": 17,
+  "earlier_commit_model_checks": {
+   "commit": "54f133e",
+   "passed": [
+    16,
+    17
+   ],
+   "of": 17
+  },
+  "ci": {
+   "passed": 2495,
+   "skipped": 69,
+   "deselected": 122
+  }
  }
 }
