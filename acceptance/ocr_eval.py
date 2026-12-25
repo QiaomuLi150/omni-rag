@@ -94,7 +94,7 @@ def make_protocol(base: dict, build_embedding_calls: int) -> dict:
             cases.append(case)
     return {
         "protocol": "omni-rag-ocr-paired/v1", "release_commit": base["release_commit"], "gateway_port": base["gateway_port"],
-        "providers": base["providers"], "vector_store": base["vector_store"],
+        "providers": base["providers"], "vector_store": base["vector_store"], "paired_requests": True,
         "index": {
             "corpora": [{"name": corpus, "kind": "pages", "folder": "ocr_eval", "ocr": arm} for arm, corpus in ARMS.items()],
             "build_ceilings": {"embedding": build_embedding_calls},

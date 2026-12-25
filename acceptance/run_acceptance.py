@@ -190,7 +190,10 @@ def build_proxy(protocol, plans, upstream_ports, out, roots, key=None):
         ceiling = sum(plan.get(name, 0) for plan in plans)
         models = () if name == "minicpm" else (spec["model"],)
         listeners.append(Listener(name, ("127.0.0.1", upstream_ports[name]), [
-            Operation("POST", spec["operation"], ceiling=ceiling, models=models),
+            # A paired protocol asks the same thing of two builds, so some requests repeat byte for byte.
+            # It has to say so; the per-case and total ceilings still apply.
+            Operation("POST", spec["operation"], ceiling=ceiling, models=models,
+                      allow_duplicate=bool(protocol.get("paired_requests"))),
             Operation("GET", r"/health|/v1/models|/version", "read", 60)]))
     listeners.append(Listener("qdrant", ("127.0.0.1", upstream_ports["qdrant"]), QDRANT_READS))
     total = sum(sum(plan.values()) for plan in plans)
