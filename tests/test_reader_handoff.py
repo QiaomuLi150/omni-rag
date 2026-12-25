@@ -190,7 +190,9 @@ def test_text_only_evidence_keeps_the_text_reader_and_costs_nothing_extra(env, e
 
     assert [(c["url"], c["images"]) for c in models.chats] == [(READER, [])]
     assert models.probes == 0, "no health check unless an image is waiting"
-    assert "reader_delivery" not in response.metrics
+    # Sheet 1 has a page image; this route sends its text only, and the record says so.
+    assert response.metrics["reader_delivery"] == {"partial": [
+        {"candidate_id": "doc_p1", "source_id": "doc", "page": 1, "reason": "IMAGE_NOT_SENT", "cause": "TEXT_ONLY_ROUTE"}]}
     assert not {"IMAGE_EVIDENCE_HANDED_TO_VISION_READER",
                 "EVIDENCE_WITHHELD_FROM_READER"} & set(response.metrics["fallbacks"])
 
@@ -215,7 +217,8 @@ def test_text_stored_under_another_field_counts_on_an_expanded_page(env, field):
 
     assert [(c["url"], c["images"]) for c in models.chats] == [(READER, [])]
     assert "The berth is 17." in _block(models.chats[0], "doc_p2")
-    assert "reader_delivery" not in response.metrics and models.probes == 0
+    assert set(response.metrics["reader_delivery"]) == {"partial"} and models.probes == 0, "nothing withheld"
+    assert [r["candidate_id"] for r in response.metrics["reader_delivery"]["partial"]] == ["doc_p1", "doc_p2"]
 
 
 @pytest.mark.parametrize("suffix,kind", [(".jpg", "JPEG"), (".webp", "WEBP"), (".tif", "TIFF")])

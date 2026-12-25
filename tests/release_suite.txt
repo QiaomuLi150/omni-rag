@@ -223,6 +223,7 @@ tests/test_qwen_concurrency.py
 tests/test_reader_accounting.py
 tests/test_reader_default.py
 tests/test_reader_handoff.py
+tests/test_reader_representation.py
 tests/test_reader_replay.py
 tests/test_real_omni_demo_dry_run.py
 tests/test_release_audio_encoder.py

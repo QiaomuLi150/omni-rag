@@ -12,12 +12,21 @@ import ipaddress
 import mimetypes
 import os
 import re
+import sys
 import time
+from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlsplit
 
 import requests
 import streamlit as st
+
+# `streamlit run ui/prototype.py` puts ui/ on the path, not the repository root.
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from ui.components.delivery_note import delivery_note  # noqa: E402
 
 
 API_BASE_URL = os.getenv("SEARCH_API_BASE_URL", "http://127.0.0.1:8005").rstrip("/")
@@ -316,6 +325,21 @@ def _render_withheld_notice(response: dict[str, Any], withheld: list[dict[str, A
                    "This reply does not say which.")
 
 
+def _render_partial_notice(response: dict[str, Any]) -> None:
+    """Counts of items the reader got only in part; a declined answer carries nothing else."""
+    telemetry = response.get("telemetry") or {}
+    partial = int(telemetry.get("reader_partial_count") or 0)
+    shortened = int(telemetry.get("reader_truncated_count") or 0)
+    lines = []
+    if partial:
+        lines.append(f"{partial} selected item{'s' if partial != 1 else ''} sent as text without "
+                     f"{'their' if partial != 1 else 'its'} image, recording or video.")
+    if shortened:
+        lines.append(f"{shortened} selected item{'s' if shortened != 1 else ''} sent with shortened text.")
+    if lines:
+        st.info(" ".join(lines))
+
+
 def _render_evidence_item(index: int, item: dict[str, Any]) -> None:
     source = item.get("source_name") or item.get("source_id") or "Unknown source"
     candidate = item.get("candidate_id") or item.get("evidence_id") or "unknown"
@@ -323,6 +347,9 @@ def _render_evidence_item(index: int, item: dict[str, Any]) -> None:
     reason = _withheld_reason(item)
     withheld = f" · withheld: {_reason_text(reason)}" if reason else ""
     st.markdown(f"**{index}. {source}** · `{candidate}` · {modality}{withheld}")
+    note = delivery_note(item.get("metadata"))
+    if note:
+        st.caption(f"Partly delivered, {note}.")
     snippet = item.get("snippet") or item.get("text") or ""
     if snippet:
         st.code(str(snippet)[:1200], language="text")
@@ -338,7 +365,8 @@ def _render_evidence(response: dict[str, Any], evidence: list[dict[str, Any]]) -
         if _delivery_recorded(response):
             st.markdown(f"**Sent to the reader ({len(others)})**")
             st.caption("Sent means put into the reader's request: long text may be shortened, and an item with "
-                       "text may go without its image. It does not show that the reader used it.")
+                       "text may go without its image; an item marked partly delivered did. It does not show that the reader "
+                       "used it.")
         else:
             st.caption("This reply does not record what the reader was given.")
         for index, item in others:
@@ -373,6 +401,7 @@ def _render_result(record: dict[str, Any]) -> None:
                        "this with the reason code `RETRIEVAL_INSUFFICIENT`, which it also uses when no reader is "
                        "called.")
         _render_withheld_notice(response, [item for item in evidence if _withheld_reason(item)])
+        _render_partial_notice(response)
     with right:
         st.metric("Gateway outcome", str(outcome))
         st.caption(f"Route: `{route}`")

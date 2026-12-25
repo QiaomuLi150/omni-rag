@@ -7,6 +7,7 @@ Adheres strictly to the Media Security Contract: never directly reads host serve
 from typing import List, Union
 import streamlit as st
 
+from ui.components.delivery_note import delivery_note
 from ui.models import EvidenceItem, SearchResponseData
 from ui.rendering import group_evidence_by_modality, sanitize_display_text
 
@@ -64,6 +65,10 @@ def _render_evidence_list(items: List[EvidenceItem]) -> None:
             with col_score:
                 if score is not None:
                     st.caption(f"Score: `{score:.3f}`")
+
+            note = delivery_note(item.metadata)
+            if note:
+                st.caption(f"Partly delivered, {note}.")
 
             # Content preview
             if snippet:

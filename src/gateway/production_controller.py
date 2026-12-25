@@ -63,7 +63,7 @@ from src.gateway.model_gateway import ModelGateway
 from src.gateway.dispatch_fence import DispatchFenceError, DispatchLedger
 from src.gateway.provider_attempt_receipts import ProviderAttemptReceiptHook, ReceiptError
 from src.gateway.reader_accounting import apply_failure_observation
-from src.gateway.reader_delivery import ATTACHED_IMAGE_NOTE, ReaderDelivery, needs_handoff, plan_reader_delivery
+from src.gateway.reader_delivery import ATTACHED_IMAGE_NOTE, ReaderDelivery, needs_handoff, plan_reader_delivery, shortened_rows
 from src.gateway.native_audio import NativeAudioRetriever, NativeAudioUnavailable
 from src.minicpmo_client import (
     MiniCPMOClient,
@@ -2163,6 +2163,22 @@ class ProductionMultimodalController:
             for item in evidence_items:
                 if item.candidate_id in withheld:
                     item.metadata["reader_delivery"] = {"status": "WITHHELD", "reason": withheld[item.candidate_id]}
+        unsent: Dict[str, List[str]] = {}
+        causes: Dict[str, str] = {}
+        for row in delivery_record.get("partial", []):
+            unsent.setdefault(row["candidate_id"], []).append(row["reason"])
+            causes.setdefault(row["candidate_id"], row["cause"])
+        shortened = {row["candidate_id"]: row for row in delivery_record.get("truncated", [])}
+        for item in evidence_items:
+            note: Dict[str, Any] = {}
+            if item.candidate_id in unsent:
+                note.update(not_sent=unsent[item.candidate_id], cause=causes[item.candidate_id])
+            if item.candidate_id in shortened:
+                row = shortened[item.candidate_id]
+                note["text_truncated"] = True
+                note.update({k: row[k] for k in ("source_text_chars", "delivered_text_chars") if k in row})
+            if note:
+                item.metadata["reader_delivery"] = {"status": "PARTIAL", **note}
         delivered_items = [e for e in evidence_items if e.candidate_id not in withheld]
         citations = [c for c in citations if str(c.candidate_id or c.evidence_id) not in withheld]
         if reasoner_meta.get("no_readable_evidence"):
@@ -5357,6 +5373,7 @@ class ProductionMultimodalController:
                 elif not evidence_text and delivery is not None and str(ev.candidate_id) in delivery.handed_over:
                     evidence_text = ATTACHED_IMAGE_NOTE  # ties this citation to the image
                 original_chars = len(evidence_text)
+                original_text_or_note = evidence_text
                 truncated = False
                 if len(evidence_text) > max_chars_per_evidence:
                     evidence_text = evidence_text[:max_chars_per_evidence].rstrip() + " …[evidence_text_truncated]"
@@ -5409,6 +5426,8 @@ class ProductionMultimodalController:
                     "candidate_id": str(ev.candidate_id),
                     "source_text_chars": original_chars,
                     "delivered_text_chars": len(evidence_text),
+                    "delivered_source_chars": (len(original_text_or_note[:max_chars_per_evidence].rstrip())
+                                               if truncated else original_chars),
                     "truncated": truncated,
                     "truncation_reason": "E0_PER_BLOCK_LIMIT" if truncated else None,
                     "source_component_count": len(components) if evidence_format == "source_structured_v1" else 1,
@@ -5470,14 +5489,31 @@ class ProductionMultimodalController:
             )
             evidence = delivery.evidence
         delivery_record: Dict[str, Any] = {}
-        if media_removed:
-            delivery_record["media_removed"] = media_removed
-        if delivery is not None and delivery.withheld:
-            delivery_record["withheld"] = delivery.withheld
-        if delivery is not None and delivery.handed_over:
-            delivery_record["handed_to_vision_reader"] = delivery.handed_over
-        if delivery_record and execution_observation is not None:
-            execution_observation["reader_delivery"] = delivery_record  # kept if the call fails
+
+        def note_delivery(prompt: Optional[str] = None, media_ids: Sequence[str] = ()) -> None:
+            """Record what the reader gets.  ``prompt`` is the one about to be sent."""
+            shortened: List[Dict[str, Any]] = []
+            omitted: List[Dict[str, Any]] = []
+            # A prompt about an attachment carries no packed evidence, so nothing is said about its length.
+            if prompt is not None and ev_text and (m18b_handles_enabled or ev_text in prompt):
+                shortened, omitted = shortened_rows(evidence, last_evidence_pack_observation.get("blocks", []), media_ids)
+                omitted += [{"candidate_id": str(i), "reason": "CONTEXT_BUDGET_OMITTED"}
+                            for i in last_evidence_pack_observation.get("omitted_candidate_ids", [])]
+            gone = {row["candidate_id"] for row in omitted}
+            record: Dict[str, Any] = {
+                "media_removed": media_removed,
+                "withheld": (delivery.withheld if delivery is not None else []) + omitted,
+                "handed_to_vision_reader": delivery.handed_over if delivery is not None else [],
+                "partial": [row for row in (delivery.partial if delivery is not None else [])
+                            if row["candidate_id"] not in gone],
+                "truncated": shortened,
+            }
+            delivery_record.clear()
+            delivery_record.update({key: value for key, value in record.items() if value})
+            if delivery_record and execution_observation is not None:
+                execution_observation["reader_delivery"] = delivery_record  # kept if the call fails
+
+        note_delivery()
         if selected_evidence and not evidence:
             return "INSUFFICIENT_EVIDENCE", {
                 "reader_delivery": delivery_record,
@@ -5623,6 +5659,7 @@ class ProductionMultimodalController:
         def invoke_reader(prompt: str, media_items: List[Any], tokens: int, *, step_id: str, reason: str, parent_dispatch_id: Optional[str] = None):
             from src.gateway.native_media_integrity import guard_reader_media
             guard_reader_media(evidence,media_items)
+            note_delivery(prompt, list(delivery.media_ids) if delivery is not None else [])
             if route == ProductionRoute.QWEN_IMAGE:
                 from src.gateway.source_binding import bind_native_sources
                 prompt = bind_native_sources(prompt, media_items, evidence)

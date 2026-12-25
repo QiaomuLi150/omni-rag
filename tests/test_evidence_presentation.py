@@ -108,6 +108,18 @@ def test_a_withheld_page_is_marked_with_its_reason(monkeypatch):
     assert sent < _position(lines, "`notices.pdf#p1`") < held < _position(lines, "`notices.pdf#p2`")
 
 
+def test_a_partly_delivered_page_says_what_was_not_sent(monkeypatch):
+    item = _item("notices.pdf#p1", 1)
+    item["metadata"] = {"reader_delivery": {"status": "PARTIAL", "not_sent": ["IMAGE_NOT_SENT"], "cause": "TEXT_ONLY_ROUTE",
+                                            "text_truncated": True, "source_text_chars": 12000, "delivered_text_chars": 2400}}
+    page, _ = _show(monkeypatch, _reply(evidence=[item], telemetry={"reader_partial_count": 1, "reader_truncated_count": 1}))
+
+    assert _notices(page) == [], "partial delivery is not reported as withholding"
+    said = _said(page)
+    assert "page image not sent (TEXT_ONLY_ROUTE)" in said and "2400 of 12000 characters" in said
+    assert "1 selected item sent as text without its image" in said and "1 selected item sent with shortened text" in said
+
+
 def test_an_abstention_shows_the_withheld_count_and_names_no_page(monkeypatch):
     page, _ = _show(monkeypatch, _abstention({"reader_withheld_count": 2, "reader_provider_call_count": 0,
                                               "citation_verifier_status": "UNSET"}))

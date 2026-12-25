@@ -162,9 +162,14 @@ def public_telemetry_projection(telemetry: Mapping[str, Any]) -> Dict[str, Any]:
     if isinstance(delivery, Mapping):
         # Counts only: an abstention returns no evidence, so this is where a
         # caller learns that selected evidence could not be given to the reader.
-        for source, key in (("withheld", "reader_withheld_count"), ("handed_to_vision_reader", "reader_image_handoff_count")):
+        for source, key in (("withheld", "reader_withheld_count"), ("handed_to_vision_reader", "reader_image_handoff_count"),
+                            ("truncated", "reader_truncated_count")):
             if isinstance(delivery.get(source), list):
                 result[key] = min(len(delivery[source]), 1000)
+        if isinstance(delivery.get("partial"), list):
+            # Items, not rows: one item can lack both its image and its recording.
+            result["reader_partial_count"] = min(
+                len({str(row.get("candidate_id")) for row in delivery["partial"] if isinstance(row, Mapping)}), 1000)
 
     timings = telemetry.get("timings")
     if isinstance(timings, Mapping):
