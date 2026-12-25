@@ -6,7 +6,10 @@
 One document of ten scanned pages whose text layer holds only the page number,
 one of five typed pages, built twice: with --ocr off and --ocr auto.  The same
 twenty questions go to each build: ten answered only by what is written on a
-scan, five that nothing answers, five answered by typed text.
+scan, five that nothing answers, five answered by typed text.  The corpora are
+used as ingestion registers them, so the gateway routes these questions as it
+does for any page corpus: its reader is sent the top page's image, and with OCR
+off the other scanned pages reach it as their page number.
 """
 
 from __future__ import annotations
@@ -99,8 +102,7 @@ def make_protocol(base: dict, build_embedding_calls: int) -> dict:
         "index": {
             "corpora": [{"name": corpus, "kind": "pages", "folder": "ocr_eval", "ocr": arm} for arm, corpus in ARMS.items()],
             "build_ceilings": {"embedding": build_embedding_calls},
-            "changes": [{"op": "registry_modality", "corpus": corpus, "value": "text_and_visual_documents"}
-                        for corpus in ARMS.values()],
+            "changes": [],  # the corpora as ingestion registers them: the product's own route for a page corpus
             "media_dirs": [f"data/corpora/{corpus}" for corpus in ARMS.values()],
         },
         "cases": cases,
