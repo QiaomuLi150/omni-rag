@@ -236,19 +236,33 @@ evidence is returned. In the withheld arm 19 of 20 cases withheld one page and n
   internally.
 - **Change:** partial and shortened delivery are recorded and counted in the response
   ([architecture](ARCHITECTURE_AND_TRADEOFFS.md#5-representation-budgets-and-omission)).
-- **Evidence (offline):** regression tests with stand-in models, which failed before the change
-  (`tests/test_reader_representation.py`), and a rehearsal of the acceptance protocol.
-- **Not measured:** nothing here is about answer quality, and it has not been run against live models.
+- **Evidence:** regression tests with stand-in models, which failed before the change
+  (`tests/test_reader_representation.py`). Then one live run at `8038a19`: the 17-case protocol passed, its replies
+  carried the partial and withheld counts fixed beforehand, the seven page workflows passed, and one page of 13,844
+  characters was answered and reported as shortened (12,000 sent).
+- **Not measured:** nothing here is about answer quality.
 
-## Q13. Does OCR reach a scan that carries only its page number?
+## Q13. Should OCR also read a scan that carries only its page number?
 
-- **Before:** no. Any non-empty text layer skipped OCR.
-- **Change:** `--ocr auto` also reads image pages whose layer is nearly empty; `--ocr missing-only` is the earlier
-  policy. Ingestion only.
-- **Evidence (offline):** ingestion tests with a stand-in OCR engine, and one run of the real engine on two synthetic
-  pages (the page with text was read; the picture without text kept its page number and claimed no OCR text).
-- **Not measured:** the effect on retrieval or answers. A paired OCR-off and OCR-on protocol on synthetic pages is
-  prepared (`acceptance/ocr_eval.py`) and has been rehearsed with stand-in models only.
+- **Today it does not:** any non-empty text layer skips OCR.
+- **Tried:** also reading image pages whose layer is nearly empty (commit `77e176d`, reverted).
+- **Test:** one paired live run at `8038a19` on invented pages, with the rules fixed beforehand: 10 questions
+  answerable only from a scan, 5 unanswerable and 5 answerable from typed text, each with OCR off and on
+  (`acceptance/ocr_eval.py`).
+
+| | OCR off | OCR on | Required with OCR on |
+|---|---|---|---|
+| Scanned questions correct | 10 of 10 | 10 of 10 | at least 8 |
+| Typed questions correct | 5 of 5 | 5 of 5 | no loss |
+| Unanswerable, reported as declined | 2 of 5 | 2 of 5 | 5 of 5 |
+| Ingestion time | 4 s | 14 s | |
+
+- **Verdict: failed, not adopted.** The vision reader answered every scanned question from the page image, so OCR
+  added nothing measured here.
+- **Read after scoring, and not changing the verdict:** no reply to an unanswerable question gave a value. The ones
+  not reported as declined said the information was not provided, yet were returned as answered, with citations
+  marked verified.
+- **Not measured:** any effect on retrieval at scale or on a text reader.
 - **Earlier, different evidence:** C-OCR-1, on pages with no text layer at all.
 
 ## Not established

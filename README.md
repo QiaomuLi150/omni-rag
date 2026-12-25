@@ -17,8 +17,8 @@ reports success. Three cases turned up in this project:
 - a folder allow-list **silently removed** legitimate images, and let unapproved files in by other routes;
 - a scanned page reached the text reader as an **empty block that could be cited**.
 
-Two more of the same kind were fixed later: a scan whose text layer held only its page number reached the text reader
-as that number, and text cut to fit the context budget was not reported to the caller.
+Two more silent losses were corrected later, by reporting them: a scan whose text layer held only its page number
+reached the text reader as that number, and text was cut to fit the context budget, both without a word to the caller.
 
 [*When Retrieved Images Never Reach the Model*](docs/article/ARTICLE.md) tells how each was found and what changed.
 
@@ -79,7 +79,7 @@ python3.12 -m venv .venv && source .venv/bin/activate
 python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0
 python -m pip install -r requirements-cpu.lock
 PYTHON_BIN=python bash docs/release/evidence/before_after.sh --current-only /tmp/omnirag-boundary  # 71 boundary tests
-PYTHON_BIN=python scripts/run_release_suite.sh                     # 2,528 passed, 69 skipped, 122 deselected
+PYTHON_BIN=python scripts/run_release_suite.sh                     # 2,517 passed, 69 skipped, 122 deselected
 ```
 
 GitHub Actions runs the suite in both file orders. Environment and counts for the released code:

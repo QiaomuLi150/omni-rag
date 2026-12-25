@@ -18,13 +18,10 @@ The count shown for a declined answer with withheld items has not been seen live
 
 ## Changed after the released live runs
 
-Checked offline only; no live model has run these.
+Checked offline and in one live run of the synthetic protocol.
 
 - Partial delivery (text without its page image, recording or video) and shortened text are recorded and counted.
   Before, neither was reported to the caller.
-- A scan whose text layer holds only a page number is now read with OCR at ingestion. Existing indices keep what
-  they hold until rebuilt. The thresholds (32 characters, half the page) were chosen, not measured; the rule does not
-  apply with `--parser docling`; a page whose picture is drawn as vectors is not caught.
 - The prototype no longer asks for typed JSON answers unless `MMR_PROTOTYPE_TYPED_READER_CONTRACT=1`.
 
 ## Open: answers and retrieval
@@ -35,6 +32,11 @@ Checked offline only; no live model has run these.
 - **A reader's refusal is labelled `RETRIEVAL_INSUFFICIENT` in the API**, with a candidate count of zero. The same code
   is used when no reader is called (part of U3).
 - **A declined answer gives only the number of withheld items**, not which ones.
+- **A reply that says the information is not there can be returned as answered**, with citations marked verified. In
+  one paired live run on synthetic pages, three of five unanswerable questions came back this way in each arm. Do not
+  read `ANSWERED` or `VERIFIED` as a sign that the question was answered.
+- **A scan whose text layer holds only its page number is not read by OCR.** A wider rule was tried and not adopted
+  ([evaluation Q13](../EVALUATION_SUMMARY.md#q13-should-ocr-also-read-a-scan-that-carries-only-its-page-number)).
 - **The gateway does not make a reader decline.** In one of two 17-case runs the reader answered half of a question
   whose other half the request had filtered out. The cause of the different behaviour is unknown
   ([v4 record](../acceptance/ACCEPTANCE_V4_RESULT.md)).

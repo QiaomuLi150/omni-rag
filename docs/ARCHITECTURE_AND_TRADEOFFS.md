@@ -36,15 +36,13 @@ is described in the [overview](PROJECT_OVERVIEW.md#4-contributions).
 | Files attached to a question | sent with the request | nothing | not searched | not ranked when all of them are delivered | the image, audio or sampled frames; long speech as a transcript |
 
 **OCR happens at ingestion, never at query time.** It needs the separate document-parsing environment. With
-`--ocr auto` it reads pages with no text layer, and image pages whose layer is nearly empty (at most 32 characters
-besides spaces, images over at least half the page), such as a scan that carries only its page number. The OCR text
-is used only if it reads more than the layer held; the payload marks it and keeps the replaced text. The earlier
-policy, still available as `--ocr missing-only`, skipped any page with a non-empty layer. The change affects what is
-indexed: an existing index is unchanged until it is rebuilt with `--replace`.
+`--ocr auto` it reads pages that have no text layer. A page with any text layer, even only its page number, is not
+read. A wider rule, which also read image pages with nearly empty layers, was tried and not adopted
+([evaluation Q13](EVALUATION_SUMMARY.md#q13-should-ocr-also-read-a-scan-that-carries-only-its-page-number)).
 
 - *Historical benchmark:* on a scanned copy of one 10-page paper (clean 200 dpi renders, 24 questions fixed in
   advance), OCR raised first-stage hit@1 from 0.50 to 0.83, and reranked hit@1 from 0.83 to 0.96. This measured
-  pages with no text layer at all, not the nearly empty ones, and says nothing about answers.
+  pages with no text layer at all, and says nothing about answers.
 - The live acceptance runs built their corpora with `--ocr off`, on purpose: their stored-page cases test the
   delivery of pages that have no text.
 - The reranker judges a candidate with 200 or more characters of text on that text, and one with less on its image

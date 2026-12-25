@@ -127,7 +127,7 @@ contributions.
 | What does that check cost? | About 4 µs per text item, 146–170 µs per image | microbenchmark | keep it |
 | Can a reader be made to see an image-only page? | Hand-off: 0 gains, 1 regression. Image to the text reader: 0 → 8 of 10 image questions, but correct refusals 5 → 1 of 5 | synthetic experiment | withhold and say so |
 | Does the released system work end to end? | 17 of 17 delivery gates and model checks, then 7 of 7 page workflows | synthetic acceptance | released as functionally checked |
-| Is partial or shortened delivery reported? | Yes, on the text, image and transcript routes (added after the released live runs) | offline tests | not yet run live |
+| Is partial or shortened delivery reported? | Yes, on the text, image and transcript routes (added after the released live runs) | offline tests, one live run | functional only |
 | Can the CPU results be reproduced? | GitHub Actions: 2,495 passed, 69 skipped, 122 deselected, in both file orders | tests and CI | published |
 
 The last acceptance result is for the released code. A pair of runs on an earlier commit passed all

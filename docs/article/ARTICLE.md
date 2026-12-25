@@ -16,7 +16,7 @@ text, document pages, images, audio and video, and of what we changed.
   ranked and selected reached the reader as an empty block with a citation token.
 - **Changed.** Files are authorized wherever they are about to be ranked or read. On the text, image and transcript
   routes, an item the reader cannot take is withheld with a reason and cannot be cited, and what the reader was given
-  is recorded. A later correction also records items sent only in part or shortened (section 5; checked offline).
+  is recorded. A later correction also records items sent only in part or shortened (section 5).
 - **Rejected.** Two ways of making a reader see an image-only page. One gained nothing. The other answered 8 of 10
   image-only questions, and also answered 4 of 5 questions it should have declined.
 - **Validated, narrowly.** 7 of 7 reproduced leaks closed with 11 of 11 approved deliveries kept; on the released
@@ -263,14 +263,18 @@ flowchart LR
 Authorization applies on every served route. The record of what the reader was given exists only on the text, image
 and transcript routes: the audio and video routes choose their own representation and keep none.
 
-**Two losses the first version missed.** Both were found after the released live runs, and both are corrected and
-tested offline only. The delivery plan asked whether an item had any text. A scanned page whose text layer held only
+**Two losses the first version missed.** Both were found after the released live runs. Both are corrected, tested
+offline and then run live once on the synthetic protocol. The delivery plan asked whether an item had any text. A scanned page whose text layer held only
 its page number passed that test, so the text reader received `Page 2` and the response reported nothing left out.
 And text cut to fit the 12,000-character budget was noted in an internal record that no caller saw. Such items now
 stay citable, but are recorded as *delivered in part*, with what was not sent or how many characters were, and the
 response counts them. The record is deliberately weak: it says what left the gateway, not that a two-character
-fragment supports anything. Separately, ingestion now runs OCR on image pages with nearly empty text layers; before,
-any non-empty layer skipped it. That is a change of indexing policy whose effect on answers has not been measured.
+fragment supports anything.
+
+A related change, running OCR on pages with nearly empty text layers, was tried and not adopted. The vision reader
+answered all ten scanned questions with or without it, and the paired run failed its own rule on unanswerable
+questions in both arms: several replies said the information was not provided and were still returned as answered,
+with citations marked verified. A status field is not grounding.
 
 The piece that decides what the reader gets is deliberately small and has no side effects:
 
@@ -435,7 +439,8 @@ failed check stands.
   arrive.
 - Unreadable evidence on the text route is now omitted and counted instead of offered as an empty, citable block.
 - The released code passed its synthetic protocol and page workflows. These are functional checks, not accuracy.
-- Offline: partial and shortened delivery are now counted in the response. No live model has run that code.
+- Partial and shortened delivery are now counted in the response; one live run of the synthetic protocol reported the
+  counts fixed for it beforehand.
 
 **Not established:**
 
@@ -443,7 +448,6 @@ failed check stands.
 - That image reranking improves answers. It put every supporting item in the top five for 66 of 200 questions
   instead of 17 and 14, at 4.4× the P95 latency.
 - That image-only pages are now read. On text questions they are not, unless OCR gave them text at ingestion.
-- That the OCR change improves answers.
 - That a person using the prototype page notices what was withheld. The corrected page names it; whether its users
   notice has not been tested.
 - That a declined answer says why. Its reason code does not separate causes, and it gives only the number of
@@ -478,7 +482,7 @@ python acceptance/run_acceptance.py rehearsal --source . --out /tmp/omnirag-rehe
 python docs/article/figures/make_figures.py                                             # redraws the two charts
 ```
 
-Expect 71 boundary tests to pass with no unapproved delivery, and 2,528 tests to pass with 69 skipped and 122
+Expect 71 boundary tests to pass with no unapproved delivery, and 2,517 tests to pass with 69 skipped and 122
 deselected. [The exclusion list](../../tests/release_suite_excluded.tsv) gives the reason for each test and module
 left out, mostly data that is not published. On a machine with many other network services one guard test can fail
 now and then; [the test notes](../release/TEST_SUITES.md) say why. The rehearsal uses stand-in models.

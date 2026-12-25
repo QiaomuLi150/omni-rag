@@ -10,6 +10,10 @@ scan, five that nothing answers, five answered by typed text.  The corpora are
 used as ingestion registers them, so the gateway routes these questions as it
 does for any page corpus: its reader is sent the top page's image, and with OCR
 off the other scanned pages reach it as their page number.
+
+The one live run (2026-12-25, commit 8038a19) measured a wider rule for ``--ocr auto``, which also read pages
+whose text layer was nearly empty.  It failed its rules and the wider rule was reverted: on the current tree ``auto``
+reads only pages with no text layer, so both builds index these scans alike.
 """
 
 from __future__ import annotations
