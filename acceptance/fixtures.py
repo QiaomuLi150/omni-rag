@@ -122,8 +122,10 @@ def build_corpora(folder: Path):
             path = folder / corpus / f"{name}.png"
             _page(path, lines, text)
             pages[name] = (path, hashlib.sha256(path.read_bytes()).hexdigest())
+    import ocr_eval
+    ocr_eval.build_documents(folder / "ocr_eval")
     return {"notes": notes, "scans": folder / "scans", "reports": folder / "reports",
-            "variants": folder / "variants"}, pages
+            "variants": folder / "variants", "ocr_eval": folder / "ocr_eval"}, pages
 
 
 def build(approved: Path, denied: Path):

@@ -13,6 +13,8 @@ import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import ocr_eval
+
 DIM = 2048
 _STOP = frozenset("a an and are as at be by did for from how in is it its of on or the this to what which with".split())
 _DATA_URI = re.compile(r"data:[a-z/+.-]+;base64,([A-Za-z0-9+/=]+)")
@@ -85,6 +87,11 @@ def _answer(request, seen):
         if asked in request:                       # answered only by a model that was shown that page
             return reply if written in seen else "Insufficient evidence."
     if "dispatch bay" in request or "berth number" in request or "key number" in request:
+        return "Insufficient evidence."
+    for question, expected, _ in ocr_eval.SCANNED + ocr_eval.TYPED:   # answered only if its value was sent
+        if question in request:
+            return f"{expected}." if expected.lower() in request.lower() else "Insufficient evidence."
+    if any(question in request for question in ocr_eval.UNANSWERABLE):
         return "Insufficient evidence."
     if "rootstock" in request:
         return "The Q7 rootstock."

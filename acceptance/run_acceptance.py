@@ -123,7 +123,7 @@ def stop_vector_store(container):
 
 # -- the indexed corpora --------------------------------------------------------------------------
 def base_environment():
-    env = {name: os.environ[name] for name in ("PATH", "HOME", "LANG", "HF_HOME") if name in os.environ}
+    env = {name: os.environ[name] for name in ("PATH", "HOME", "LANG", "HF_HOME", "MMR_DOCPARSE_PYTHON") if name in os.environ}
     env.update({"MMR_PROVIDER_MAX_RETRIES": "0", "MMR_PROVIDER_RESEND_ON_500": "0", "CUDA_VISIBLE_DEVICES": "",
                 "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "PYTHONDONTWRITEBYTECODE": "1",
                 "OMP_NUM_THREADS": "4"})
@@ -131,16 +131,20 @@ def base_environment():
 
 
 def build_corpora(protocol, source, out, folders, registry, environment):
-    """Each corpus is added by scripts/ingest_corpus.py of the checkout under test."""
+    """Each corpus is added by scripts/ingest_corpus.py of the checkout under test.  Returns (failure, seconds)."""
+    seconds = {}
     with (out / "ingest.log").open("w") as log:
         for spec in protocol["index"]["corpora"]:
+            started = time.perf_counter()
             done = subprocess.run(
                 [sys.executable, "scripts/ingest_corpus.py", "--registry", str(registry), "add", "--name", spec["name"],
-                 "--kind", spec["kind"], "--input", str(folders[spec["folder"]]), "--ocr", "off", "--acl-scope", "public"],
+                 "--kind", spec["kind"], "--input", str(folders[spec["folder"]]), "--ocr", spec.get("ocr", "off"),
+                 "--acl-scope", "public"],
                 cwd=source, env=environment, stdout=log, stderr=subprocess.STDOUT, timeout=600, check=False)
+            seconds[spec["name"]] = round(time.perf_counter() - started, 1)
             if done.returncode:
-                return f"ingestion of {spec['name']} failed; see ingest.log"
-    return None
+                return f"ingestion of {spec['name']} failed; see ingest.log", seconds
+    return None, seconds
 
 
 def apply_fixture_changes(protocol, registry: Path, store: str, pages, outside: Path):
@@ -194,10 +198,10 @@ def build_proxy(protocol, plans, upstream_ports, out, roots, key=None):
                           total_model_ceiling=total, media_roots=roots).start()
 
 
-def gateway_environment(protocol, proxy, out, approved, key_file, registry, scratch):
+def gateway_environment(protocol, proxy, out, approved, key_file, registry, scratch, extra_roots=()):
     vision = protocol["providers"].get("vision", {}).get("model", "")
     return base_environment() | {
-        "MMR_MEDIA_ROOTS": str(approved), "MMR_API_KEYS_FILE": str(key_file), "MMR_CORPUS_REGISTRY": str(registry),
+        "MMR_MEDIA_ROOTS": os.pathsep.join(map(str, [approved, *extra_roots])), "MMR_API_KEYS_FILE": str(key_file), "MMR_CORPUS_REGISTRY": str(registry),
         "EMBEDDING_SERVICE_URL": proxy.url("embedding"), "RERANKER_SERVICE_URL": proxy.url("reranker"),
         "GENERATION_SERVICE_URL": proxy.url("reader"), "GENERATION_MODEL_ID": protocol["providers"]["reader"]["model"],
         "GENERATION_VISION_URL": proxy.url("vision") if vision else "", "GENERATION_VISION_MODEL_ID": vision,
@@ -354,6 +358,11 @@ def main():
 
     fakes, proxy, gateway, container, results = [], None, None, None, []
     build_report = {"needed": build}
+    # Where ingestion renders PDF pages (inside the checkout): served only if the protocol declares it.
+    extra_roots = [args.source / relative for relative in protocol["index"].get("media_dirs", [])]
+    for root in extra_roots:
+        if root.exists():
+            sys.exit(f"{root} already exists: a run builds its corpora from nothing")
     try:
         if args.mode == "rehearsal":
             import fake_providers
@@ -378,24 +387,25 @@ def main():
         # also accepts that folder.  It is private to this run and is not a gateway media root.
         scratch = out / "gateway_tmp"
         scratch.mkdir(mode=0o700)
-        proxy = build_proxy(protocol, [build_plan, *(c["ceilings"] for c in cases)], ports, out, [approved, scratch],
+        proxy = build_proxy(protocol, [build_plan, *(c["ceilings"] for c in cases)], ports, out, [approved, scratch, *extra_roots],
                             key=bytes.fromhex(digest) if args.arm else None)
 
         if build:
             environment = base_environment() | {
                 "EMBEDDING_SERVICE_URL": proxy.url("embedding"), "QDRANT_URL": store,
-                "MMR_CORPUS_REGISTRY": str(registry), "MMR_MEDIA_ROOTS": str(approved)}
+                "MMR_CORPUS_REGISTRY": str(registry),
+                "MMR_MEDIA_ROOTS": os.pathsep.join(map(str, [approved, *extra_roots]))}
             proxy.begin_case(BUILD, build_plan)
-            failed = build_corpora(protocol, args.source, out, folders, registry, environment)
+            failed, seconds = build_corpora(protocol, args.source, out, folders, registry, environment)
             used = proxy.end_case()
             build_report |= {"attempts": used, "passed": not failed and not proxy.halt_reason and used == build_plan,
-                             "failure": failed}
+                             "failure": failed, "seconds": seconds}
             print(f"{BUILD:22} {'PASS' if build_report['passed'] else 'FAIL'} attempts={used}", flush=True)
             if not build_report["passed"]:
                 raise SystemExit("the corpora could not be built; no case was run")
             apply_fixture_changes(protocol, registry, store, pages, denied)
 
-        env = gateway_environment(protocol, proxy, out, approved, key_file, registry, scratch)
+        env = gateway_environment(protocol, proxy, out, approved, key_file, registry, scratch, extra_roots)
         log = (out / "gateway.log").open("w")
         gateway = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1", "--port", str(port)],
