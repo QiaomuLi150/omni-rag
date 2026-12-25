@@ -300,27 +300,6 @@ def _link_mentions(units: List[Unit], limit: int = 6) -> None:
 OCR_ZOOM = 200 / 72  # OCR reads about 200 dpi; the stored page image is rendered for the reasoner, not for OCR
 
 
-# A scan often carries a text layer holding only its page number.  With --ocr auto
-# such a page is read with OCR too: its layer has at most SPARSE_TEXT_CHARS
-# characters (spaces not counted) and images cover at least SPARSE_IMAGE_COVERAGE of it.
-SPARSE_TEXT_CHARS = 32
-SPARSE_IMAGE_COVERAGE = 0.5
-
-
-def _characters(text: str) -> int:
-    return len("".join(text.split()))
-
-
-def _is_sparse_image_page(page: Any) -> bool:
-    """A page that is mostly picture under a nearly empty (not empty) text layer."""
-    import pymupdf
-
-    if not 0 < _characters(page.get_text()) <= SPARSE_TEXT_CHARS:
-        return False
-    covered = sum((pymupdf.Rect(image["bbox"]) * page.rotation_matrix & page.rect).get_area() for image in page.get_image_info())
-    return covered >= SPARSE_IMAGE_COVERAGE * page.rect.get_area()
-
-
 def _ocr_pages(pdf: Any, numbers: List[int], workdir: Path) -> Dict[int, Dict[str, Any]]:
     """Render the pages ``numbers`` (1-based) of an open PDF at OCR resolution and read them in one worker run."""
     import pymupdf
@@ -364,16 +343,10 @@ def _page_reading(page: Any, number: int, docling: Optional[Dict[str, Any]], ocr
         if not has_text and not text:
             extra["ocr"] = "no_text_found"
         return text, (parts if elements else []), notes, extra, docling["parser"]
-    if ocr is not None:
+    if ocr is not None and not has_text:
         text, parts, notes = external.ocr_page(ocr, size, overlap)
-        notes = {**notes, "text_layer": has_text, "heading": heading, "section": section}
-        if not has_text:
-            return text, (parts if elements else []), notes, _ocr_extra(notes), "rapidocr"
-        native = _lines(page.get_text())  # a nearly empty layer: OCR replaces it only if it reads more
-        if _characters(text) > _characters(native):
-            extra = {**_ocr_extra(notes), "text_layer": True, "ocr_reason": "NEAR_EMPTY_TEXT_LAYER",
-                     "ocr_replaced_text": native}
-            return text, (parts if elements else []), notes, extra, "rapidocr"
+        notes = {**notes, "text_layer": False, "heading": heading, "section": section}
+        return text, (parts if elements else []), notes, _ocr_extra(notes), "rapidocr"
     if elements:
         text, parts, notes = read_page(page, size, overlap, heading, section)
         return text, parts, notes, {"text_layer": has_text, **({} if has_text else {"ocr": "unavailable"})}, PARSER_VERSION
@@ -382,11 +355,11 @@ def _page_reading(page: Any, number: int, docling: Optional[Dict[str, Any]], ocr
 
 
 def text_units(folder: Path, name: str, size: int, overlap: int, elements: bool = False, parser: str = "pymupdf",
-               ocr: bool = False, progress=print, ocr_sparse: bool = False) -> Tuple[List[Unit], Dict[str, Any]]:
+               ocr: bool = False, progress=print) -> Tuple[List[Unit], Dict[str, Any]]:
     import tempfile
 
     units: List[Unit] = []
-    report: Dict[str, Any] = {"pages_without_text": 0, "two_column_pages": 0, "pdf_documents": [], "pages_ocr": 0, "pages_ocr_sparse": 0}
+    report: Dict[str, Any] = {"pages_without_text": 0, "two_column_pages": 0, "pdf_documents": [], "pages_ocr": 0}
     for path in _files(folder, TEXT_SUFFIXES):
         rel = path.relative_to(folder).as_posix()
         suffix = path.suffix.lower()
@@ -409,11 +382,9 @@ def text_units(folder: Path, name: str, size: int, overlap: int, elements: bool 
             with pymupdf.open(str(path)) as pdf:
                 has_text = [bool(pg.get_text().strip()) for pg in pdf]
                 reads: Dict[int, Dict[str, Any]] = {}
-                wanted = [n for n, t in enumerate(has_text, start=1)
-                          if not t or (ocr_sparse and _is_sparse_image_page(pdf[n - 1]))] if ocr and docling is None else []
-                if wanted:
+                if ocr and docling is None and not all(has_text):
                     with tempfile.TemporaryDirectory() as tmp:
-                        reads = _ocr_pages(pdf, wanted, Path(tmp))
+                        reads = _ocr_pages(pdf, [n for n, t in enumerate(has_text, start=1) if not t], Path(tmp))
                 notes_all: List[Dict[str, Any]] = []
                 heading, section = "", 0
                 for page_no, page in enumerate(pdf, start=1):
@@ -425,7 +396,6 @@ def text_units(folder: Path, name: str, size: int, overlap: int, elements: bool 
                     report["two_column_pages"] += bool(notes.get("two_columns"))
                     if extra.get("ocr") and extra["ocr"] not in ("unavailable", "no_text_found"):
                         report["pages_ocr"] += 1
-                        report["pages_ocr_sparse"] += extra.get("ocr_reason") == "NEAR_EMPTY_TEXT_LAYER"
                     if elements:
                         base = {"source_id": rel, "source_name": path.name, "modality": "TEXT", "page_number": page_no}
                         for unit in _element_units(parts, _title(page_text), f"{name}:{rel}#p{page_no}", f"{name}:{rel}#p{page_no}",
@@ -508,9 +478,9 @@ def _image_documents(folder: Path, images: List[Path]) -> Dict[Path, Tuple[str, 
 
 def page_units(folder: Path, name: str, out_dir: Path, zoom: float, elements: bool = False,
                size: int = 1200, overlap: int = 150, parser: str = "pymupdf", ocr: bool = False,
-               progress=print, ocr_sparse: bool = False) -> Tuple[List[Unit], Dict[str, Any]]:
+               progress=print) -> Tuple[List[Unit], Dict[str, Any]]:
     units: List[Unit] = []
-    report: Dict[str, Any] = {"pages_without_text": 0, "two_column_pages": 0, "pdf_documents": [], "pages_ocr": 0, "pages_ocr_sparse": 0}
+    report: Dict[str, Any] = {"pages_without_text": 0, "two_column_pages": 0, "pdf_documents": [], "pages_ocr": 0}
     out_dir.mkdir(parents=True, exist_ok=True)
     figures_dir = out_dir.parent / "figures"
     files = _files(folder, {".pdf"} | IMAGE_SUFFIXES)
@@ -560,11 +530,9 @@ def page_units(folder: Path, name: str, out_dir: Path, zoom: float, elements: bo
         with pymupdf.open(str(path)) as pdf:
             has_text = [bool(pg.get_text().strip()) for pg in pdf]
             reads: Dict[int, Dict[str, Any]] = {}
-            wanted = [n for n, t in enumerate(has_text, start=1)
-                      if not t or (ocr_sparse and _is_sparse_image_page(pdf[n - 1]))] if ocr and docling is None else []
-            if wanted:
+            if ocr and docling is None and not all(has_text):
                 with tempfile.TemporaryDirectory() as tmp:
-                    reads = _ocr_pages(pdf, wanted, Path(tmp))
+                    reads = _ocr_pages(pdf, [n for n, t in enumerate(has_text, start=1) if not t], Path(tmp))
             for page_no, pdf_page in enumerate(pdf, start=1):
                 image = out_dir / f"{path.stem[:60]}_{digest}_p{page_no:04d}.png"
                 if not image.exists():
@@ -578,7 +546,6 @@ def page_units(folder: Path, name: str, out_dir: Path, zoom: float, elements: bo
                 notes_all.append({"text_layer": has_text[page_no - 1]})
                 if extra.get("ocr") and extra["ocr"] not in ("unavailable", "no_text_found"):
                     report["pages_ocr"] += 1
-                    report["pages_ocr_sparse"] += extra.get("ocr_reason") == "NEAR_EMPTY_TEXT_LAYER"
                 page_has_text = bool(page_text.strip())
                 page = Unit(item, rel, f"{path.stem}_page_{page_no}", "PDF_PAGE", page_text, str(image.resolve()), page_no,
                             {**stamp, **extra}, "image+text" if page_has_text else "image", None, "page" if elements else "")
@@ -995,18 +962,16 @@ def add(args: argparse.Namespace, client: Any = None, gateway: Any = None, regis
         if parser == "docling" and not external.available():
             raise SystemExit("--parser docling needs the document-parsing environment (.venv-docparse, or MMR_DOCPARSE_PYTHON); "
                              "see README_RUNBOOK.md")
-        ocr_on = ocr_mode in ("auto", "missing-only") and kind != "images" and external.available()
-        if ocr_mode != "off" and not ocr_on and kind != "images":
+        ocr_on = ocr_mode == "auto" and kind != "images" and external.available()
+        if ocr_mode == "auto" and not ocr_on and kind != "images":
             progress("  OCR is not available (no document-parsing environment); pages without a text layer are searched by their image only")
         parse_started = time.perf_counter()
         _emit_stage(stage_observer, "parse_chunk", "STARTED")
         if kind == "text":
-            units, report = text_units(folder, name, args.chunk_chars, args.overlap, elements, parser, ocr_on, progress,
-                                       ocr_sparse=ocr_mode == "auto")
+            units, report = text_units(folder, name, args.chunk_chars, args.overlap, elements, parser, ocr_on, progress)
         elif kind == "pages":
             units, report = page_units(folder, name, root / "data" / "corpora" / name / "pages", args.zoom, elements,
-                                       args.chunk_chars, args.overlap, parser, ocr_on, progress,
-                                       ocr_sparse=ocr_mode == "auto")
+                                       args.chunk_chars, args.overlap, parser, ocr_on, progress)
         else:
             units, report = image_units(folder, name)
         item_kinds: Dict[str, int] = {}
@@ -1049,11 +1014,10 @@ def add(args: argparse.Namespace, client: Any = None, gateway: Any = None, regis
             if doc["pdf_kind"] != "born_digital":
                 progress(f"  {doc['document']}: {doc['pdf_kind']} PDF, {doc['pages_without_text']} of {doc['pages']} pages have no text layer")
         if report.get("pages_ocr"):
-            progress(f"  {report['pages_ocr']} pages with no or nearly no text layer were read with OCR")
+            progress(f"  {report['pages_ocr']} pages without a text layer were read with OCR")
         searched_by_image = sum(1 for u in units if u.element_type in ("page", "") and u.modality == "PDF_PAGE" and not u.text.strip())
-        read_without_layer = report.get("pages_ocr", 0) - report.get("pages_ocr_sparse", 0)
-        if report.get("pages_without_text") and (searched_by_image or not read_without_layer):
-            progress(f"  {report['pages_without_text'] - read_without_layer} pages have no text layer and no OCR text, so they are "
+        if report.get("pages_without_text") and (searched_by_image or not report.get("pages_ocr")):
+            progress(f"  {report['pages_without_text'] - report.get('pages_ocr', 0)} pages have no text layer and no OCR text, so they are "
                      "searchable by their image only")
 
         version = _new_version(existing)
@@ -1213,9 +1177,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     a.add_argument("--acl-scope", default="", help="store this access scope on every item (filter on it with the request's filters)")
     a.add_argument("--parser", choices=("pymupdf", "docling"), default="pymupdf",
                    help="how PDFs are read: PyMuPDF (default) or Docling (tables as cell grids; needs .venv-docparse)")
-    a.add_argument("--ocr", choices=("auto", "missing-only", "off"), default="auto",
-                   help="OCR, when the document-parsing environment exists. auto (default): pages with no text layer, and "
-                        "image pages whose layer holds only a few characters; missing-only: pages with no text layer")
+    a.add_argument("--ocr", choices=("auto", "off"), default="auto",
+                   help="read pages that have no text layer with OCR when the document-parsing environment exists (default auto)")
     a.add_argument("--chunk-chars", type=int, default=1200)
     a.add_argument("--overlap", type=int, default=150)
     a.add_argument("--zoom", type=float, default=2.0, help="page rendering scale (2.0 is about 144 dpi)")

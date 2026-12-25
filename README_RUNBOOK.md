@@ -207,18 +207,9 @@ from inside `MMR_MEDIA_ROOTS`.
 creates `.venv-docparse` (Docling, RapidOCR, CPU-only PyTorch; the serving
 environment is not touched and the GPUs are hidden from it; the first Docling run
 downloads its models). `MMR_DOCPARSE_PYTHON` points to another Python.
-- `--ocr auto` (default) reads with OCR every PDF page that has no text layer,
-  every image page whose layer is nearly empty (at most 32 characters besides
-  spaces, images covering at least half the page: a scan that carries only its
-  page number), and every page image given without a text file, in one batch per
-  document. On a nearly empty page the OCR text is used only if it reads more
-  characters than the layer held; the payload then records
-  `ocr_reason: NEAR_EMPTY_TEXT_LAYER` and keeps the layer's text in
-  `ocr_replaced_text`. `--ocr missing-only` is the earlier policy (pages with no
-  text layer only); `--ocr off` disables OCR. The rule does not apply with
-  `--parser docling`. It changes what is indexed, not an existing index: rebuild
-  with `--replace` to apply it (changed pages are embedded again). Its effect on
-  answer quality has not been measured. The text becomes the page's text: embedded with the page image,
+- `--ocr auto` (default; `off` to disable) reads every PDF page that has no text
+  layer, and every page image given without a text file, with OCR, in one batch
+  per document. The text becomes the page's text: embedded with the page image,
   keyword-indexed, stored with `ocr`, `ocr_confidence` and `ocr_low_confidence_lines`.
   A page with doubtful lines is read again at smaller sizes and the surer reading of
   each line is kept (the text detector sometimes mangles a long line at one size and
