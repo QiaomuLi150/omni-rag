@@ -287,9 +287,11 @@ def test_a_real_reply_with_a_withheld_page_is_marked_on_the_page(env, monkeypatc
 
     assert reply["outcome"] == "ANSWERED_SUPPORTED" and len(models.chats) == 1
     assert reply["telemetry"]["reader_withheld_count"] == 1
+    assert reply["telemetry"]["reader_partial_count"] == 1, "sheet 1 has a page image and went as text"
     page, _ = _show(monkeypatch, reply)
     notice, = _notices(page)
     assert "page 2" in notice and "HANDOFF_DISABLED" in notice
+    assert "page image not sent (TEXT_ONLY_ROUTE)" in _said(page)
     lines = _evidence_lines(page)
     assert _position(lines, "Sent to the reader (1)") < _position(lines, "Withheld from the reader (1)")
     assert _position(lines, "Withheld from the reader (1)") < _position(lines, "`doc_p2`")

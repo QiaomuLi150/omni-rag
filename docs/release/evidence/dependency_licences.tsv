@@ -4,7 +4,7 @@ annotated-doc	0.0.7	MIT
 annotated-types	0.8.0	MIT
 anyio	4.14.2	MIT
 attrs	26.1.0	MIT
-av	18.1.0	BSD-3-Clause
+av	18.1.1	BSD-3-Clause
 certifi	2026.11.20	Mozilla Public License 2.0 (MPL 2.0)
 charset-normalizer	3.5.3	MIT
 click	8.5.1	BSD-3-Clause
