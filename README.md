@@ -197,7 +197,7 @@ python -m pytest -q acceptance/tests                               # recording-p
 ```
 
 Counts for this release, the environment and the exact commands are in
-[CLEAN_ROOM_VERIFICATION.md](CLEAN_ROOM_VERIFICATION.md). The suite needs no GPU. The `.github/workflows/cpu-regression.yml` workflow is included but has **not** run on GitHub Actions.
+[CLEAN_ROOM_VERIFICATION.md](CLEAN_ROOM_VERIFICATION.md). The suite needs no GPU. The `.github/workflows/cpu-regression.yml` workflow runs it on GitHub Actions in both file orders.
 
 ---
 

@@ -64,7 +64,7 @@ The count shown for a declined answer with withheld items has not been seen live
 
 - No quality, latency or load measurement of the current readers. Every benchmark figure belongs to an earlier reader.
 - The live results are small synthetic cases, mostly run once.
-- The GitHub Actions workflow has never run on GitHub.
+- GitHub Actions runs the CPU tests only: no model is served there, and the rehearsal is not part of the workflow.
 - The repository's model-serving profiles have not all been launched as written; see
   [REFERENCE_READER.md](REFERENCE_READER.md).
 - `/v1/omni/ask` and the lecture service are not covered by live acceptance.

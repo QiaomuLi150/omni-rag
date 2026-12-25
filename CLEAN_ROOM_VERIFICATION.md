@@ -26,6 +26,34 @@ PYTHON_BIN=python SUITE_ORDER=reverse scripts/run_release_suite.sh
 6. Acceptance rehearsal with stand-in models (needs Docker and `qdrant/qdrant:v1.19.1`).
 7. Overhead microbenchmark, to check that it runs.
 
+## Results: published repository
+
+Commit `223126a421a3b03afb3e4a7d122c30ae2782689b`, the first commit of the published history, checked on 2026-12-25.
+
+**On GitHub Actions** ([run](https://github.com/QiaomuLi150/omni-rag/actions/runs/51728188159), `ubuntu-24.04`,
+Python 3.12.3): in both file orders the API applications import, the 34 acceptance tooling tests pass, and the release
+suite gives 2,495 passed, 69 skipped, 122 deselected.
+
+**From a fresh clone on the development host**, CPU only, with an empty `HOME`, in the Python 3.12 environment built
+from `requirements-cpu.lock` on 2026-12-24:
+
+| Check | Result |
+|---|---|
+| `pip check` | passed |
+| Imports, with a prototype key set | passed |
+| Suite manifest and path portability | 10 passed |
+| Acceptance tooling tests | 34 passed |
+| Authorization boundary check | no unapproved delivery on 13 paths (7 once leaking, 6 controls), 11 of 11 approved deliveries, 71 tests passed |
+| Release suite, forward order | 2,495 passed, 69 skipped, 122 deselected |
+| Release suite, reverse order | the same |
+| Renamed checkout | 2,564 tests collected after the 122 deselected; boundary tests 71 passed |
+| Acceptance rehearsal, stand-in models | 17 of 17 gates, 17 of 17 model checks, 25 model calls |
+| Overhead microbenchmark | runs |
+| Scan of 835 files | no credentials, email addresses, account names, host paths, binary files or broken relative links |
+| Working tree after the tests | unchanged |
+
+The commit that adds this section also updates the statements that said the workflow had not run. It changes no code.
+
 ## Results: an earlier export build
 
 Commit `b5bbbc8d329086e850159c8ce75019f79fd9b498`, an export build made before publication, checked on 2026-12-25
