@@ -195,6 +195,20 @@ def default_roots_accept_outside_project():
         outside.unlink()
 
 
+def problems(rows):
+    """What makes this run a failure.  A reference run on the old code is expected to have some."""
+    found = []
+    for row in rows:
+        if row.get("unapproved_reached_model"):
+            found.append(f"unauthorized media delivery: {row['path']}")
+        elif "unapproved_reached_model" not in row:
+            found.append(f"not checked (error): {row['path']}")
+        # A control that delivers nothing would let every refusal pass for the wrong reason.
+        if row.get("approved_reached_model") is False or "approved_error" in row:
+            found.append(f"approved media did not arrive: {row['path']}")
+    return found
+
+
 def main():
     rows = []
     for name, kind, scenario, make, suffix in SCENARIOS:
@@ -217,7 +231,11 @@ def main():
     for row in rows:
         print(f"{row['path']:52} {row['class']:34} unapproved={row.get('unapproved_reached_model', row.get('unapproved_error'))!s:6} "
               f"approved={row.get('approved_reached_model', row.get('approved_error', '-'))}")
+    found = problems(rows)
+    for line in found:
+        print(line, file=sys.stderr)
+    return 1 if found else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

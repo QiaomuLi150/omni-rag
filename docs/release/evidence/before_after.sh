@@ -10,6 +10,9 @@
 #       Full before/after mode. Requires the private development Git history
 #       containing commits 7ceb957 (before) and b497cad (after).
 #
+# Exit status is nonzero if a test fails, if unauthorized media reaches a model,
+# if a scenario cannot be run or if approved media does not arrive.
+#
 # PYTHON_BIN selects the interpreter.
 set -euo pipefail
 
@@ -32,13 +35,15 @@ if [ "${1:-}" = "--current-only" ]; then
       RERANKER_SERVICE_URL=$dead GENERATION_SERVICE_URL=$dead MMR_MINICPMO_BASE_URL=$dead \
       "$python" "$@"
   }
+  status=0
   echo "== current tree: fault injection"
-  run_cur "$here/fault_injection.py" "$out/fault_injection_current.json"
+  run_cur "$here/fault_injection.py" "$out/fault_injection_current.json" || status=1
   echo "== current tree: boundary & request-safety tests"
   run_cur -m pytest -p no:cacheprovider -q tests/test_release_evidence_boundary.py \
-    tests/test_release_request_safety.py > "$out/tests_current.log" 2>&1 || true
+    tests/test_release_request_safety.py > "$out/tests_current.log" 2>&1 || status=1
   tail -1 "$out/tests_current.log"
-  exit 0
+  [ "$status" -eq 0 ] || echo "FAILED: see the lines above and $out/tests_current.log" >&2
+  exit "$status"
 fi
 
 before=7ceb957
@@ -63,6 +68,8 @@ done
 git -C "$repo" show "$after:tests/release_guard/sitecustomize.py" > "$out/guard.py"
 mkdir "$out/guard" && mv "$out/guard.py" "$out/guard/sitecustomize.py"
 
+# The "before" tree is expected to fail; only the "after" tree decides the exit status.
+status=0
 for side in before after; do
   cd "$out/$side"
   run() {
@@ -73,9 +80,10 @@ for side in before after; do
       "$python" "$@"
   }
   echo "== $side: fault injection"
-  run "$here/fault_injection.py" "$out/fault_injection_$side.json"
+  run "$here/fault_injection.py" "$out/fault_injection_$side.json" || { [ "$side" = before ] || status=1; }
   echo "== $side: new tests"
   run -m pytest -p no:cacheprovider -q tests/test_release_evidence_boundary.py \
-    tests/test_release_request_safety.py > "$out/tests_$side.log" 2>&1 || true
+    tests/test_release_request_safety.py > "$out/tests_$side.log" 2>&1 || { [ "$side" = before ] || status=1; }
   tail -1 "$out/tests_$side.log"
 done
+exit "$status"

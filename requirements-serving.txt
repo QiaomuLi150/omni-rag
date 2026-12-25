@@ -9,7 +9,7 @@ anyio==4.15.0
 apache-tvm-ffi==0.1.11
 astor==0.8.1
 attrs==26.1.0
-av==18.1.0
+av==18.1.1
 blake3==1.0.9
 cachetools==7.1.8
 cbor2==6.1.4

@@ -231,6 +231,7 @@ tests/test_release_evidence_boundary.py
 tests/test_release_request_safety.py
 tests/test_release_suite_manifest.py
 tests/test_relevance_floor.py
+tests/test_reproduction_script.py
 tests/test_request_media.py
 tests/test_request_wide_minicpm_budget.py
 tests/test_rerank_stages.py
