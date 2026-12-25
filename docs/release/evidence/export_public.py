@@ -22,9 +22,9 @@ from pathlib import Path
 ROOT_FILES = {
     ".gitignore",
     "CLEAN_ROOM_VERIFICATION.md",
+    "DATA_RIGHTS_INVENTORY.md",
     "DEMONSTRATION_GUIDE.md",
     "ENVIRONMENT.md",
-    "LICENCE_AND_DATA_RIGHTS_INVENTORY.md",
     "PUBLIC_CLAIMS_LEDGER.md",
     "PUBLIC_TEST_COVERAGE_REPORT.md",
     "QUICKSTART.md",

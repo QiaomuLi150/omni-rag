@@ -3,7 +3,7 @@
 Written 2026-12-25.
 
 One file is known to be copied from another project. Dependencies, model weights, container images and datasets are
-not distributed; see [the licence and data-rights inventory](../../LICENCE_AND_DATA_RIGHTS_INVENTORY.md).
+not distributed; see [the licence and data-rights inventory](../../DATA_RIGHTS_INVENTORY.md).
 
 | File | Copied from | Licence | Changes |
 |---|---|---|---|

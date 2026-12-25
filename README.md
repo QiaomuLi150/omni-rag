@@ -274,7 +274,7 @@ python acceptance/run_acceptance.py rehearsal --source . --out /tmp/omnirag-rehe
 - [docs/PROTOTYPE_QUICKSTART.md](docs/PROTOTYPE_QUICKSTART.md) — prototype API & Streamlit UI setup
 - [DEMONSTRATION_GUIDE.md](DEMONSTRATION_GUIDE.md) — 8 reproducible walkthrough scenarios & demo caveats
 - [PUBLIC_CLAIMS_LEDGER.md](PUBLIC_CLAIMS_LEDGER.md) — verified numbers, scopes, caveats, disallowed claims
-- [LICENCE_AND_DATA_RIGHTS_INVENTORY.md](LICENCE_AND_DATA_RIGHTS_INVENTORY.md) — software, model, and dataset licence inventory (engineering only, not legal advice)
+- [DATA_RIGHTS_INVENTORY.md](DATA_RIGHTS_INVENTORY.md) — software, model, and dataset licence inventory (engineering only, not legal advice)
 - [docs/release/THIRD_PARTY_NOTICES.md](docs/release/THIRD_PARTY_NOTICES.md) — the one file copied from another project, and its licence
 - [docs/release/PUBLISHED_COPY_NOTES.md](docs/release/PUBLISHED_COPY_NOTES.md) — how the published copy differs from the development records (history, replaced names, hashes)
 - [PUBLIC_TEST_COVERAGE_REPORT.md](PUBLIC_TEST_COVERAGE_REPORT.md) — restored synthetic tests and remaining exclusions
@@ -291,7 +291,7 @@ python acceptance/run_acceptance.py rehearsal --source . --out /tmp/omnirag-rehe
 
 ## 15. Known Limitations, Licensing Hold, and Future Work
 
-- **No project licence selected yet:** `PyMuPDF` (`1.28.2`) is dual-licensed **AGPL-3.0 / Artifex Commercial**. Choosing a release licence or replacing PyMuPDF is an open owner decision ([LICENCE_AND_DATA_RIGHTS_INVENTORY.md](LICENCE_AND_DATA_RIGHTS_INVENTORY.md)).
+- **No project licence selected yet:** `PyMuPDF` (`1.28.2`) is dual-licensed **AGPL-3.0 / Artifex Commercial**. Choosing a release licence or replacing PyMuPDF is an open owner decision ([DATA_RIGHTS_INVENTORY.md](DATA_RIGHTS_INVENTORY.md)).
 - **Image-only pages on text questions are not read (`C5`):** such a page can be retrieved, ranked by its image and selected, but the text reader cannot see it. It is now removed from the prompt and citations and counted in the response; a response that returns evidence also marks the item with the reason, while a declined answer gives only the count. The prototype page shows the same: the item listed apart with its reason, or the count alone. In the accepted release `5d3d1ca` it was an empty, citable block. Handing it to the vision reader was tried live and did not work ([result](docs/acceptance/HANDOFF_LIVE_RESULT.md)); `MMR_TEXT_ROUTE_IMAGE_HANDOFF=1` enables that unqualified path. Giving the image to the text reader read the pages but lost abstention on pages that do not answer, and was rejected ([result](docs/acceptance/M44_SAME_READER_IMAGE.md)).
 - **Audio and video routes keep no delivery record:** for those questions the reply does not say what the reader was
   given or left out, and the prototype page says so.
