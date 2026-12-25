@@ -13,9 +13,9 @@ from starlette.responses import JSONResponse
 
 from src.runtime_config import load_runtime_env
 
-# The Streamlit prototype uses exact typed citations for Qwen reader routes.
-# This setting is process-local to this entrypoint; MiniCPM routes remain on
-# their native contract, and api.main / the shared gateway are not modified.
+# Typed JSON citations for the Qwen reader routes are opt-in here
+# (MMR_PROTOTYPE_TYPED_READER_CONTRACT=1): the live runs used the plain prompts.
+# The setting is process-local to this entrypoint.
 load_runtime_env()
 # A maximum-size AV build is 70 MiB of files and roughly 94 MiB after JSON
 # base64 encoding. Raise only this isolated, loopback-only process's request
@@ -40,8 +40,8 @@ media_roots.extend([
     str((PROTOTYPE_ROOT / "derived").resolve()),
 ])
 os.environ["MMR_MEDIA_ROOTS"] = os.pathsep.join(dict.fromkeys(media_roots))
-if os.environ.get("MMR_PROTOTYPE_TYPED_READER_CONTRACT", "1").strip().lower() not in {
-    "0", "false", "no", "off"
+if os.environ.get("MMR_PROTOTYPE_TYPED_READER_CONTRACT", "0").strip().lower() in {
+    "1", "true", "yes", "on"
 }:
     os.environ.setdefault("MMR_READER_TYPED_CONTRACT", "typed_answer_citations_v1")
 

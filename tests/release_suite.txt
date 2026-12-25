@@ -218,6 +218,7 @@ tests/test_post_m16_service_lifecycle.py
 tests/test_post_m16p_diagnostics.py
 tests/test_production_switches.py
 tests/test_prototype_av_ingestion.py
+tests/test_prototype_reader_default.py
 tests/test_prototype_ui.py
 tests/test_qwen_concurrency.py
 tests/test_reader_accounting.py
