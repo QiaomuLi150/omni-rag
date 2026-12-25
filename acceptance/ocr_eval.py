@@ -87,8 +87,9 @@ def make_protocol(base: dict, build_embedding_calls: int) -> dict:
         for arm, corpus in ARMS.items():
             case = {"id": f"{name}_{arm}", "phase": "A", "corpus_scope": corpus, "query": question,
                     # one answering call at most: the text reader or the vision reader, as the gateway routes it
-                    "ceilings": {"embedding": 1, "reranker": 2, "reader": 1, "vision": 1},
-                    "required": {"embedding": 1}, "abstain": answer is None}
+                    # The gateway may embed a question twice, or not at all when it has just embedded it.
+                    "ceilings": {"embedding": 2, "reranker": 2, "reader": 1, "vision": 1},
+                    "required": {"reranker": 1}, "abstain": answer is None}
             if answer is not None:
                 case["answer"] = rf"(?i)(?<![0-9A-Za-z]){re.escape(answer)}(?![0-9A-Za-z])"
             cases.append(case)
