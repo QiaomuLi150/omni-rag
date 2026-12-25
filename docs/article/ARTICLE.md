@@ -478,7 +478,7 @@ python acceptance/run_acceptance.py rehearsal --source . --out /tmp/omnirag-rehe
 python docs/article/figures/make_figures.py                                             # redraws the two charts
 ```
 
-Expect 71 boundary tests to pass with no unapproved delivery, and 2,495 tests to pass with 69 skipped and 122
+Expect 71 boundary tests to pass with no unapproved delivery, and 2,528 tests to pass with 69 skipped and 122
 deselected. [The exclusion list](../../tests/release_suite_excluded.tsv) gives the reason for each test and module
 left out, mostly data that is not published. On a machine with many other network services one guard test can fail
 now and then; [the test notes](../release/TEST_SUITES.md) say why. The rehearsal uses stand-in models.

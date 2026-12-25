@@ -79,10 +79,10 @@ python3.12 -m venv .venv && source .venv/bin/activate
 python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0
 python -m pip install -r requirements-cpu.lock
 PYTHON_BIN=python bash docs/release/evidence/before_after.sh --current-only /tmp/omnirag-boundary  # 71 boundary tests
-PYTHON_BIN=python scripts/run_release_suite.sh                     # 2,495 passed, 69 skipped, 122 deselected
+PYTHON_BIN=python scripts/run_release_suite.sh                     # 2,528 passed, 69 skipped, 122 deselected
 ```
 
-GitHub Actions runs the suite in both file orders. Environment and counts:
+GitHub Actions runs the suite in both file orders. Environment and counts for the released code:
 [clean-room verification](CLEAN_ROOM_VERIFICATION.md).
 
 ## Run it
