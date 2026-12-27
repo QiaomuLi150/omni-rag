@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 362" width="760" height="362" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">Held-back cases: evidence delivery rose, plain correctness barely moved</title>
+<desc id="d">Complete support retrieved: 52 then 58 of 69; Correct media delivered: 22 then 38 of 60; Correct and supported: 38 then 49 of 84; Correct, support not required: 46 then 49 of 85; Mixed: correct and supported: 0 then 3 of 25.</desc>
+<rect width="760" height="362" fill="#ffffff"/>
+<text x="20" y="28" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Held-back cases: evidence delivery rose, plain correctness barely moved</text>
+<text x="20" y="47" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">90 cases in each build, one reply each; the final build still failed its qualification (13 of 18 thresholds)</text>
+<rect x="20" y="62" width="11" height="11" rx="2" fill="#257de0"/><text x="37" y="72" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">Earlier build</text><rect x="144.8" y="62" width="11" height="11" rx="2" fill="#f47230"/><text x="161.8" y="72" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">Final build</text>
+<line x1="236" y1="90" x2="236" y2="330" stroke="#c2c2c2" stroke-width="1"/>
+<text x="236" y="346" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">0%</text>
+<line x1="446" y1="90" x2="446" y2="330" stroke="#e7e7e7" stroke-width="1"/>
+<text x="446" y="346" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">50%</text>
+<line x1="656" y1="90" x2="656" y2="330" stroke="#e7e7e7" stroke-width="1"/>
+<text x="656" y="346" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">100%</text>
+<text x="226" y="116" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Complete support retrieved, n=69</text>
+<path d="M236,98h312.522a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-312.522z" fill="#257de0"/>
+<text x="558.522" y="109" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">52/69</text>
+<path d="M236,114h349.043a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-349.043z" fill="#f47230"/>
+<text x="595.043" y="125" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">58/69</text>
+<text x="226" y="164" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Correct media delivered, n=60</text>
+<path d="M236,146h150a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-150z" fill="#257de0"/>
+<text x="396" y="157" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">22/60</text>
+<path d="M236,162h262a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-262z" fill="#f47230"/>
+<text x="508" y="173" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">38/60</text>
+<text x="226" y="212" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Correct and supported, n=84</text>
+<path d="M236,194h186a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-186z" fill="#257de0"/>
+<text x="432" y="205" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">38/84</text>
+<path d="M236,210h241a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-241z" fill="#f47230"/>
+<text x="487" y="221" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">49/84</text>
+<text x="226" y="260" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Correct, support not required, n=85</text>
+<path d="M236,242h223.294a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-223.294z" fill="#257de0"/>
+<text x="469.294" y="253" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">46/85</text>
+<path d="M236,258h238.118a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-238.118z" fill="#f47230"/>
+<text x="484.118" y="269" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">49/85</text>
+<text x="226" y="308" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Mixed: correct and supported, n=25</text>
+
+<text x="242" y="301" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">0/25</text>
+<path d="M236,306h46.4a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-46.4z" fill="#f47230"/>
+<text x="292.4" y="317" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">3/25</text>
+</svg>

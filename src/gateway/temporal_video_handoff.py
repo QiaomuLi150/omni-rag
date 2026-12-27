@@ -116,6 +116,11 @@ def _probe_video(path: Path) -> Tuple[float, float, int]:
     return frame_count / fps, fps, frame_count
 
 
+def video_duration(path: Path) -> float:
+    """Length of a video's picture track in seconds, as the excerpt writer measures it."""
+    return _probe_video(Path(path))[0]
+
+
 def normalize_intervals(
     intervals: Iterable[Sequence[float]],
     *,
@@ -207,7 +212,7 @@ def build_temporal_handoff(
     if max_frames < 1:
         raise TemporalHandoffError("max_frames must be positive")
     source = _authorized_file(source_video, allowed_roots)
-    duration_s, source_fps, _ = _probe_video(source)
+    duration_s, source_fps, frame_count = _probe_video(source)
     selected = normalize_intervals(
         intervals,
         duration_s=duration_s,
@@ -215,7 +220,10 @@ def build_temporal_handoff(
         max_total_s=max_total_s,
     )
     counts = _allocate_frame_counts(selected, max_frames)
-    frame_times = _frame_times(selected, counts)
+    # The last frame starts one frame period before the end, and a later time cannot be read.  At a low frame rate
+    # the last sample of an interval that reaches the end falls after it.
+    last_frame_s = (frame_count - 1) / source_fps
+    frame_times = [min(timestamp, last_frame_s) for timestamp in _frame_times(selected, counts)]
 
     try:
         import cv2
@@ -256,6 +264,10 @@ def build_temporal_handoff(
             if frame.shape[:2] != (height, width):
                 frame = cv2.resize(frame, (width, height))
             writer.write(frame)
+        writer.release()
+        writer = None
+        if not clip_path.is_file() or clip_path.stat().st_size == 0:
+            raise TemporalHandoffError("temporal handoff clip was not persisted")
     except Exception:
         if clip_path.exists():
             clip_path.unlink()
@@ -269,8 +281,6 @@ def build_temporal_handoff(
             writer.release()
         capture.release()
 
-    if not clip_path.is_file() or clip_path.stat().st_size == 0:
-        raise TemporalHandoffError("temporal handoff clip was not persisted")
     return TemporalVideoHandoff(
         source_path=str(source),
         clip_path=str(clip_path),

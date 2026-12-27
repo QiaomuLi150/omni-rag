@@ -146,7 +146,9 @@ class QueryInputs:
             try:
                 item = media.add(k, v)
             except AttachmentError as exc:
-                raise InputRejected(422, exc.code, exc.message, present, unusable=[k])
+                # Content no decoder can read keeps this layer's own code for the kind (IMAGE_UNREADABLE, ...).
+                code = f"{k.upper()}_UNREADABLE" if exc.undecodable else exc.code
+                raise InputRejected(422, code, exc.message, present, unusable=[k])
             assets[k] = QueryAsset(k, item.name, item.size, _content_hash(item), item.mime_type, item.origin, media.local_path(k))
         inp = cls(text or "", assets, plan.audio_role, plan, read_attachments)
         for k, v in inp.native_reading().items():                       # the plan states what each attachment will be used for

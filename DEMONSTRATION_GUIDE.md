@@ -1,135 +1,100 @@
-# Demonstration Guide
+# Demonstration guide
 
-Reproducible walkthrough of **8 core scenarios** using project-owned synthetic fixtures.
+One script, nine requests, media generated on your machine: [scripts/demo.py](scripts/demo.py).
 
-> **Verification status:** No live model calls were executed while authoring this guide. Each scenario clearly distinguishes behavior **verified in live acceptance v3 (`5d3d1ca`, 2026-12-24; the same cases ran again under v4)** from steps that **require live local services / Streamlit UI verification**. Seven workflows were later driven through the Streamlit page on the publication commit ([record](docs/acceptance/DEMONSTRATION_UI_RESULT.md)), and again with the page corrections on `a9b586b`, after the 17-case protocol passed on it ([record](docs/acceptance/DEMONSTRATION_UI_RESULT.md#requalification-of-the-corrected-page-2026-12-25)).
+**What has been run.** On 2026-12-27 the script, and the same cases driven through the page, ran against the real
+prototype API, ingestion, a temporary Qdrant and the CLAP sound encoder on CPU, with **stand-ins for every other
+model**. All nine replies had the expected shape. That shows the plumbing and the page; it shows nothing about any
+model's answers. This script has not been run against the real models.
 
----
+## Which combinations are supported
 
-## Prerequisites for Live Demonstrations
+| Question comes with | Evidence searched | Supported |
+|---|---|---|
+| text only | a text, page, image, audio or video corpus | yes, one corpus per question |
+| one image, recording or video | the attachment alone | yes |
+| one image, recording or video | the attachment and one **text** corpus | yes |
+| a recording | the attachment and an audio corpus | API only, with `request_options.prefer_retrieved_audio_for_reader` |
+| an image or video | the attachment and a page, image, audio or video corpus | no |
+| a recording **and** a video | | no: the request fails, at present with a message about the inference budget |
+| several corpora, or several recordings to compare | | no: the media model takes one recording or one video per call |
 
-1. **Vector store:** `qdrant/qdrant:v1.19.1` running on `127.0.0.1:6333`.
-2. **Model services** (see [QUICKSTART.md](QUICKSTART.md) and [docs/release/REFERENCE_READER.md](docs/release/REFERENCE_READER.md)):
-   - Embedding (`Qwen/Qwen3-VL-Embedding-2B`) on `:8001`
-   - Reranker (`Qwen/Qwen3-VL-Reranker-2B`) on `:8002`
-   - Text reader (`Qwen/Qwen3.8-27B`, text-only) on `:8003` (or `GENERATION_SERVICE_URL` + `GENERATION_MODEL_ID`)
-   - Vision / audio / video (`openbmb/MiniCPM-o-4_5`) on `:8004` (`GENERATION_VISION_URL=http://127.0.0.1:8004`)
-3. **Gateway & auth:**
-   - Main gateway: `uvicorn api.main:app --host 127.0.0.1 --port 8000` (loopback-only unless `MMR_API_KEYS_FILE` is set)
-   - Set `MMR_MEDIA_ROOTS` to a dedicated folder holding only your synthetic demo files (e.g. `/srv/omnirag/demo-media`).
-4. **Synthetic fixtures in this repository:**
-   - `acceptance/fixtures.py` generates synthetic text, scanned page PNGs, audio WAV, and video MP4 fixtures programmatically (no third-party media).
-   - `sample_data/meeting_transcript.txt` provides a short synthetic text document.
+## Run it
 
----
+Start the services of the four-modality profile in [PILOT_OPERATIONS](docs/release/PILOT_OPERATIONS.md) (embedding,
+reranker, reader, MiniCPM-o) and a Qdrant you may write to (`scripts/temp_qdrant.sh start 6343` gives a throwaway one).
+The CLAP encoder `laion/clap-htsat-unfused` must be in the Hugging Face cache.
 
-## The 8 Demonstration Scenarios
+```bash
+export MMR_PROTOTYPE_API_KEY="replace-with-a-random-24-plus-char-secret"
+export QDRANT_URL="http://127.0.0.1:6343"
+export MMR_MEDIA_ROOTS="$PWD/data/corpora"      # without it the pages of an uploaded PDF are dropped
+uvicorn api.prototype_main:app --host 127.0.0.1 --port 8005
+```
 
-### 1. Text Retrieval QA
-- **Input:** Synthetic corpus indexed from `sample_data/meeting_transcript.txt` (or `acceptance/fixtures.py` text corpus, case `B1_text_retrieval`). Query asking a factual detail stated in the document.
-- **Required config:** Qdrant `:6333`, Embedding `:8001`, Reranker `:8002`, Text reader `:8003`.
-- **Expected route:** `QWEN_TEXT`.
-- **Expected output & citations:** Short grounded answer citing the matching retrieved source ID; `usage.generation_model_posts` shows 1 `reader` call (0 `vision_reader`, 0 `minicpm`).
-- **Command / UI op:**
-  ```bash
-  curl -s -X POST http://127.0.0.1:8000/v1/search \
-    -H "Content-Type: application/json" \
-    -d '{"query": "Summarize the key decision in the meeting transcript.", "corpus_scope": "<your-scope>", "request_options": {"include_evidence": true}}'
-  ```
-  *Streamlit:* Corpus-only mode → select text corpus → ask question.
-- **Status / limitations:** Equivalent flow **verified live** in acceptance v3 (`B1_text_retrieval`).
+In a second shell:
 
-### 2. Attached-Image QA
-- **Input:** Base64 data URI (`image/png`) of a synthetic diagram/chart PNG (e.g., generated via `acceptance/fixtures.py`), plus a question about its label or value.
-- **Required config:** `GENERATION_VISION_URL` pointing to `MiniCPM-o 4.5` (`:8004`). Direct uploads do **not** require `MMR_MEDIA_ROOTS`.
-- **Expected route:** `QWEN_IMAGE` → `vision_reader` (`MiniCPM-o 4.5` `/v1/chat/completions`).
-- **Expected output & citations:** Answer naming the visual value; `usage.generation_model_posts` tallies 1 `vision_reader` call.
-- **Command / UI op:**
-  ```bash
-  IMG_B64=$(base64 -w0 /srv/omnirag/demo-media/sample_chart.png)
-  curl -s -X POST http://127.0.0.1:8000/v1/search \
-    -H "Content-Type: application/json" \
-    -d "{\"query\": \"What label is shown in the image?\", \"image\": \"data:image/png;base64,${IMG_B64}\"}"
-  ```
-  *Streamlit:* Attachment mode → upload PNG (≤18 MiB UI limit) → ask question.
-- **Status / limitations:** **Verified live** in acceptance v3 (`B2_attached_image`). Default 1 image per reader request; vision-reader calls are counted but not capped by `MMR_MINICPM_REQUEST_CALL_BUDGET`.
+```bash
+python scripts/demo.py assets /tmp/omnirag-demo --speech MY_RECORDINGS
+PROTOTYPE_API_KEY="$MMR_PROTOTYPE_API_KEY" python scripts/demo.py run /tmp/omnirag-demo --record /tmp/omnirag-demo/record.json
+```
 
-### 3. Supplied-Table QA
-- **Input:** Inline pipe-delimited table in `source_context` (no corpus indexing required).
-- **Required config:** Text reader (`:8003`).
-- **Expected route:** `QWEN_TEXT` (no retrieval required).
-- **Expected output & citations:** Arithmetic comparison computed from the supplied table (`North` exceeds `South` by `3`).
-- **Command / UI op:**
-  ```bash
-  curl -s -X POST http://127.0.0.1:8000/v1/search \
-    -H "Content-Type: application/json" \
-    -d '{"query": "Which region has more orders, and by how many?", "source_context": {"table": "| Region | Orders |\n|---|---|\n| North | 12 |\n| South | 9 |"}}'
-  ```
-- **Status / limitations:** A supplied-table **lookup** was verified live (`B3_supplied_table`: "How many orders did the South region have?"); the comparison query above was not. Numerical accuracy is not guaranteed on multi-step arithmetic.
+Speech cannot be generated, so record three short sentences yourself and name the files as below. Without `--speech`
+the speech case is reported as not run.
 
-### 4. Attached-Audio QA
-- **Input:** Synthetic WAV clip generated by `acceptance/fixtures.py` (or a project-owned WAV ≤35 MiB in UI / `MMR_MAX_AUDIO_MB=100` in API).
-- **Required config:** `MiniCPM-o 4.5` (`:8004`); audio duration ≤ `MMR_MAX_AUDIO_SECONDS` (300 s).
-- **Expected route:** `MINICPM_AUDIO` (`/generate_audio`).
-- **Expected output & citations:** Description/answer from MiniCPM-o; `generation_model_posts.minicpm == 1`.
-- **Command / UI op:** Send via `/v1/omni/ask` (or Streamlit attachment mode with WAV/MP3/FLAC/OGG/M4A upload).
-- **Status / limitations:** **Verified live** in acceptance v3 through `/v1/search` (`A1_native_audio`) and once through the UI page; `/v1/omni/ask` was not. MiniCPM-o opens paths directly and returns no server-side preprocessing receipt.
+| File | Say |
+|---|---|
+| `dock.wav` | The loading dock closes at six in the evening. |
+| `exit.wav` | The emergency exit is behind the cafeteria. |
+| `visitors.wav` | Visitors must sign in at the front desk. |
 
-### 5. Attached-Video QA
-- **Input:** Short synthetic MP4 clip generated by `acceptance/fixtures.py` (≤35 MiB in UI / `MMR_MAX_VIDEO_MB=500` in API, ≤300 s).
-- **Required config:** `MiniCPM-o 4.5` (`:8004`).
-- **Expected route:** `MINICPM_AV` / `MULTIMODAL_TEMPORAL` (`/generate_video`).
-- **Expected output & citations:** Answer describing the clip; trace records `frames_sampled` and `video_seconds`.
-- **Command / UI op:** Send via `/v1/omni/ask` (or Streamlit attachment mode with MP4/MOV/WEBM/MKV upload).
-- **Status / limitations:** **Verified live** in acceptance v3 through `/v1/search` (`A2_video_frames`; 16 frames sampled over 8.0 s) and once through the UI page; `/v1/omni/ask` was not. Server-side reasoning over sampled frames is not externally verifiable.
+On a shared card add `--gpu <UUID> --min-free-gib N`; the script then stops before a request that finds less than `N`
+GiB free on that card. It sends nine questions, builds five corpora and retries nothing.
 
-### 6. Stored Document-Page Retrieval
-- **Input:** Synthetic multi-page scanned PDF/PNG corpus indexed via `scripts/ingest_corpus.py add --kind pages`, with its page-image folder included in `MMR_MEDIA_ROOTS`.
-- **Required config:** Qdrant `:6333`, Embedding `:8001`, Reranker `:8002`, `MiniCPM-o 4.5` (`:8004`), `MMR_MEDIA_ROOTS` covering rendered page PNGs.
-- **Expected route:** Reranked as native page image → `QWEN_IMAGE` → `vision_reader` (`MiniCPM-o 4.5`).
-- **Expected output & citations:** Answer citing the retrieved page ID; outbound reranker/vision payloads match the exact stored PNG SHA-256.
-- **Command / UI op:** `POST /v1/search` with `"corpus_scope": "<pages-scope>"` and `request_options.include_evidence=true`.
-- **Status / limitations:** **Verified live** in acceptance v3 (`C1_stored_scanned_page`, `C2_expanded_page` for text-bearing neighbours). **Limit (`C5`):** an **image-only neighbouring page** added by page expansion on a text question is not read. It is counted in `telemetry.reader_withheld_count` and cannot be cited. Expect an abstention, which returns no evidence list; a response that does return evidence marks the page in `metadata.reader_delivery`. This default was tested offline, and the same setting withheld such pages live in the withheld arm of a later comparison ([record](docs/acceptance/M44_SAME_READER_IMAGE.md)).
+## What is checked
 
-### 7. Evidence-Insufficient Abstention
-- **Input:** Query asking for a fact absent from the supplied context/corpus (e.g., asking for a 2030 forecast when context only lists 2024 figures).
-- **Required config:** Text reader (`:8003`), `MMR_HONOR_MODEL_ABSTENTION=1` (default).
-- **Expected route:** `QWEN_TEXT`.
-- **Expected output & citations:** Explicit abstention / insufficient-evidence response; grounding guard preserves abstentions (`status=insufficient_evidence`, `can_assert_as_fact=False`).
-- **Command / UI op:**
-  ```bash
-  curl -s -X POST http://127.0.0.1:8000/v1/search \
-    -H "Content-Type: application/json" \
-    -d '{"query": "What was the 2030 budget?", "source_context": {"text": "2024 budget: 100 units."}}'
-  ```
-- **Status / limitations:** The same kind of case was **verified live** (`B4_insufficient`, a missing telephone number); this exact query was not. Declining is reader behaviour: on a partly restricted question it once answered in part ([v4 result](docs/acceptance/ACCEPTANCE_V4_RESULT.md)).
+The script checks the shape of each reply. It does **not** check that an answer is right; read it.
 
-### 8. Unauthorized-Media Rejection
-- **Input:** Request referencing a local file path outside `MMR_MEDIA_ROOTS` (or a symlink inside an approved folder pointing outside, or with `MMR_MEDIA_ROOTS` unset).
-- **Required config:** Default `MMR_MEDIA_ROOTS` unset, or set to a folder **not** containing the target file.
-- **Expected route:** Rejected at the media-authorization gate **before any model HTTP request**.
-- **Expected output & citations:** HTTP 200 with an abstention saying the file is outside the folders this server may read; `usage.generation_model_posts.total == 0` (no unapproved bytes leave the gateway).
-- **Command / UI op:**
-  ```bash
-  curl -i -X POST http://127.0.0.1:8000/v1/search \
-    -H "Content-Type: application/json" \
-    -d '{"query": "Describe this file.", "image": "/etc/hostname"}'
-  ```
-- **Status / limitations:** **Verified offline** (7/7 leaking paths blocked) and **verified live** in acceptance v3 (`A3–A5`, `C3`, `C4`).
+| Case | Question about | Checked |
+|---|---|---|
+| text | two short maintenance notes | answered, cites `maintenance.md` |
+| page | a two-page PDF of pictures, no text layer | answered, cites page 1 |
+| sound | an alarm, a hum and a chime | answered, one audio window sent, cites `alarm.wav` with a time range |
+| speech | your three recordings | answered, cites `dock.wav` with a time range |
+| video | a 120 s clip of a sign, red from 80 to 100 s | answered, an excerpt sent, a cited range overlaps 80–100 s |
+| text + image | a label picture and the notes | answered, cites `maintenance.md` |
+| no evidence | a menu nobody uploaded | declined, nothing cited |
+| invalid attachment | a text file named `.png` | request failed before any model call |
+| unsupported | a recording and a video together | request failed, nothing cited |
 
----
+## In the page
 
-## Streamlit Prototype Inspection: Demo Blockers & Notes
+Run `streamlit run ui/prototype.py --server.address 127.0.0.1` with `SEARCH_API_BASE_URL=http://127.0.0.1:8005` and
+`PROTOTYPE_API_KEY`, upload the five folders under *Ingest documents*, and ask the same questions. For each answer the
+page shows the status, which recording or video went to the model and in what form, citations with page numbers and
+time ranges, every retrieved item with whether it was sent, sent only in part or withheld (and why), and degradation
+codes. The page takes one attachment at a time, so the last case cannot be sent from it.
 
-Inspected [ui/prototype.py](ui/prototype.py), [api/prototype_main.py](api/prototype_main.py), and [docs/PROTOTYPE_QUICKSTART.md](docs/PROTOTYPE_QUICKSTART.md) (read-only):
+Things that surprise:
 
-1. **API key hard fail at import:** `api/prototype_main.py:48-50` raises `RuntimeError` if `MMR_PROTOTYPE_API_KEY` is unset or shorter than 24 characters. Both the server (`MMR_PROTOTYPE_API_KEY`) and the UI (`PROTOTYPE_API_KEY`) must be configured with the matching secret.
-2. **Default port:** `ui/prototype.py:23` defaults `SEARCH_API_BASE_URL` to `http://127.0.0.1:8005` (and requires a **loopback IP**, rejecting hostnames like `localhost`), whereas earlier docs showed `8000` or `8010`. Always pass `http://127.0.0.1:<port>` matching `uvicorn api.prototype_main:app`.
-3. **Import-time write side effect:** Importing `api.prototype_main` creates `data/prototype/corpus_registry.json` on disk; keep `data/prototype/` untracked/git-ignored.
-4. **Mixed-media attachment context restriction:** `ui/prototype.py:_compatible_attachment_contexts` restricts complementary corpus context during media upload to `modality == "text"` scopes only.
-5. **Driven through the page twice, on `a39d043` and on `a9b586b`:** uploads, corpus creation, a text question, a scanned page, a table, an abstention and attached image, audio and video ran both times ([record](docs/acceptance/DEMONSTRATION_UI_RESULT.md)). Not exercised live: an attachment together with a corpus, the typed-JSON default, and `ui/app.py`.
-6. **File-size caps in UI:** Images ≤18 MiB, audio ≤35 MiB, video ≤35 MiB, ingestion uploads ≤20 MiB (stricter than gateway defaults).
-7. **PDF page corpora need `MMR_MEDIA_ROOTS`:** uploaded PDF pages are stored under `data/corpora/`, which the prototype does not add to the approved folders. Without it a scanned page is dropped before ranking and the answer says no relevant documents were found; only the server log and the operator trace give the reason.
-8. **Typed JSON is opt-in:** the prototype asks readers for a typed JSON answer only with `MMR_PROTOTYPE_TYPED_READER_CONTRACT=1`. That setting has not been run live.
-9. **Withheld pages:** the page names a withheld item beside the answer and lists it under "Withheld from the reader" with its reason; a declined answer shows only the count. The same is in the API response (`evidence[].metadata.reader_delivery`, `telemetry.reader_withheld_count`). This display was changed after the first live page run and was seen live once on 2026-12-25, apart from the count on a declined answer. An item sent only in part (text without its page image, or shortened text) is marked "Partly delivered".
-10. **A reader's refusal:** the page says "The reader declined"; the API reason code stays `RETRIEVAL_INSUFFICIENT`.
+- The API refuses to start unless `MMR_PROTOTYPE_API_KEY` has at least 24 characters, and importing it creates
+  `data/prototype/corpus_registry.json`.
+- The page talks only to a loopback IP address, not to `localhost`.
+- Page limits are stricter than the gateway's: 18 MiB for an image, 35 MiB for audio or video, 20 MiB per upload of
+  documents.
+- An image-only **neighbouring** page that page expansion adds to a text question is not read. It is counted in
+  `telemetry.reader_withheld_count` and cannot be cited.
+
+## Other requests verified live earlier
+
+These ran against real models in the acceptance protocol of 2026-12-24 (on an earlier commit) and need the main gateway
+(`api.main`, port 8000) rather than the prototype:
+
+| Request | Case in the protocol |
+|---|---|
+| a question over a table passed in `source_context` | supplied-table lookup |
+| a question the supplied text cannot answer (`"What was the 2030 budget?"` over a 2024 figure; this wording was not run) | insufficient evidence |
+| a server-side path outside `MMR_MEDIA_ROOTS` (`"image": "/etc/hostname"`) | unauthorized media, refused before any model call |
+
+Records: [acceptance v4](docs/acceptance/ACCEPTANCE_V4_RESULT.md) and the
+[earlier page runs](docs/acceptance/DEMONSTRATION_UI_RESULT.md).

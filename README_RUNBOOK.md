@@ -132,6 +132,8 @@ process environment wins. The ones an operator most often needs:
 | `MMR_MAX_AUDIO_SECONDS` / `_VIDEO_SECONDS` | 300 / 300 | Length limits for attachments (0 = none). |
 | `MMR_ALLOW_ROUTE_HINTS`, `MMR_ALLOW_SOURCE_CONTEXT` | 1, 1 | Set to 0 in a locked-down deployment (see section 4). |
 | `MMR_ASR_BACKEND` | `auto` | Speech recogniser: MiniCPM-o with faster-whisper as fallback. |
+| `MMR_AV_TRANSCRIPTS` | 1 | Prototype audio and video uploads: recognise the speech with MiniCPM-o and index it as passages with their times. 0 indexes sound and picture only. |
+| `MMR_AV_ASR_MAX_CALLS_PER_FILE` | 16 | Most recognition requests for one uploaded file (one per span of speech). Speech beyond the limit is left out, and the collection records that the file is incomplete. |
 | `MMR_RERANK_IMAGES` | `leaders` | Judge page images for the leaders only, for `all`, or for `none`. |
 | `MMR_CALCULATION_PROMPT` | `auto` | When arithmetic is handed to the calculator. |
 
@@ -146,6 +148,24 @@ python scripts/ingest_corpus.py rollback --name reports       # serve the versio
 python scripts/ingest_corpus.py list
 python scripts/ingest_corpus.py remove --name handbook
 ```
+
+Recordings and videos are indexed the same way, with a statement of rights:
+
+```bash
+python scripts/ingest_corpus.py add --name talks --kind audio --input /data/talks \
+    --licence-key OWNED --rights-status cleared --rights-basis "recorded by us" --plan-only
+```
+
+`--plan-only` reads the files and prints what the build would cost, without a model
+request. Run it again without that flag to build. The limits (`--max-files`,
+`--max-file-seconds`, `--max-total-seconds`, `--max-segments`,
+`--max-transcription-calls`, `--max-derived-bytes`, `--max-file-bytes`,
+`--max-transcript-failures`) are finite by default and are set per run. A stopped
+build publishes nothing: `--resume` continues it with the same files, encoders and
+settings, and `--discard` deletes it. Speech recognition needs `MiniCPM-o`
+(`MMR_ENABLE_MINICPMO=true`), or pass `--no-transcripts`. `--qdrant-url` and
+`--registry` build a corpus apart from the serving ones. The media folder and
+`data/corpora/<name>/` must be inside `MMR_MEDIA_ROOTS`.
 
 Each build goes into a new collection `corpus_<name>__v<UTC time>` and is
 registered as `<name>`; a running gateway picks it up within seconds, and

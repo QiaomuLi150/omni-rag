@@ -113,7 +113,7 @@ class _Gateway:
         for item in media or []:
             if Path(str(item)).is_file():
                 self.reader_media.add(_digest(str(item)))
-        cited = re.findall(r"\[((?:doc_p|user_|a|c)\w*)\]", prompt)[:1]
+        cited = re.findall(r"\[((?:E\d|doc_p|user_|a|c)\w*)\]", prompt)[:1]  # a prompt label, or an ID
         answer = f"The answer is in the evidence [{cited[0]}]." if cited else "The answer is in the evidence."
         return SimpleNamespace(text=answer, prompt_tokens=1, completion_tokens=1)
 

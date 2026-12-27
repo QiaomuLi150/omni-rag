@@ -30,6 +30,8 @@ from __future__ import annotations
 import re
 from typing import Sequence
 
+from src.gateway.prompt_boundary import NOTICE
+
 GROUNDED = "grounded"
 ATTACHMENT = "attachment"
 VISUAL = "visual"
@@ -45,6 +47,12 @@ _GROUNDED_RULES = (
     "For a visual, audio, or video attachment combined with retrieved text, if the answer depends on both, cite both the attachment ID and the retrieved-text ID; citing only the final mapping or value source is incomplete. "
     "A citation identifies a source; it does not by itself prove that the source supports the claim. "
     "If the evidence is insufficient, say so and do not make an unsupported claim."
+)
+
+# Added for the vision reader, which answered from a table and left its label off or wrong.
+IMAGE_LABEL_REMINDER = (
+    "Before you finish: the sentence must end with at least one bracketed label from the list above, "
+    "the one for the table, page or image that supports the answer."
 )
 
 _CONCISE_ANSWER_CONTRACT = (
@@ -89,7 +97,7 @@ def grounded_prompt(question: str, evidence_text: str, tokens: Sequence[str], *,
     contract = f"{_GROUNDED_RULES} {_CONCISE_ANSWER_CONTRACT}" if concise else _GROUNDED_RULES
     return (
         f"User Question: {question}\n\n"
-        f"Verified Evidence Blocks:\n{evidence_text}\n\n"
+        f"Verified Evidence Blocks:\n{NOTICE}\n{evidence_text}\n\n"
         f"{contract}\n\n"
         f"Allowed citation tokens: {allowed}. Output one short answer sentence. "
         "Your answer is invalid unless it ends with one or more exact tokens from this list, including their square brackets. "
@@ -104,7 +112,7 @@ def table_prompt(question: str, evidence_text: str, tokens: Sequence[str], *, co
     contract = f"{_CONCISE_ANSWER_CONTRACT}\n" if concise else ""
     return (
         f"User Question: {question}\n\n"
-        f"Verified Evidence Blocks:\n{evidence_text}\n\n"
+        f"Verified Evidence Blocks:\n{NOTICE}\n{evidence_text}\n\n"
         "Answer the question using only the evidence blocks. "
         f"{_CALC_RULES}\n\n"
         f"{contract}"
@@ -197,7 +205,7 @@ def typed_answer_handle_prompt(
     allowed = ", ".join(str(value) for value in allowed_handles)
     return (
         f"User Question: {question}\n\n"
-        f"Verified Evidence Blocks:\n{evidence_text}\n\n"
+        f"Verified Evidence Blocks:\n{NOTICE}\n{evidence_text}\n\n"
         "Answer the question using only the evidence blocks. Return a JSON object with exactly these keys: "
         "answer, citations, and status. The answer value must contain only the shortest direct answer, "
         "without explanation or citation text. For status answered, citations must contain one or more "
@@ -229,7 +237,7 @@ def _typed_answer_citation_prompt(
     hint = f"{_MULTI_HOP_REASONING_HINT}\n\n" if multi_hop_hint else ""
     return (
         f"User Question: {question}\n\n"
-        f"Verified Evidence Blocks:\n{evidence_text}\n\n"
+        f"Verified Evidence Blocks:\n{NOTICE}\n{evidence_text}\n\n"
         f"{hint}"
         "Answer the question using only the evidence blocks. Return a JSON object with exactly these keys: "
         "answer, citations, and status. The answer value must contain only the shortest direct answer, "

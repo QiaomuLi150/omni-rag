@@ -7,7 +7,8 @@ pipeline can read as a local file, after checking that
 
 * a server path lies inside a folder named by ``MMR_MEDIA_ROOTS``,
 * the content is not larger than the configured limit, and
-* the bytes look like the declared kind of media.
+* the content is the declared kind of media: its first bytes name a known
+  format of that kind, and it opens as one.
 
 Remote URLs are rejected rather than silently ignored: fetching them from the
 gateway would let a caller make the server issue arbitrary HTTP requests.
@@ -18,6 +19,7 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
+import io
 import os
 import re
 import shutil
@@ -56,10 +58,11 @@ _BASE64_RE = re.compile(r"^[A-Za-z0-9+/=\s]+$")
 class AttachmentError(ValueError):
     """An attachment cannot be used; ``code`` says why."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, *, undecodable: bool = False) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+        self.undecodable = undecodable  # the decoder refused the content, whatever the code says
 
 
 def sniff_kind(head: bytes) -> Optional[str]:
@@ -78,6 +81,13 @@ def sniff_kind(head: bytes) -> Optional[str]:
     if head[4:8] == b"ftyp":
         return "audio" if head[8:12] in (b"M4A ", b"M4B ") else "video"
     if head.startswith(b"\x1a\x45\xdf\xa3"):
+        return "video"
+    if head[:4] == b"FORM" and head[8:12] in (b"AIFF", b"AIFC"):
+        return "audio"
+    if head.startswith((b"caff", b"#!AMR")) or head[:2] in (b"\xff\xfa", b"\xff\xe3", b"\xff\xe2"):
+        return "audio"
+    # QuickTime without "ftyp", Flash video, Windows Media and MPEG program streams.
+    if head[4:8] in (b"moov", b"mdat", b"wide", b"free") or head.startswith((b"FLV", b"\x30\x26\xb2\x75", b"\x00\x00\x01\xba")):
         return "video"
     return None
 
@@ -255,7 +265,7 @@ class RequestMedia:
             raise AttachmentError(MEDIA_UNREADABLE, f"Uploaded {kind} is empty.")
         if len(data) > limit:
             raise AttachmentError(MEDIA_TOO_LARGE, f"Uploaded {kind} is larger than the {limit // (1024 * 1024)} MB limit.")
-        _check_kind(kind, data[:16])
+        _check_opens(kind, data, _check_kind(kind, data[:16]))
         suffix = _MIME_SUFFIX.get((mime_type or "").lower(), _DEFAULT_SUFFIX[kind])
         return Attachment(
             kind=kind, origin="upload", name=f"upload{suffix}", size=len(data),
@@ -280,7 +290,7 @@ class RequestMedia:
             raise AttachmentError(MEDIA_TOO_LARGE, f"Specified {kind} file is larger than the {limit // (1024 * 1024)} MB limit.")
         with path.open("rb") as handle:
             head = handle.read(16)
-        _check_kind(kind, head)
+        _check_opens(kind, path, _check_kind(kind, head))
         digest = hashlib.sha256(f"{path}|{size}|{path.stat().st_mtime_ns}".encode()).hexdigest()
         return Attachment(kind=kind, origin="path", name=path.name, size=size, sha256=digest, path=path)
 
@@ -299,13 +309,55 @@ def _looks_like_base64(value: str) -> bool:
     return len(value) > 1024 and bool(_BASE64_RE.match(value[:4096])) and not os.path.exists(value[:4096])
 
 
-def _check_kind(kind: str, head: bytes) -> None:
+# The demuxers an attachment may be read with.  Left to probe freely, FFmpeg renders a text file as video and
+# follows the file names and addresses in a playlist.
+_DEMUXERS = "wav,w64,aiff,au,caf,amr,flac,mp3,ogg,aac,mov,matroska,avi,flv,asf,mpeg,mpegts"
+_IMAGE_FORMATS = ("PNG", "JPEG", "GIF", "BMP", "TIFF", "WEBP", "PPM", "TGA", "ICO", "JPEG2000")
+
+
+def _check_kind(kind: str, head: bytes) -> bool:
+    """Refuse content that begins like another kind of media; say whether its first bytes were recognised."""
     detected = sniff_kind(head)
-    if detected is not None and detected != kind:
+    if detected is None:
+        return False
+    if detected != kind:
         # MP4-family containers hold audio or video; accept them for either.
         if {detected, kind} == {"audio", "video"} and head[4:8] == b"ftyp":
-            return
+            return True
         raise AttachmentError(MEDIA_WRONG_TYPE, f"The {kind} attachment contains {detected} data.")
+    return True
+
+
+def _check_opens(kind: str, source: "bytes | Path", recognised: bool) -> None:
+    """Refuse content the decoder cannot read: an image must decode, a recording or video must hold that stream.
+
+    Without PyAV a recording or video is judged by its first bytes alone.
+    """
+    handle = io.BytesIO(source) if isinstance(source, (bytes, bytearray)) else str(source)
+    unknown = AttachmentError(MEDIA_WRONG_TYPE, f"The {kind} attachment is not a recognised {kind} format.", undecodable=True)
+    try:
+        if kind == "image":
+            from PIL import Image
+
+            with Image.open(handle, formats=_IMAGE_FORMATS) as image:
+                image.verify()
+            return
+        try:
+            import av
+        except ImportError:
+            if not recognised:
+                raise unknown
+            return
+        with av.open(handle, options={"format_whitelist": _DEMUXERS}) as container:
+            present = {stream.type for stream in container.streams}
+    except AttachmentError:
+        raise
+    except Exception as exc:  # the decoders raise their own error types on damaged input
+        if not recognised:
+            raise unknown from exc
+        raise AttachmentError(MEDIA_UNREADABLE, f"The {kind} attachment cannot be decoded.", undecodable=True) from exc
+    if kind not in present:
+        raise AttachmentError(MEDIA_WRONG_TYPE, f"The {kind} attachment holds no {kind} stream.")
 
 
 def media_duration_seconds(path: str) -> Optional[float]:

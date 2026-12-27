@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 324" width="760" height="324" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">Correct answers and delivered support, by dataset</title>
+<desc id="d">HotpotQA (text): 47 of 50 correct, 47 of them with all support delivered; DocVQA (page images): 15 of 25 correct, 15 of them with all support delivered; ViDoRe finance (pages): 12 of 25 correct, 6 of them with all support delivered; MIT OCW (lectures): 28 of 40 correct, 28 of them with all support delivered; MultiModalQA (mixed): 9 of 30 correct, 1 of them with all support delivered; NExT-GQA (video): 19 of 35 correct, 15 of them with all support delivered.</desc>
+<rect width="760" height="324" fill="#ffffff"/>
+<text x="20" y="28" font-size="15" fill="#191919" text-anchor="start" font-weight="600">A correct answer is not always a supported one</text>
+<text x="20" y="47" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">Public datasets, earlier build, reranked configuration, judged by an AI and not by people</text>
+<rect x="20" y="62" width="11" height="11" rx="2" fill="#257de0"/><text x="37" y="72" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">Correct, all support delivered</text><rect x="257" y="62" width="11" height="11" rx="2" fill="#f47230"/><text x="274" y="72" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">Correct, support missing</text>
+<line x1="200" y1="92" x2="200" y2="296" stroke="#c2c2c2" stroke-width="1"/>
+<text x="200" y="312" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">0%</text>
+<line x1="400" y1="92" x2="400" y2="296" stroke="#e7e7e7" stroke-width="1"/>
+<text x="400" y="312" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">50%</text>
+<line x1="600" y1="92" x2="600" y2="296" stroke="#e7e7e7" stroke-width="1"/>
+<text x="600" y="312" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">100%</text>
+<text x="190" y="113" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">HotpotQA (text), n=50</text>
+<path d="M200,102h372a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-372z" fill="#257de0"/>
+<text x="582" y="113" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">47 correct</text>
+<text x="190" y="147" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">DocVQA (page images), n=25</text>
+<path d="M200,136h236a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-236z" fill="#257de0"/>
+<text x="446" y="147" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">15 correct</text>
+<text x="190" y="181" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">ViDoRe finance (pages), n=25</text>
+<rect x="200" y="170" width="96" height="14" fill="#257de0"/>
+<path d="M298,170h90a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-90z" fill="#f47230"/>
+<text x="398" y="181" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">12 correct, 6 supported</text>
+<text x="190" y="215" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">MIT OCW (lectures), n=40</text>
+<path d="M200,204h276a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-276z" fill="#257de0"/>
+<text x="486" y="215" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">28 correct</text>
+<text x="190" y="249" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">MultiModalQA (mixed), n=30</text>
+<rect x="200" y="238" width="13.3333" height="14" fill="#257de0"/>
+<path d="M215.333,238h100.667a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-100.667z" fill="#f47230"/>
+<text x="326" y="249" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">9 correct, 1 supported</text>
+<text x="190" y="283" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">NExT-GQA (video), n=35</text>
+<rect x="200" y="272" width="171.429" height="14" fill="#257de0"/>
+<path d="M373.429,272h39.7143a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-39.7143z" fill="#f47230"/>
+<text x="423.143" y="283" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">19 correct, 15 supported</text>
+</svg>

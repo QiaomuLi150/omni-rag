@@ -1,4 +1,4 @@
-"""Draw the article's two charts from ../data/exhibits.json.
+"""Draw the charts of the article and its companions from ../data/exhibits.json.
 
     python docs/article/figures/make_figures.py
 
@@ -12,7 +12,7 @@ from xml.sax.saxutils import escape
 HERE = Path(__file__).resolve().parent
 EXHIBITS = json.loads((HERE.parent / "data" / "exhibits.json").read_text(encoding="utf-8"))
 
-# Blue is the arm without the images, orange the arm with them, in both figures.
+# Two series in every figure, always in this order: blue the first, orange the second.
 WITHOUT, WITH = "#257de0", "#f47230"
 INK, MUTED, GRID, BASE, SURFACE = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#ffffff"
 FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -132,7 +132,88 @@ def same_reader():
     return document(width, height, "Image answers gained, abstention lost", description, "\n".join(body))
 
 
+def answers_vs_support():
+    rows = EXHIBITS["public_datasets"]["rows"]
+    width, height = 760, 120 + 34 * len(rows)
+    x0, full, top = 200, 400, 92
+    bottom = top + 34 * len(rows)
+    body = [text(20, 28, "A correct answer is not always a supported one", 15, weight="600"),
+            text(20, 47, "Public datasets, earlier build, reranked configuration, judged by an AI and not by people",
+                 12, MUTED),
+            legend(20, 72, [(WITHOUT, "Correct, all support delivered"), (WITH, "Correct, support missing")])]
+    for share in (0, 50, 100):
+        x = x0 + full * share / 100
+        body.append(f'<line x1="{x:g}" y1="{top}" x2="{x:g}" y2="{bottom}" '
+                    f'stroke="{BASE if share == 0 else GRID}" stroke-width="1"/>')
+        body.append(text(x, bottom + 16, f"{share}%", 11, MUTED, "middle"))
+    for index, row in enumerate(rows):
+        y = top + 10 + 34 * index
+        supported, missing = row["correct_and_supported"], row["correct"] - row["correct_and_supported"]
+        body.append(text(x0 - 10, y + BAR - 3, f"{row['name']}, n={row['n']}", 12, INK, "end"))
+        first = full * supported / row["n"]
+        second = full * missing / row["n"]
+        if missing:
+            body.append(f'<rect x="{x0}" y="{y}" width="{first:g}" height="{BAR}" fill="{WITHOUT}"/>')
+            body.append(bar(x0 + first + 2, y, second - 2, WITH))
+        else:
+            body.append(bar(x0, y, first, WITHOUT))
+        note = f"{row['correct']} correct" + (f", {supported} supported" if missing else "")
+        body.append(text(x0 + first + second + 6, y + BAR - 3, note, 11.5))
+    description = "; ".join(f"{r['name']}: {r['correct']} of {r['n']} correct, {r['correct_and_supported']} of them "
+                            f"with all support delivered" for r in rows) + "."
+    return document(width, height, "Correct answers and delivered support, by dataset", description, "\n".join(body))
+
+
+def paired(rows, title, note, names, keys, scale, ticks, label, describe):
+    """Two bars to a row, blue first and orange second, on one shared axis."""
+    step = 2 * BAR + 20
+    width, height = 760, 122 + step * len(rows)
+    x0, full, top = 236, 420, 90
+    bottom = top + step * len(rows)
+    body = [text(20, 28, title, 15, weight="600"), text(20, 47, note, 12, MUTED),
+            legend(20, 72, [(WITHOUT, names[0]), (WITH, names[1])])]
+    for value, shown in ticks:
+        x = x0 + full * value / scale
+        body.append(f'<line x1="{x:g}" y1="{top}" x2="{x:g}" y2="{bottom}" '
+                    f'stroke="{BASE if value == 0 else GRID}" stroke-width="1"/>')
+        body.append(text(x, bottom + 16, shown, 11, MUTED, "middle"))
+    for index, row in enumerate(rows):
+        y = top + 8 + step * index
+        body.append(text(x0 - 10, y + BAR + 4, f"{row['name']}, n={row['n']}", 12, INK, "end"))
+        for offset, (key, colour) in enumerate(zip(keys, (WITHOUT, WITH))):
+            value, at = label(row, key)
+            length = full * at / scale
+            line = y + offset * (BAR + 2)
+            body.append(bar(x0, line, length, colour))
+            body.append(text(x0 + length + 6, line + BAR - 3, value, 11.5))
+    return document(width, height, title, "; ".join(describe(row) for row in rows) + ".", "\n".join(body))
+
+
+def held_back_run():
+    data = EXHIBITS["held_back_run"]
+    return paired(
+        data["rows"], "Held-back cases: evidence delivery rose, plain correctness barely moved",
+        f"{data['cases_per_build']} cases in each build, one reply each; the final build still failed its "
+        f"qualification ({data['thresholds']['passed']} of {data['thresholds']['of']} thresholds)",
+        ("Earlier build", "Final build"), ("baseline", "final"), 1.0, ((0, "0%"), (0.5, "50%"), (1.0, "100%")),
+        lambda row, key: (f"{row[key]}/{row['n']}", row[key] / row["n"]),
+        lambda row: f"{row['name']}: {row['baseline']} then {row['final']} of {row['n']}")
+
+
+def latency_gpu_load():
+    data = EXHIBITS["latency_gpu_load"]
+    return paired(
+        data["rows"], "The same questions with the shared GPU busy and free",
+        "Median seconds, final build, caches off, one request at a time; not a planned comparison",
+        ("Another job on the GPU", "GPU free"), ("busy_ms", "free_ms"), 32000,
+        ((0, "0 s"), (10000, "10 s"), (20000, "20 s"), (30000, "30 s")),
+        lambda row, key: (f"{row[key] / 1000:.1f} s", row[key]),
+        lambda row: f"{row['name']}: {row['busy_ms'] / 1000:.1f} s busy, {row['free_ms'] / 1000:.1f} s free")
+
+
 if __name__ == "__main__":
-    for filename, draw in (("reranking_representation.svg", reranking), ("same_reader_tradeoff.svg", same_reader)):
+    for filename, draw in (("reranking_representation.svg", reranking), ("same_reader_tradeoff.svg", same_reader),
+                           ("answers_vs_support.svg", answers_vs_support), ("held_back_run.svg", held_back_run),
+                           ("latency_gpu_load.svg", latency_gpu_load)):
         (HERE / filename).write_text(draw(), encoding="utf-8")
         print("wrote", filename)

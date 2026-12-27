@@ -200,6 +200,11 @@ Name the corpus with `corpus_scope`. Without it a request searches the `default`
 
 ---
 
+For a pilot with other users (launch order, health and smoke checks, ingestion, limits, corpus permissions), see
+[docs/release/PILOT_OPERATIONS.md](docs/release/PILOT_OPERATIONS.md).
+
+---
+
 ## 9. Running Automated Tests **[CPU-verified]**
 
 ```bash

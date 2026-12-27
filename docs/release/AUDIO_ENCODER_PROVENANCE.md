@@ -56,6 +56,9 @@ The collection is safe to use under the encoder check.
 
 Items 1 and 2 need a chosen windowing rule and then an index rebuild. Neither was done here.
 
+**Changed later:** a recording longer than 10 s is now embedded as the mean of consecutive 10 s pieces, which
+removes item 2. The collection was not rebuilt, so item 1 stands.
+
 ## Correction to the stage-1 reports
 
 The stage-1 manifest and owner decision said that adding this check would refuse the shipped

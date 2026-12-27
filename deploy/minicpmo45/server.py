@@ -70,6 +70,37 @@ CUDA_LOCK = asyncio.Lock()
 MODEL_LOCK = threading.Lock()
 STATE = {"busy": False, "waiting": 0, "served": 0}
 
+# PyTorch keeps the memory of finished requests for later ones.  When set above 0, the cache is handed back after a
+# reply once it holds more than this many GiB.  0 (the default) keeps PyTorch's behaviour.
+MAX_CACHED_GIB = float(os.environ.get("MINICPMO_MAX_CACHED_GIB", "0") or 0)
+
+
+def get_allocator_info() -> Dict[str, float]:
+    """What this process holds in tensors, and what it has taken from the GPU.
+
+    Tensors that keep growing from one idle moment to the next are a leak.  A
+    growing difference between the two, with tensors flat, is cache that is
+    returned when asked for.
+    """
+    if not torch.cuda.is_available():
+        return {}
+    allocated, reserved = torch.cuda.memory_allocated(), torch.cuda.memory_reserved()
+    return {
+        "allocated_gib": round(allocated / (1024**3), 2),
+        "reserved_gib": round(reserved / (1024**3), 2),
+        "cached_gib": round((reserved - allocated) / (1024**3), 2),
+    }
+
+
+def release_cache_above(limit_gib: float) -> bool:
+    """Hand cached memory back to the GPU when it exceeds ``limit_gib``; True when it did."""
+    if limit_gib <= 0 or not torch.cuda.is_available():
+        return False
+    if torch.cuda.memory_reserved() - torch.cuda.memory_allocated() <= limit_gib * 1024**3:
+        return False
+    torch.cuda.empty_cache()
+    return True
+
 
 def get_vram_info():
     if torch.cuda.is_available():
@@ -146,7 +177,9 @@ async def health_check():
         "served_requests": STATE["served"],
         "default_num_beams": DEFAULT_NUM_BEAMS,
         "stop_tokens": list(MODEL.terminators),
-        "vram": vram
+        "vram": vram,
+        "allocator": get_allocator_info(),
+        "max_cached_gib": MAX_CACHED_GIB,
     }
 
 
@@ -255,17 +288,20 @@ async def _run_chat(
 
     def call():
         with MODEL_LOCK:
-            return MODEL.chat(
-                msgs=msgs,
-                max_new_tokens=max_new_tokens,
-                do_sample=sampling,
-                temperature=temperature if sampling else 0.7,
-                num_beams=beams,
-                use_tts_template=False,
-                generate_audio=False,
-                enable_thinking=False,
-                **extra,
-            )
+            try:
+                return MODEL.chat(
+                    msgs=msgs,
+                    max_new_tokens=max_new_tokens,
+                    do_sample=sampling,
+                    temperature=temperature if sampling else 0.7,
+                    num_beams=beams,
+                    use_tts_template=False,
+                    generate_audio=False,
+                    enable_thinking=False,
+                    **extra,
+                )
+            finally:
+                release_cache_above(MAX_CACHED_GIB)
 
     STATE["waiting"] += 1
     try:

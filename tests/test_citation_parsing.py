@@ -83,6 +83,11 @@ def test_strip_citations():
         "Unable to verify this from the supplied evidence.",
         "It is not possible to tell from the image [user_image].",
         "No relevant information was found in the evidence.",
+        # The recorded live reply (2026-12-26, missing_fact_audio), then variants of its opening.
+        "Sorry, I can't answer that question based on the audio provided. [av:a4f5723a1da16f59@00000000-00005000]",
+        "I'm sorry, but I cannot determine that from the recording [user_audio].",
+        "Unfortunately, the evidence does not mention the opening time.",
+        "Sorry, I can\u2019t answer that from the evidence.",
     ],
 )
 def test_declined_answers_are_recognised(answer):
@@ -97,6 +102,8 @@ def test_declined_answers_are_recognised(answer):
         "No, the company did not repurchase shares [vidore_123].",
         "The chart cannot be read as a decline; it shows growth [user_image].",
         "Revenue rose 8%, although there is insufficient evidence about margins [vidore_123].",
+        "Unfortunately, revenue fell 8% [vidore_123].",
+        'The speaker says "Sorry, I can\'t answer that" at the start [user_audio].',
         "",
     ],
 )

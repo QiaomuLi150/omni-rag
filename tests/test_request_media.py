@@ -20,6 +20,7 @@ from src.gateway.request_media import (
     RequestMedia,
     sniff_kind,
 )
+from tests.real_media import mp4_bytes
 
 MB = 1024 * 1024
 
@@ -174,15 +175,23 @@ def test_content_must_match_the_declared_kind(tmp_path):
 
 def test_mp4_container_is_accepted_as_audio_or_video(tmp_path):
     clip = tmp_path / "clip.mp4"
-    clip.write_bytes(b"\x00\x00\x00\x18ftypisom" + b"\x00" * 64)
+    clip.write_bytes(mp4_bytes(sound=True))
     assert RequestMedia(_settings(tmp_path)).add("video", str(clip)).kind == "video"
     assert RequestMedia(_settings(tmp_path)).add("audio", str(clip)).kind == "audio"
 
 
 def test_unrecognised_bytes_are_left_to_the_decoder(tmp_path):
-    clip = tmp_path / "clip.opus"
-    clip.write_bytes(b"\x01\x02\x03\x04" * 8)
-    assert RequestMedia(_settings(tmp_path)).add("audio", str(clip)).size == 32
+    """A format the signature list does not know (Sun AU) is the decoder's to judge, before any model sees it."""
+    clip = tmp_path / "clip.au"
+    header = b".snd" + b"".join(n.to_bytes(4, "big") for n in (24, 3200, 3, 16000, 1))
+    clip.write_bytes(header + b"\x00" * 3200)
+    assert RequestMedia(_settings(tmp_path)).add("audio", str(clip)).size == 3224
+
+    junk = tmp_path / "junk.opus"
+    junk.write_bytes(b"\x01\x02\x03\x04" * 8)
+    with pytest.raises(AttachmentError) as refused:
+        RequestMedia(_settings(tmp_path)).add("audio", str(junk))
+    assert _code(refused) == MEDIA_WRONG_TYPE
 
 
 def test_invalid_base64_upload(tmp_path):

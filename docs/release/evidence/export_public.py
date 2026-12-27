@@ -1,6 +1,11 @@
 """Build the candidate public source tree of one commit, with a reason for every file left out.
 
-    python docs/release/evidence/export_public.py COMMIT NEW_OUTPUT_DIR REDACTIONS.tsv
+    python docs/release/evidence/export_public.py COMMIT NEW_OUTPUT_DIR REDACTIONS.tsv PUBLIC_HEAD
+
+PUBLIC_HEAD is the commit now at the head of the published branch, as `git ls-remote URL refs/heads/main` gives it.
+The export is refused unless COMMIT contains it.  A source that does not descend from what is published is older
+than it, or unrelated, and its export copied over the public tree would undo published work.  Run
+check_publication.py on the result as well.
 
 REDACTIONS.tsv holds one "text<TAB>placeholder" line for each host path prefix, user name and group name
 that must not be published.  Keep it outside the repository.  Every listed text is replaced in the exported
@@ -76,7 +81,7 @@ def redactions(table):
 
 
 def main():
-    if len(sys.argv) != 4 or Path(sys.argv[2]).exists():
+    if len(sys.argv) != 5 or Path(sys.argv[2]).exists():
         sys.exit(__doc__)
     repo = Path(__file__).resolve().parents[3]
     commit, out, replacements = sys.argv[1], Path(sys.argv[2]), redactions(sys.argv[3])
@@ -85,6 +90,11 @@ def main():
         return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, check=True, **kw).stdout
 
     commit = git("rev-parse", commit + "^{commit}").decode().strip()
+    published = sys.argv[4]
+    if subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", published, commit],
+                      capture_output=True).returncode != 0:
+        sys.exit(f"refused: {commit[:12]} does not contain the published commit {published[:12]}; "
+                 "this source is older than, or unrelated to, what is published")
     rows = []
     for record in git("ls-tree", "-r", "-z", commit).split(b"\0"):
         if not record:
@@ -133,8 +143,10 @@ def main():
     if any(row[0] == UNRUNNABLE and row[1] == "included" for row in rows):
         name = "tests/release_suite_excluded.tsv"
         target = out / "tree" / name
+        listed = {line.split("\t")[0] for line in target.read_text(encoding="utf-8").splitlines()}
         extra = [line for line in (out / "tree" / UNRUNNABLE).read_text(encoding="utf-8").splitlines()
-                 if line and not line.startswith("#") and line.split("::")[0] not in absent]
+                 if line and not line.startswith("#") and line.split("::")[0] not in absent
+                 and line.split("\t")[0] not in listed]       # a tree already exported holds them
         target.write_text(target.read_text(encoding="utf-8") + "".join(line + "\n" for line in extra), encoding="utf-8")
         digest = hashlib.sha256(target.read_bytes()).hexdigest()
         rows = [(p, s, "exclusions for the exported tree added" if p == name else r, digest if p == name else d)

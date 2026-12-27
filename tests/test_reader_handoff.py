@@ -20,6 +20,7 @@ import requests
 from PIL import Image
 
 from src.gateway.vllm_provider import VLLMProvider
+from tests.prompt_names import record_prompt_names, with_canonical_tokens
 from tests.test_release_evidence_boundary import (
     TEXT_HINT, _Gateway, _Reranker, _Store, _controller as _boundary_controller, _digest, _page, _png, env,  # noqa: F401
 )
@@ -83,9 +84,17 @@ def _tokens(chat) -> list[str]:
     return re.findall(r"^citation_id: (\S+)$", chat["prompt"], flags=re.M)
 
 
+_NAMED: list = []  # the prompt labels of the latest requests, newest last
+
+
+def _name(candidate_id) -> str:
+    """What the last prompt calls this item: its label, or its ID when none was assigned."""
+    return _NAMED[-1].label(candidate_id) if _NAMED and _NAMED[-1] else candidate_id
+
+
 def _block(chat, candidate_id) -> str:
     found = [b for b in re.findall(r"<EVIDENCE>.*?</EVIDENCE>", chat["prompt"], flags=re.S)
-             if f"candidate_id: {candidate_id}\n" in b]
+             if f"candidate_id: {_name(candidate_id)}\n" in b]
     assert len(found) == 1, f"one block for {candidate_id}, got {len(found)}"
     return found[0]
 
@@ -111,6 +120,8 @@ def _clean(monkeypatch):
         monkeypatch.delenv(name, raising=False)
     # The hand-off is opt-in.  These cases switch it on; the default-configuration cases remove it.
     monkeypatch.setenv("MMR_TEXT_ROUTE_IMAGE_HANDOFF", "1")
+    global _NAMED
+    _NAMED = record_prompt_names(monkeypatch)
 
 
 @pytest.fixture
@@ -250,7 +261,7 @@ def test_restricted_neighbour_reaches_no_model(env):
     assert _digest(path) not in _sent(models)
     assert "doc_p2" not in [e.candidate_id for e in response.evidence]
     assert [(c["url"], c["images"]) for c in models.chats] == [(READER, [])]
-    assert "[doc_p2]" not in models.chats[0]["prompt"]
+    assert "[doc_p2]" not in with_canonical_tokens(models.chats[0]["prompt"], _NAMED)
 
 
 @pytest.mark.parametrize("case", ["outside_roots", "missing_file"])
@@ -267,7 +278,7 @@ def test_refused_or_missing_image_is_not_recovered(env, case):
 
     assert digest not in _sent(models)
     assert [(c["url"], c["images"]) for c in models.chats] == [(READER, [])]
-    assert "[doc_p2]" not in models.chats[0]["prompt"]
+    assert "[doc_p2]" not in with_canonical_tokens(models.chats[0]["prompt"], _NAMED)
     assert models.probes == 0
     assert "UNAVAILABLE_MEDIA_EVIDENCE_WITHHELD" in response.metrics["fallbacks"]
     assert str(env.private) not in json.dumps(response.to_dict(), default=str)
@@ -289,7 +300,7 @@ def test_an_image_refused_at_the_last_check_is_recorded_and_withheld(env):
     assert delivery["media_removed"] == [{"candidate_id": "doc_p2", "kind": "image", "reason": "MEDIA_FILE_MISSING"}]
     assert _reasons(response) == {"doc_p2": "MEDIA_FILE_MISSING"}
     assert [(c["url"], c["images"]) for c in models.chats] == [(READER, [])]
-    assert "[doc_p2]" not in models.chats[0]["prompt"]
+    assert "[doc_p2]" not in with_canonical_tokens(models.chats[0]["prompt"], _NAMED)
 
 
 # ------------------------------------------------------------- 7: image budget
@@ -303,7 +314,7 @@ def test_only_one_image_is_handed_over_and_the_rest_is_recorded(env):
 
     chat, = models.chats
     assert chat["images"] == [_digest(first)]
-    assert _tokens(chat) == ["[doc_p2]", "[doc_p1]"]
+    assert _tokens(chat) == [f"[{_name('doc_p2')}]", f"[{_name('doc_p1')}]"]
     assert _reasons(response) == {"doc_p3": "IMAGE_BUDGET_EXHAUSTED"}
     withheld = next(e for e in response.evidence if e.candidate_id == "doc_p3")
     assert withheld.metadata["reader_delivery"] == {"status": "WITHHELD", "reason": "IMAGE_BUDGET_EXHAUSTED"}
@@ -338,7 +349,7 @@ def test_without_a_vision_reader_the_page_is_withheld_and_text_still_answers(env
     response = _ask(ctrl, max_evidence_segments=2)
 
     assert [(c["url"], c["images"]) for c in models.chats] == [(READER, [])]
-    assert "[doc_p2]" not in models.chats[0]["prompt"]
+    assert "[doc_p2]" not in with_canonical_tokens(models.chats[0]["prompt"], _NAMED)
     assert models.probes == (1 if vision else 0), "one try, no retry"
     assert _reasons(response) == {"doc_p2": reason}
     assert [c.candidate_id for c in response.citations] == ["doc_p1"]
@@ -435,7 +446,7 @@ def test_by_default_the_page_is_withheld_recorded_and_not_citable(env, by_defaul
     assert [(c["url"], c["images"]) for c in models.chats] == [(READER, [])], "a healthy vision reader is not used"
     assert models.probes == 0
     assert _digest(path) not in {d for c in models.chats for d in c["images"]}
-    assert "doc_p2" not in models.chats[0]["prompt"]
+    assert "doc_p2" not in with_canonical_tokens(models.chats[0]["prompt"], _NAMED)
     assert _reasons(response) == {"doc_p2": "HANDOFF_DISABLED"}
     assert [c.candidate_id for c in response.citations] == ["doc_p1"]
     public = public_telemetry_projection(response.metrics)

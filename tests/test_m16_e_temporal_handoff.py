@@ -137,11 +137,11 @@ def _controller(tmp_path: Path, minicpm: _FakeMiniCPM) -> ProductionMultimodalCo
     return controller
 
 
-def test_normal_minicpm_route_is_unchanged_when_temporal_handoff_is_off(tmp_path, monkeypatch):
+def test_the_whole_source_is_sent_when_temporal_handoff_is_turned_off(tmp_path, monkeypatch):
     source = _video(tmp_path / "source.mp4")
     client = _FakeMiniCPM()
     controller = _controller(tmp_path, client)
-    monkeypatch.delenv("MMR_TEMPORAL_VIDEO_HANDOFF", raising=False)
+    monkeypatch.setenv("MMR_TEMPORAL_VIDEO_HANDOFF", "0")
     answer, meta = controller._generate_answer(
         "What happens?",
         ProductionRoute.MINICPM_AV,

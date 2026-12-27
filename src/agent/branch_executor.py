@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import concurrent.futures
+import contextvars
 import logging
 import time
 import uuid
@@ -191,6 +192,7 @@ class ParallelBranchExecutor:
         for branch in branches:
             rem_timeout = max(0.01, deadline_timeout_sec - (time.time() - t_group_start))
             fut = executor.submit(
+                contextvars.copy_context().run,  # the caller's read permissions go with the work
                 self.execute_single_branch,
                 branch=branch,
                 tools=tools,

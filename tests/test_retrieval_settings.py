@@ -160,7 +160,9 @@ def test_document_pages_are_searched_with_the_instruction_and_without_keywords(t
     found = ctrl._retrieve_document_candidates("What was revenue in 2019?", None, None, top_k=5, corpus_scope="pages")
 
     assert ctrl.gateway.calls == [{"texts": ["What was revenue in 2019?"], "instruction": PAGE_INSTRUCTION}]
-    assert [q["using"] for q in ctrl.document_search_engine.queries] == ["dense_multimodal"], "no keyword query, and no keyword index needed"
+    # A page corpus that returns only text is searched once more, for a few images; still no keywords.
+    assert [(q["using"], q["limit"]) for q in ctrl.document_search_engine.queries] == [("dense_multimodal", 5), ("dense_multimodal", 3)], \
+        "no keyword query, and no keyword index needed"
     assert [c["id"] for c in found] == ["p1", "p2"]
 
 
@@ -185,7 +187,7 @@ def test_keyword_weight_from_the_registry_is_applied(tmp_path):
     )
     ctrl = _retrieval_controller(registry)
     found = ctrl._retrieve_document_candidates("invoice INV-20391", None, None, top_k=5, corpus_scope="pages")
-    assert [q["using"] for q in ctrl.document_search_engine.queries] == ["dense_multimodal", "sparse_bm25"]
+    assert [q["using"] for q in ctrl.document_search_engine.queries] == ["dense_multimodal", "sparse_bm25", "dense_multimodal"]
     assert [c["id"] for c in found] == ["p1", "p2", "p9"]
     assert found[2]["retrieval_tracks"] == ["sparse"]
 

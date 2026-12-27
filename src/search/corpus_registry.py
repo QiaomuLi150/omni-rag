@@ -51,6 +51,10 @@ class CorpusSpec:
     # evidence for a question; below it the request is declined instead of
     # answered from unrelated items.  None turns the check off.
     min_relevance: float | None = None
+    # Audio and video collections built with speech transcripts: the vector they are
+    # searched by, and the files whose speech was not (fully) transcribed.
+    transcript_vector_name: str | None = None
+    untranscribed_files: tuple[str, ...] = ()
     # Language the corpus is written in ("en").  A question in another
     # language is searched with its translation into this one; the answer is
     # still written for the question as asked.  None: searched as asked.
@@ -161,6 +165,8 @@ class CorpusRegistry:
                 query_instruction=(str(instruction).strip() or None) if instruction else None,
                 sparse_weight=sparse_weight,
                 min_relevance=min_relevance,
+                transcript_vector_name=(str(raw["transcript_vector_name"]) if raw.get("transcript_vector_name") else None),
+                untranscribed_files=tuple(str(name) for name in (raw.get("transcripts") or {}).get("files_not_fully_transcribed") or ()),
                 query_language=(str(raw["query_language"]).strip().lower() or None) if raw.get("query_language") else None,
                 collapse_by=(str(raw["collapse_by"]).strip() or None) if raw.get("collapse_by") else None,
                 element_weight=float(raw.get("element_weight", 0.5)),

@@ -6,6 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 import urllib.error
 
+import cv2
+import numpy as np
 import pytest
 import requests
 
@@ -16,6 +18,7 @@ from src.gateway.provider_attempt_receipts import (
 )
 from src.gateway.vllm_provider import VLLMProvider
 from src.agent.schemas import SearchEvidence
+from src.gateway.request_media import MediaSettings
 from src.gateway.production_controller import ProductionMultimodalController, ProductionRoute
 from src.minicpmo_client import MiniCPMOClient, MiniCPMOProviderResponse, MiniCPMOMalformedResponseError
 
@@ -303,7 +306,11 @@ def test_qwen_malformed_response_has_classification_and_hash(monkeypatch):
 
 def test_main_gateway_video_dispatch_writes_provider_and_release_receipts(tmp_path, monkeypatch):
     media = tmp_path / "source.mp4"
-    media.write_bytes(b"fake-video-bytes")
+    writer = cv2.VideoWriter(str(media), cv2.VideoWriter_fourcc(*"mp4v"), 6.0, (64, 48))
+    for index in range(24):
+        writer.write(np.full((48, 64, 3), index * 10, dtype="uint8"))
+    writer.release()
+    monkeypatch.setenv("MMR_TEMPORAL_HANDOFF_DIR", str(tmp_path / "excerpts"))
     hook_dir = tmp_path / "gateway-private"
     monkeypatch.setenv("MMR_PROVIDER_ATTEMPT_RECEIPT_DIR", str(hook_dir))
     monkeypatch.setenv("MMR_PROVIDER_ATTEMPT_RECEIPT_KEY", KEY)
@@ -326,6 +333,7 @@ def test_main_gateway_video_dispatch_writes_provider_and_release_receipts(tmp_pa
     controller.minicpm = FakeMiniCPM()
     controller.gateway = SimpleNamespace(provider=SimpleNamespace(generation_model="Qwen/Qwen3.5-9B"))
     controller.max_sampled_video_frames = 2
+    controller.media_settings = MediaSettings(roots=[tmp_path.resolve()], max_bytes={})
     controller.max_model_calls = 3
     controller.max_generation_tokens = 64
     evidence = SearchEvidence(

@@ -171,6 +171,21 @@ def public_telemetry_projection(telemetry: Mapping[str, Any]) -> Dict[str, Any]:
             result["reader_partial_count"] = min(
                 len({str(row.get("candidate_id")) for row in delivery["partial"] if isinstance(row, Mapping)}), 1000)
 
+    sent = telemetry.get("media_delivery")
+    if isinstance(sent, Mapping):
+        # What form the recording or video took, without naming it.
+        if (form := _safe_code(sent.get("representation"))) is not None:
+            result["media_representation"] = form
+        inputs = sent.get("reader_inputs")
+        if isinstance(inputs, list):
+            result["reader_inputs"] = [
+                {"candidate_id": str(row.get("candidate_id"))[:200], "form": str(row.get("form"))}
+                for row in inputs[:64]
+                if isinstance(row, dict) and row.get("form") in {"NATIVE_AUDIO", "NATIVE_VIDEO", "SPEECH_TEXT", "TEXT"}
+            ]
+        if isinstance(sent.get("speech_passages_as_text"), list):
+            result["reader_speech_passage_count"] = min(len(sent["speech_passages_as_text"]), 1000)
+
     timings = telemetry.get("timings")
     if isinstance(timings, Mapping):
         result["timings"] = {

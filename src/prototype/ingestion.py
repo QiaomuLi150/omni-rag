@@ -396,6 +396,7 @@ def build_prototype_corpus(
                 "documents": result["documents"],
                 "items": result["items"],
                 "item_kinds": result["item_kinds"],
+                "transcripts": result.get("transcripts"),
                 "elements": False,
                 "manifest_sha256": result["manifest_sha256"],
                 "embedding_calls": result["embedding_calls"],

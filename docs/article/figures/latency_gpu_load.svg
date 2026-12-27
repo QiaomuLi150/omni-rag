@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 506" width="760" height="506" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">The same questions with the shared GPU busy and free</title>
+<desc id="d">Text (reader on another GPU): 3.8 s busy, 3.8 s free; Image or document: 31.2 s busy, 5.8 s free; Sound, by retrieval: 1.9 s busy, 1.1 s free; Sound, clip supplied: 3.4 s busy, 1.4 s free; Speech: 7.2 s busy, 2.3 s free; Video: 15.9 s busy, 4.9 s free; Mixed: 11.3 s busy, 3.1 s free; All: 7.0 s busy, 2.9 s free.</desc>
+<rect width="760" height="506" fill="#ffffff"/>
+<text x="20" y="28" font-size="15" fill="#191919" text-anchor="start" font-weight="600">The same questions with the shared GPU busy and free</text>
+<text x="20" y="47" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">Median seconds, final build, caches off, one request at a time; not a planned comparison</text>
+<rect x="20" y="62" width="11" height="11" rx="2" fill="#257de0"/><text x="37" y="72" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">Another job on the GPU</text><rect x="204.2" y="62" width="11" height="11" rx="2" fill="#f47230"/><text x="221.2" y="72" font-size="12" fill="#666666" text-anchor="start" font-weight="normal">GPU free</text>
+<line x1="236" y1="90" x2="236" y2="474" stroke="#c2c2c2" stroke-width="1"/>
+<text x="236" y="490" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">0 s</text>
+<line x1="367.25" y1="90" x2="367.25" y2="474" stroke="#e7e7e7" stroke-width="1"/>
+<text x="367.25" y="490" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">10 s</text>
+<line x1="498.5" y1="90" x2="498.5" y2="474" stroke="#e7e7e7" stroke-width="1"/>
+<text x="498.5" y="490" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">20 s</text>
+<line x1="629.75" y1="90" x2="629.75" y2="474" stroke="#e7e7e7" stroke-width="1"/>
+<text x="629.75" y="490" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">30 s</text>
+<text x="226" y="116" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Text (reader on another GPU), n=5</text>
+<path d="M236,98h45.6388a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-45.6388z" fill="#257de0"/>
+<text x="291.639" y="109" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">3.8 s</text>
+<path d="M236,114h45.9931a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-45.9931z" fill="#f47230"/>
+<text x="291.993" y="125" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">3.8 s</text>
+<text x="226" y="164" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Image or document, n=4</text>
+<path d="M236,146h405.447a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-405.447z" fill="#257de0"/>
+<text x="651.447" y="157" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">31.2 s</text>
+<path d="M236,162h71.6656a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-71.6656z" fill="#f47230"/>
+<text x="317.666" y="173" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">5.8 s</text>
+<text x="226" y="212" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Sound, by retrieval, n=5</text>
+<path d="M236,194h20.9375a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-20.9375z" fill="#257de0"/>
+<text x="266.938" y="205" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">1.9 s</text>
+<path d="M236,210h10.1881a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-10.1881z" fill="#f47230"/>
+<text x="256.188" y="221" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">1.1 s</text>
+<text x="226" y="260" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Sound, clip supplied, n=5</text>
+<path d="M236,242h41.0319a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-41.0319z" fill="#257de0"/>
+<text x="287.032" y="253" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">3.4 s</text>
+<path d="M236,258h14.9262a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-14.9262z" fill="#f47230"/>
+<text x="260.926" y="269" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">1.4 s</text>
+<text x="226" y="308" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Speech, n=5</text>
+<path d="M236,290h90.08a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-90.08z" fill="#257de0"/>
+<text x="336.08" y="301" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">7.2 s</text>
+<path d="M236,306h26.7387a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-26.7387z" fill="#f47230"/>
+<text x="272.739" y="317" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">2.3 s</text>
+<text x="226" y="356" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Video, n=5</text>
+<path d="M236,338h205.304a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-205.304z" fill="#257de0"/>
+<text x="451.304" y="349" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">15.9 s</text>
+<path d="M236,354h60.4306a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-60.4306z" fill="#f47230"/>
+<text x="306.431" y="365" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">4.9 s</text>
+<text x="226" y="404" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">Mixed, n=5</text>
+<path d="M236,386h144.785a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-144.785z" fill="#257de0"/>
+<text x="390.785" y="397" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">11.3 s</text>
+<path d="M236,402h37.2912a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-37.2912z" fill="#f47230"/>
+<text x="283.291" y="413" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">3.1 s</text>
+<text x="226" y="452" font-size="12" fill="#191919" text-anchor="end" font-weight="normal">All, n=34</text>
+<path d="M236,434h88.505a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-88.505z" fill="#257de0"/>
+<text x="334.505" y="445" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">7.0 s</text>
+<path d="M236,450h34.0231a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-34.0231z" fill="#f47230"/>
+<text x="280.023" y="461" font-size="11.5" fill="#191919" text-anchor="start" font-weight="normal">2.9 s</text>
+</svg>

@@ -1,5 +1,12 @@
 # Audio windowing limitation (CLAP random crop)
 
+**Changed later.** Indexing and search now read a recording longer than 10 s as consecutive 10 s pieces (a last
+piece under one second is left out) and use the mean of the pieces' unit vectors, so one file always gives one
+vector. A recording of at most 10 s is embedded exactly as before, so collections built from shorter windows,
+including prototype uploads, need no rebuild. The P29A collection was not rebuilt: its stored vectors still come
+from one random window each, and a long query now averages the whole query instead of reading a random part of it.
+Retrieval quality with either was not measured. The rest of this page records the behaviour before the change.
+
 The CLAP processor is configured with `truncation: rand_trunc` and a 10 s maximum. Audio longer
 than 10 s is cut to a **random** 10 s window each time it is embedded.
 

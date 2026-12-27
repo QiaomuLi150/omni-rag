@@ -53,8 +53,10 @@ def controller(provider, cap=256):
         """No retrieval/client initialization is needed for a frozen reader replay."""
         def __getattr__(self, name):
             raise AssertionError('Frozen-evidence replay attempted retrieval: '+name)
-    return ProductionMultimodalController(model_gateway=ModelGateway(provider=provider),minicpm_client=UnusedMiniCPM(),
+    ctrl = ProductionMultimodalController(model_gateway=ModelGateway(provider=provider),minicpm_client=UnusedMiniCPM(),
         search_agent=UnusedSearchAgent(),max_evidence_segments=5,max_image_pages=5,max_generation_tokens=cap,max_model_calls=1,default_deadline_seconds=120)
+    ctrl.citation_labels = False  # both contract arms must be given identical evidence, named by canonical ID
+    return ctrl
 
 
 def signature(payload):

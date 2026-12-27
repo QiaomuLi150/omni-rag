@@ -5,12 +5,15 @@ import io
 from pathlib import Path
 from types import SimpleNamespace
 
+import cv2
+import numpy as np
 import pytest
 from PIL import Image
 
 from src.gateway.answer_prompts import ATTACHMENT, GROUNDED, VISUAL
 from src.gateway.production_controller import ProductionMultimodalController, ProductionRoute
 from src.gateway.request_media import MediaSettings
+from tests.real_media import mp4_bytes, wav_bytes
 from src.search.corpus_registry import CorpusRegistry
 
 MB = 1024 * 1024
@@ -94,14 +97,21 @@ def _image_uri():
 
 def _audio_file(tmp_path):
     path = tmp_path / "clip.wav"
-    path.write_bytes(b"RIFF" + (36).to_bytes(4, "little") + b"WAVEfmt " + b"\x00" * 64)
+    path.write_bytes(wav_bytes())
     return str(path)
 
 
 def _video_file(tmp_path):
     path = tmp_path / "clip.mp4"
-    path.write_bytes(b"\x00\x00\x00\x18ftypisom" + b"\x00" * 64)
+    path.write_bytes(mp4_bytes())
     return str(path)
+
+
+def _playable_video(path, *, seconds):
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 6.0, (64, 48))
+    for index in range(seconds * 6):
+        writer.write(np.full((48, 64, 3), index % 255, dtype="uint8"))
+    writer.release()
 
 
 def _text_candidate():
@@ -259,9 +269,11 @@ def test_attached_audio_and_video_can_combine_with_the_selected_text_scope(
     assert Path(minicpm.calls[0]["path"]).is_file()
 
 
-def test_explicit_video_corpus_uses_video_retrieval_and_native_reader(tmp_path):
+def test_explicit_video_corpus_uses_video_retrieval_and_native_reader(tmp_path, monkeypatch):
+    monkeypatch.delenv("MMR_TEMPORAL_VIDEO_HANDOFF", raising=False)
+    monkeypatch.setenv("MMR_TEMPORAL_HANDOFF_DIR", str(tmp_path / "excerpts"))  # kept, to look at
     video_path = tmp_path / "indexed_video.mp4"
-    video_path.write_bytes(b"prototype video source")
+    _playable_video(video_path, seconds=8)
     frame_path = tmp_path / "indexed_video_frame.jpg"
     Image.new("RGB", (80, 60), "green").save(frame_path, format="JPEG")
     minicpm = FakeMiniCPM("A person walks into the room [video:segment-1]")
@@ -294,7 +306,9 @@ def test_explicit_video_corpus_uses_video_retrieval_and_native_reader(tmp_path):
     assert response.metrics["retrieval_channels"] == ["visual_dense"]
     assert len(minicpm.calls) == 1
     assert minicpm.calls[0]["kind"] == "video"
-    assert minicpm.calls[0]["path"] == str(video_path)
+    sent = Path(minicpm.calls[0]["path"])
+    assert sent != video_path and sent.is_relative_to(tmp_path / "excerpts")
+    assert response.metrics["temporal_video_handoff"]["selected_intervals_s"] == [[0.0, 5.0]]
     assert response.citations[0].candidate_id == "video:segment-1"
 
 

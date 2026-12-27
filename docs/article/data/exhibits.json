@@ -104,7 +104,7 @@
   "MiniCPM-o-4_5_correct": 4
  },
  "fault_injection": {
-  "section": 6,
+  "section": 5,
   "published": true,
   "source": [
    "docs/release/evidence/fault_injection_before.json",
@@ -115,7 +115,7 @@
   "approved_deliveries_kept": 11
  },
  "authorization_overhead_us": {
-  "section": 6,
+  "section": 5,
   "published": true,
   "source": "docs/release/evidence/overhead_microbench.py",
   "text": [
@@ -134,7 +134,7 @@
   "calls_per_sample": 50
  },
  "handoff_comparison": {
-  "section": 7,
+  "section": 6,
   "published": true,
   "source": "docs/acceptance/HANDOFF_LIVE_RESULT.md",
   "cases": 11,
@@ -145,7 +145,7 @@
   "regressions": 1
  },
  "same_reader_comparison": {
-  "section": 7,
+  "section": 6,
   "published": true,
   "source": [
    "docs/acceptance/M44_SAME_READER_IMAGE.md",
@@ -210,5 +210,149 @@
    "skipped": 69,
    "deselected": 122
   }
+ },
+ "public_datasets": {
+  "section": 7,
+  "published": false,
+  "build": "37bf532",
+  "judged_by": "AI, not human review",
+  "configuration": "reranked",
+  "rows": [
+   {
+    "name": "HotpotQA (text)",
+    "n": 50,
+    "correct": 47,
+    "correct_and_supported": 47
+   },
+   {
+    "name": "DocVQA (page images)",
+    "n": 25,
+    "correct": 15,
+    "correct_and_supported": 15
+   },
+   {
+    "name": "ViDoRe finance (pages)",
+    "n": 25,
+    "correct": 12,
+    "correct_and_supported": 6
+   },
+   {
+    "name": "MIT OCW (lectures)",
+    "n": 40,
+    "correct": 28,
+    "correct_and_supported": 28
+   },
+   {
+    "name": "MultiModalQA (mixed)",
+    "n": 30,
+    "correct": 9,
+    "correct_and_supported": 1
+   },
+   {
+    "name": "NExT-GQA (video)",
+    "n": 35,
+    "correct": 19,
+    "correct_and_supported": 15
+   }
+  ]
+ },
+ "held_back_run": {
+  "section": 7,
+  "published": false,
+  "baseline": "37bf532",
+  "final": "0ade356",
+  "cases_per_build": 90,
+  "thresholds": {
+   "passed": 13,
+   "of": 18
+  },
+  "rows": [
+   {
+    "name": "Complete support retrieved",
+    "n": 69,
+    "baseline": 52,
+    "final": 58
+   },
+   {
+    "name": "Correct media delivered",
+    "n": 60,
+    "baseline": 22,
+    "final": 38
+   },
+   {
+    "name": "Correct and supported",
+    "n": 84,
+    "baseline": 38,
+    "final": 49
+   },
+   {
+    "name": "Correct, support not required",
+    "n": 85,
+    "baseline": 46,
+    "final": 49
+   },
+   {
+    "name": "Mixed: correct and supported",
+    "n": 25,
+    "baseline": 0,
+    "final": 3
+   }
+  ]
+ },
+ "latency_gpu_load": {
+  "section": 7,
+  "published": false,
+  "build": "0ade356",
+  "note": "Same questions, caches off; busy = first sending with another job on the GPU; not a planned comparison",
+  "rows": [
+   {
+    "name": "Text (reader on another GPU)",
+    "n": 5,
+    "busy_ms": 3782,
+    "free_ms": 3809
+   },
+   {
+    "name": "Image or document",
+    "n": 4,
+    "busy_ms": 31196,
+    "free_ms": 5765
+   },
+   {
+    "name": "Sound, by retrieval",
+    "n": 5,
+    "busy_ms": 1900,
+    "free_ms": 1081
+   },
+   {
+    "name": "Sound, clip supplied",
+    "n": 5,
+    "busy_ms": 3431,
+    "free_ms": 1442
+   },
+   {
+    "name": "Speech",
+    "n": 5,
+    "busy_ms": 7168,
+    "free_ms": 2342
+   },
+   {
+    "name": "Video",
+    "n": 5,
+    "busy_ms": 15947,
+    "free_ms": 4909
+   },
+   {
+    "name": "Mixed",
+    "n": 5,
+    "busy_ms": 11336,
+    "free_ms": 3146
+   },
+   {
+    "name": "All",
+    "n": 34,
+    "busy_ms": 7048,
+    "free_ms": 2897
+   }
+  ]
  }
 }

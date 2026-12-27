@@ -26,7 +26,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from ui.components.delivery_note import delivery_note  # noqa: E402
+from ui.components.delivery_note import delivery_note, location, media_sent, sent_as  # noqa: E402
 
 
 API_BASE_URL = os.getenv("SEARCH_API_BASE_URL", "http://127.0.0.1:8005").rstrip("/")
@@ -114,6 +114,8 @@ def _response_error(response: requests.Response) -> str:
     try:
         body = response.json()
         detail = str(body.get("detail") or body.get("message") or "")[:500]
+        if body.get("error_code"):
+            detail = f"`{str(body['error_code'])[:64]}` {detail}"
     except (ValueError, AttributeError):
         detail = response.text[:500]
     return f"HTTP {response.status_code}. {detail}".strip()
@@ -266,9 +268,17 @@ WITHHELD_REASONS = {
     "MEDIA_FILE_MISSING": "its file is missing",
     "UNSUPPORTED_REPRESENTATION": "its file is not a supported image",
     "NO_READABLE_CONTENT": "it has no readable text or image",
+    "AUDIO_NOT_SENT": "the reader takes one recording, and another was sent",
+    "VIDEO_NOT_SENT": "the reader takes one video, and another was sent",
+    "IMAGE_NOT_SENT": "the audio and video reader is not sent images",
+    "EXCERPT_LIMIT": "its times did not fit in the one video excerpt",
+    "TOP_MATCH_UNAVAILABLE": "the best match could not be read, and nothing was put in its place",
+    "VIDEO_EXCERPT_FAILED": "the retrieved part of the video could not be cut out",
+    "NO_FRAME_IN_INTERVAL": "none of the excerpt's frames falls in its time",
 }
 # The routes whose delivery the gateway plans item by item and records.
 PLANNED_DELIVERY_ROUTES = {"QWEN_TEXT", "QWEN_IMAGE", "ASR_QWEN"}
+NATIVE_DELIVERY_ROUTES = {"MINICPM_AUDIO", "MINICPM_AV", "MULTIMODAL_TEMPORAL"}  # one recording or video per call
 
 
 def _reader_calls(telemetry: dict[str, Any]) -> int:
@@ -279,6 +289,8 @@ def _reader_calls(telemetry: dict[str, Any]) -> int:
 def _delivery_recorded(response: dict[str, Any]) -> bool:
     """True when an item not marked as withheld is known to have been sent to the reader."""
     telemetry = response.get("telemetry") or {}
+    if response.get("route") in NATIVE_DELIVERY_ROUTES:
+        return _reader_calls(telemetry) > 0
     return (response.get("route") in PLANNED_DELIVERY_ROUTES
             and telemetry.get("context_budget_status") == "E0_CURRENT_DELIVERED"
             and _reader_calls(telemetry) > 0)
@@ -346,7 +358,13 @@ def _render_evidence_item(index: int, item: dict[str, Any]) -> None:
     modality = item.get("modality") or "unknown modality"
     reason = _withheld_reason(item)
     withheld = f" · withheld: {_reason_text(reason)}" if reason else ""
-    st.markdown(f"**{index}. {source}** · `{candidate}` · {modality}{withheld}")
+    metadata = item.get("metadata") or {}
+    where = location(item) or location(metadata)
+    if metadata.get("evidence_kind") == "speech_transcript":
+        modality, where = f"speech transcript {where}".rstrip(), ""
+    form = sent_as(metadata)
+    st.markdown(f"**{index}. {source}**{', ' + where if where else ''} · `{candidate}` · {modality}"
+                f"{' · sent as ' + form if form and not reason else ''}{withheld}")
     note = delivery_note(item.get("metadata"))
     if note:
         st.caption(f"Partly delivered, {note}.")
@@ -391,19 +409,29 @@ def _render_result(record: dict[str, Any]) -> None:
     with left:
         st.subheader("Answer")
         answer = response.get("answer") or "The gateway returned no answer text."
-        if response.get("abstained"):
+        if response.get("outcome_class") in ("DEPENDENCY_FAILURE", "REQUEST_FAILED"):
+            st.error(f"**No result: the request failed** (`{response['outcome_class']}`). {answer}")
+        elif response.get("abstained"):
             st.info(answer)
         else:
             st.markdown(answer)
+        if response.get("degraded"):
+            st.warning("A step ran in a lesser way: " + ", ".join(f"`{code}`" for code in response.get("degradations") or []))
         if declined:
             st.caption("**The reader declined.** It was called and replied that what it was given does not answer "
                        "the question; this does not show whether retrieval found the right evidence. The API reports "
                        "this with the reason code `RETRIEVAL_INSUFFICIENT`, which it also uses when no reader is "
                        "called.")
+        for warning in response.get("warnings") or []:
+            st.warning(str(warning))
+        media = media_sent(response)
+        if media:
+            st.markdown(f"**Media sent to the model:** {media}.")
         _render_withheld_notice(response, [item for item in evidence if _withheld_reason(item)])
         _render_partial_notice(response)
     with right:
-        st.metric("Gateway outcome", str(outcome))
+        st.metric("Answer status", str(response.get("outcome_class") or outcome))
+        st.caption(f"Gateway outcome: `{outcome}`")
         st.caption(f"Route: `{route}`")
         st.caption(f"Round trip: {record['elapsed_ms'] / 1000:.2f} s")
 
@@ -446,8 +474,9 @@ def _render_result(record: dict[str, Any]) -> None:
         for citation in citations:
             citation_id = citation.get("citation_id") or citation.get("candidate_id") or "unknown"
             valid = citation.get("citation_valid")
+            where = ", ".join(part for part in (citation.get("source_name"), location(citation)) if part)
             st.write(
-                f"`{citation_id}` · {citation.get('modality') or 'unknown modality'} · "
+                f"`{citation_id}` · {where + ' · ' if where else ''}{citation.get('modality') or 'unknown modality'} · "
                 f"structurally valid: {valid if valid is not None else 'not reported'}"
             )
         st.caption("Structural citation validity confirms source identity, not factual support.")
@@ -493,21 +522,21 @@ def _render_ask_tab(corpora: list[dict[str, Any]]) -> None:
         upload = st.file_uploader("Image", type=IMAGE_SUFFIXES, key="ask_image")
         if attachment_contexts and st.checkbox("Also search an ingested text corpus", value=False):
             scope = st.selectbox("Text corpus to search", list(attachment_contexts), key="image_corpus")
-        elif options:
+        elif options and not attachment_contexts:
             st.info("No compatible text corpus is indexed yet. Other corpus types remain available in corpus-only mode.")
     elif mode == modes[2]:
         upload = st.file_uploader("Audio recording", type=AUDIO_SUFFIXES, key="ask_audio")
         st.caption("Audio questions use the native audio reader; an optional text corpus can provide supporting context.")
         if attachment_contexts and st.checkbox("Also search an ingested text corpus", value=False, key="audio_include_corpus"):
             scope = st.selectbox("Text corpus to search", list(attachment_contexts), key="audio_corpus")
-        elif options:
+        elif options and not attachment_contexts:
             st.info("No compatible text corpus is indexed yet. Other corpus types remain available in corpus-only mode.")
     else:
         upload = st.file_uploader("Video", type=VIDEO_SUFFIXES, key="ask_video")
         st.caption("Video questions use the native video path; speech in a soundtrack may also be transcribed. An optional text corpus can provide supporting context.")
         if attachment_contexts and st.checkbox("Also search an ingested text corpus", value=False, key="video_include_corpus"):
             scope = st.selectbox("Text corpus to search", list(attachment_contexts), key="video_corpus")
-        elif options:
+        elif options and not attachment_contexts:
             st.info("No compatible text corpus is indexed yet. Other corpus types remain available in corpus-only mode.")
 
     query = st.text_area(
@@ -595,6 +624,12 @@ def _render_ingestion_record(record: dict[str, Any]) -> None:
         f"Indexed `{result.get('scope', 'new corpus')}`: "
         f"{result.get('items', '—')} searchable items from {result.get('documents', '—')} source(s)."
     )
+    speech = result.get("transcripts") or {}
+    if speech.get("files_not_fully_transcribed"):
+        st.warning("Speech was not fully transcribed in: " + ", ".join(speech["files_not_fully_transcribed"])
+                   + ". These files can still be found by sound or picture.")
+    elif speech.get("passages"):
+        st.caption(f"Speech transcribed into {speech['passages']} searchable passages.")
     if record.get("request_id"):
         st.caption(f"Build request `{record['request_id']}` · {result.get('elapsed_seconds', 'n/a')} s")
     with st.expander("Build summary", expanded=False):
@@ -668,7 +703,8 @@ def _render_ingest_tab() -> None:
         elements = False
         st.caption(
             "Media are segmented for native retrieval. Audio uses the local CLAP encoder; video uses the Qwen visual embedder. "
-            "No ASR or answer-generation call is made during indexing."
+            "Speech in a recording is also transcribed by the media model (one request per speech span) unless "
+            "transcription is turned off. No answer is generated during indexing."
         )
         status = st.selectbox(
             "Rights status",
@@ -877,6 +913,8 @@ def main() -> None:
             "- **Image collection:** JPG/JPEG/PNG/WEBP/BMP files can include a same-stem TXT caption.\n"
             "- CSV, Office documents, and ZIP archives are not accepted. Audio/video corpus ingestion is supported with explicit rights metadata and bounded segmentation.\n"
             "- Image, audio, and video questions send in-memory attachments; they can optionally retrieve complementary evidence from an indexed text corpus.\n"
+            "- A question takes one attachment (image, recording or video), with or without one text corpus. Other combinations, "
+            "including audio together with video, are not supported.\n"
             "- Uploaded source files and derived PDF images persist on the prototype host. Corpus builds create new collections and never replace an existing scope.\n"
             "- Citation authorization is structural; it does not prove the cited source factually supports the answer."
         )

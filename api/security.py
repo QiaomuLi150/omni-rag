@@ -40,6 +40,8 @@ from urllib.parse import urlsplit
 from fastapi import Request
 
 from api.errors import UnauthorizedError
+from src.security import corpus_access
+from src.security.principals import AuthError
 
 
 @lru_cache(maxsize=16)
@@ -69,7 +71,8 @@ def configured_api_keys() -> FrozenSet[str]:
 
 def auth_configured() -> bool:
     """True when the operator asked for API keys, whether or not any could be loaded."""
-    return bool(os.environ.get("MMR_API_KEYS", "").strip() or os.environ.get("MMR_API_KEYS_FILE", "").strip())
+    return bool(os.environ.get("MMR_API_KEYS", "").strip() or os.environ.get("MMR_API_KEYS_FILE", "").strip()
+                or corpus_access.enabled())
 
 
 def auth_enabled() -> bool:
@@ -86,6 +89,9 @@ def _presented_key(request: Request) -> Optional[str]:
 
 async def require_api_key(request: Request) -> None:
     """FastAPI dependency: reject the request unless it carries a configured key."""
+    if corpus_access.enabled():
+        _authenticate_principal(request)
+        return
     keys = configured_api_keys()
     if not keys:
         if auth_configured():
@@ -101,6 +107,20 @@ async def require_api_key(request: Request) -> None:
         matched = hmac.compare_digest(candidate, key.encode("utf-8")) or matched
     if not matched:
         raise UnauthorizedError("The API key is not valid")
+
+
+def _authenticate_principal(request: Request) -> None:
+    """With a principals file, its keys are the only ones: each names what the caller may read."""
+    try:
+        principals = corpus_access.registry()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise UnauthorizedError("Corpus permissions are configured but could not be loaded") from exc
+    try:
+        request.state.principal = principals.authenticate(_presented_key(request))
+    except AuthError as exc:
+        raise UnauthorizedError("An API key is required" if _presented_key(request) is None
+                                else "The API key is not valid") from exc
+    corpus_access.install_read_guard()
 
 
 def max_request_bytes() -> int:

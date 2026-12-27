@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import threading
 from pathlib import Path
@@ -24,6 +25,7 @@ from src.omni.av_channel import AVChannel, AVCorpus, AVMediaStore
 from src.omni.av_observer import AVObserver
 from src.omni.av_store import AUDIO_DIM, DENSE_DIM, AVCatalogue, AVIndex
 
+logger = logging.getLogger(__name__)
 VIDEO_QUERY_INSTRUCTION = "Find a video that matches the given description."        # = the registry's default for video corpora (src.search.corpus_registry.MODALITY_RETRIEVAL_DEFAULTS)
 DENSE_MODEL = "Qwen/Qwen3-VL-Embedding-2B"
 AUDIO_MODEL = "laion/clap-htsat-unfused"
@@ -100,15 +102,12 @@ class RealAVEmbedders:
     def embed_audio(self, samples: np.ndarray, sample_rate: int) -> np.ndarray:
         import torch
 
-        from src.gateway.native_audio import _feature_tensor, _resample_waveform
+        from src.gateway.native_audio import _resample_waveform, clap_audio_vector
 
         self.calls["embed_audio"] += 1
         proc, model, device = self._clap_ready()
         x = _resample_waveform(np.asarray(samples, np.float32), sample_rate, CLAP_SR) if sample_rate != CLAP_SR else np.asarray(samples, np.float32)
-        inputs = {k: v.to(device) for k, v in proc(audio=[x], sampling_rate=CLAP_SR, return_tensors="pt", padding=True).items()}
-        with torch.inference_mode():
-            vec = _feature_tensor(model.get_audio_features(**inputs))
-            return torch.nn.functional.normalize(vec.float(), p=2, dim=-1)[0].cpu().numpy()
+        return clap_audio_vector(proc, model, device, x, CLAP_SR).numpy()
 
     def embed_audio_text(self, text: str) -> np.ndarray:
         import torch
@@ -136,20 +135,21 @@ class SrcAudioTranscriber:
     * the MiniCPM-o path is called directly, so a failure is a typed error and never a silent Whisper fallback (loading a different model);
     * ``max_model_calls`` bounds the requests one transcription may make (a client wrapper counts each ``generate_audio`` and refuses the next one before it is sent): a question with more speech spans than that fails typed
       instead of making an unbounded number of calls;
+    * ``tolerate_failures=True`` (corpus ingestion) keeps what was recognised: a span whose request fails, or that is beyond the cap, is left out and counted in ``last_failed``;
     * ``retry_without_vad=False`` (the module's own advice for recordings treated as evidence); ``last_calls`` says how many requests the last transcription made.
     Timestamps are the module's own chunk spans."""
 
     producer = "src.audio MiniCPM-o 4.5 ASR (voice-activity spans; one request per span)"
 
-    def __init__(self, max_model_calls: int = 2):
-        self.max_model_calls, self.last_calls = int(max_model_calls), 0
+    def __init__(self, max_model_calls: int = 2, tolerate_failures: bool = False):
+        self.max_model_calls, self.tolerate_failures = int(max_model_calls), bool(tolerate_failures)
+        self.last_calls, self.last_failed = 0, 0
 
     def transcribe(self, path: str) -> List[Dict[str, Any]]:
         import src.audio as audio
 
-        calls = [0]
-        orig = audio._minicpm_client
-        cap = self.max_model_calls
+        calls, failed = [0], [0]
+        cap, tolerate = self.max_model_calls, self.tolerate_failures
 
         class Capped:
             def __init__(self, inner: Any):
@@ -158,17 +158,33 @@ class SrcAudioTranscriber:
 
             def generate_audio(self, *a: Any, **k: Any) -> Any:
                 if calls[0] >= cap:
+                    if tolerate:
+                        failed[0] += 1
+                        return {"text": ""}
                     raise AsrCallCap(f"the transcription would need more than {cap} MiniCPM-o requests; nothing further was sent")
                 calls[0] += 1
-                return self.inner.generate_audio(*a, **k)
+                try:
+                    return self.inner.generate_audio(*a, **k)
+                except Exception as exc:
+                    if not tolerate:
+                        raise
+                    failed[0] += 1
+                    logger.warning("One span of a recording was not transcribed: %s", type(exc).__name__)
+                    return {"text": ""}
 
         with _ASR_LOCK:                                              # the client factory is module-global: one capped transcription at a time
-            audio._minicpm_client = lambda timeout: Capped(orig(timeout))
+            orig = audio._minicpm_client
+            owner = threading.get_ident()
+
+            def factory(timeout: float) -> Any:                      # a transcription on another thread keeps its own, uncapped client
+                return Capped(orig(timeout)) if threading.get_ident() == owner else orig(timeout)
+
+            audio._minicpm_client = factory
             try:
                 chunks, _status = audio._transcribe_with_minicpm(path, Path(path).name, False, None)
             finally:
                 audio._minicpm_client = orig
-                self.last_calls = calls[0]
+                self.last_calls, self.last_failed = calls[0], failed[0]
         cues: List[Dict[str, Any]] = []
         for c in chunks:
             md = getattr(c, "metadata", None) or {}

@@ -1,6 +1,6 @@
 # Licence and Data-Rights Inventory
 
-**Updated on:** 2026-12-25  
+**Updated on:** 2026-12-27  
 **Status:** **Engineering inventory only — NOT legal advice or legal clearance.**  
 **Project licence decision:** **UNDECIDED (owner decision required).** No `LICENSE` file is selected or added; `PyMuPDF` is not replaced.
 
@@ -84,6 +84,7 @@ A declared licence says nothing about rights in the training data.
 | **HotpotQA** | CC BY-SA 4.0 | T1 / Excluded | Attribution if citing dataset |
 | **MultimodalQA (MMQA)** | Apache-2.0 (card; underlying Wikipedia/image items carry upstream rights) | T1 / Excluded | Underlying media rights separate |
 | **ViDoRe** | MIT (codebase); sub-datasets carry separate terms | T1 / Excluded | Tests quoting items excluded |
+| **COCO** | Annotations CC BY 4.0 (consortium); images under Flickr terms and per-image licences | T1 / Excluded (retrieval scores only) | Image rights belong to the uploaders |
 | **ChartQA** | **GPL-3.0** (copyleft) | T1 / Excluded | Tests quoting items excluded |
 | **DocVQA** | Custom academic/research terms (UCSF Industry Documents Library) | T1 / Excluded | Tests quoting items excluded |
 | **FinQA** / **TAT-QA** | CC BY 4.0 | T1 / Excluded | Tests quoting items excluded |
@@ -94,7 +95,12 @@ A declared licence says nothing about rights in the training data.
 | **NExT-GQA / NExT-QA** | **MIT** (codebase); **non-commercial academic/research terms** for dataset/annotations; external VidOR videos | T1 / Excluded | New entry added in this audit |
 | **MIT OpenCourseWare 6.006** | Typically **CC BY-NC-SA 4.0** | T1 / Excluded (`tests/data/m4{1,2}_*.jsonl`, `m5a_real_regression.jsonl` excluded) | Non-commercial ShareAlike |
 
-The terms in this table are recorded from earlier project work and were not re-checked on 2026-12-25.
+The terms in this table are recorded from earlier project work and were not re-checked, except that the COCO row was
+added on 2026-12-27 from public dataset cards, not from the consortium's own terms page.
+
+**Scores are published.** The evaluation summary reports aggregate scores on DocVQA, ViDoRe, NExT-GQA, COCO,
+Clotho-AQA, MultiModalQA and MIT OCW material: counts and rates only, with no item, image, clip, question or answer.
+Whether each dataset's terms allow that, several being non-commercial, is the owner's decision and has had no legal review.
 
 None of these datasets is included. Historical research figures that used them also depend on run records that are
 not published, so they cannot be reproduced from this repository. Obtain a dataset from its official publisher,

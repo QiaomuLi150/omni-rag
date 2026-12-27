@@ -5,6 +5,7 @@ Sanitized Public Traces, Citation Preservation, and Typed Outcomes.
 """
 
 import asyncio
+import contextlib
 import logging
 import time
 from typing import Any, Dict, List, Optional
@@ -13,13 +14,16 @@ from fastapi import APIRouter, Depends, Request, status
 
 from api.admission import AdmissionController, global_admission_controller
 from api.dependencies import get_search_agent, sanitize_data_structure
-from api.errors import DeadlineExceededError, DependencyUnavailableError, InvalidRequestError
+from api.errors import DeadlineExceededError, DependencyUnavailableError, ForbiddenError, InvalidRequestError
 from api.operator_trace import public_telemetry_projection, safe_public_code
 from api.schemas import PublicTraceStep, SearchRequest, SearchResponse
 from src.agent.schemas import AgentOutcome, AgentResponse
 from src.agent.service import SearchAgent
 from src.gateway.model_gateway import ModelUnavailableError
+from src.gateway.outcomes import DEPENDENCY_FAILURE, classify
 from src.search.corpus_registry import CorpusScopeError
+from src.security import corpus_access
+from src.security.principals import AuthError
 from src.search.retrieval_errors import RetrievalUnavailableError
 from src.omni.execution import ExecutionContext, ExecutionStopped
 
@@ -67,6 +71,11 @@ async def search_endpoint(
         "retrieval_channels": list(multimodal_plan.retrieval_channels) if multimodal_plan else [],
     }
 
+    # Corpus permissions, before the request takes a place in the queue or calls a model.
+    allowed_collections: Optional[List[str]] = None
+    if corpus_access.enabled():
+        allowed_collections = _authorize_corpora(agent, search_req, request)
+
     # 1. Acquire Admission Permit (Bounded queue + backpressure)
     try:
         if execution is not None:
@@ -104,9 +113,11 @@ async def search_endpoint(
     def _sync_worker():
         nonlocal worker_result, worker_exc
         try:
-            worker_result = _execute_agent_sync(
-                agent, search_req, req_id, remaining_deadline, execution
-            )
+            with (corpus_access.reading(allowed_collections) if allowed_collections is not None
+                  else contextlib.nullcontext()):
+                worker_result = _execute_agent_sync(
+                    agent, search_req, req_id, remaining_deadline, execution
+                )
         except BaseException as e:
             worker_exc = e
 
@@ -199,7 +210,10 @@ async def search_endpoint(
     )
     route_val = safe_public_code(telemetry_data.get("route_selected"))
     primary_failure = safe_public_code(telemetry_data.get("primary_failure_reason"))
-    abstained_val = (outcome_val != "ANSWERED_SUPPORTED") or ("abstain" in status_val.lower()) or ("insufficient" in status_val.lower())
+    outcome_class, degradations = classify(outcome_val, telemetry_data)
+    # A failed dependency is not an abstention; every other result keeps the earlier meaning of the flag.
+    abstained_val = outcome_class != DEPENDENCY_FAILURE and (
+        outcome_val != "ANSWERED_SUPPORTED" or "abstain" in status_val.lower() or "insufficient" in status_val.lower())
 
     from src.gateway.reader_accounting import public_usage
     usage_dict = {
@@ -227,6 +241,9 @@ async def search_endpoint(
         outcome=outcome_val,
         answer=agent_resp.answer,
         abstained=abstained_val,
+        outcome_class=outcome_class,
+        degraded=bool(degradations),
+        degradations=degradations,
         controller_sufficient=agent_resp.controller_sufficient,
         citations=citations_data,
         evidence=evidence_data,
@@ -234,7 +251,7 @@ async def search_endpoint(
         public_action_trace=public_trace,
         stop_reason=stop_val,
         primary_failure_reason=primary_failure,
-        warnings=[],
+        warnings=[str(warning) for warning in telemetry_data.get("warnings") or []],
         timings_ms={
             # Stage times first: the controller's own queue_wait_ms is always 0
             # and used to overwrite the admission wait measured here.
@@ -354,3 +371,25 @@ def _execute_agent_sync(
             exc.message,
             details={"error_code": exc.code, "corpus_scope": search_req.corpus_scope},
         ) from exc
+
+
+def _authorize_corpora(agent: SearchAgent, search_req: SearchRequest, request: Request) -> List[str]:
+    """The collections this caller's request may read; 403 when it asks for anything else."""
+    from src.gateway.production_controller import get_production_controller
+
+    principal = getattr(request.state, "principal", None)
+    if principal is None:  # a route mounted without authentication must not search
+        raise ForbiddenError("This request has no authenticated caller")
+    try:
+        named = corpus_access.check_request(principal, search_req)
+    except AuthError as exc:
+        raise ForbiddenError(str(exc)) from exc
+    registry = get_production_controller().corpus_registry
+    collections: List[str] = []
+    for scope_id in named:
+        try:
+            spec = registry.resolve(scope_id)
+        except CorpusScopeError as exc:
+            raise ForbiddenError("No access to the requested corpus") from exc
+        collections += [name for name in (spec.collection_name, spec.collection_alias) if name]
+    return collections

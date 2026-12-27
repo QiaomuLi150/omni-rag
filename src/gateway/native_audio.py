@@ -122,7 +122,12 @@ class NativeAudioRetriever:
         self._ensure_loaded(collection)
         import torch
 
-        samples, sample_rate = _read_wav(Path(audio_path))
+        try:
+            samples, sample_rate = _read_wav(Path(audio_path))
+        except (wave.Error, EOFError):  # MP3, FLAC, OGG, M4A or floating-point WAV
+            from src.lectures.avsync import SR, decode_audio
+
+            samples, sample_rate = decode_audio(Path(audio_path)), SR
         # P29A candidate assets are 44.1 kHz, while CLAP's feature extractor
         # is fixed at 48 kHz.  Passing the source rate through unchanged makes
         # transformers.ClapFeatureExtractor reject every real P29A waveform,
@@ -132,12 +137,7 @@ class NativeAudioRetriever:
         if sample_rate != self.SAMPLE_RATE:
             samples = _resample_waveform(samples, sample_rate, self.SAMPLE_RATE)
             sample_rate = self.SAMPLE_RATE
-        inputs = self._processor(audio=[samples], sampling_rate=sample_rate, return_tensors="pt", padding=True)
-        inputs = {key: value.to(self._device) for key, value in inputs.items()}
-        with torch.inference_mode():
-            output = self._model.get_audio_features(**inputs)
-            vector = _feature_tensor(output)
-            vector = torch.nn.functional.normalize(vector.float(), p=2, dim=-1)[0].cpu().tolist()
+        vector = clap_audio_vector(self._processor, self._model, self._device, samples, sample_rate).tolist()
         return self._query(vector, top_k, collection_name=collection)
 
     def _query(self, vector: List[float], top_k: int, collection_name: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -167,6 +167,9 @@ class NativeAudioRetriever:
                 "modality": "AUDIO",
                 "audio_path": asset_path,
                 "asset_path": asset_path,
+                "source_name": payload.get("source_name"),
+                "start_timestamp": payload.get("start_timestamp"),
+                "end_timestamp": payload.get("end_timestamp"),
                 "score": float(point.score),
                 "first_stage_rank": rank,
                 "first_stage_ranks": {"audio_native": rank},
@@ -218,6 +221,35 @@ def _read_wav(path: Path) -> tuple[np.ndarray, int]:
     if channels > 1:
         values = values.reshape(-1, channels).mean(axis=1)
     return np.clip(values, -1.0, 1.0), sample_rate
+
+
+CLAP_INPUT_SECONDS = 10   # the longest input the encoder takes; it crops a longer one at a random place
+
+
+def clap_windows(samples: np.ndarray, sample_rate: int) -> List[np.ndarray]:
+    """Consecutive pieces the encoder takes whole.  A last piece under one second is left out."""
+    size = CLAP_INPUT_SECONDS * int(sample_rate)
+    pieces = [samples[start:start + size] for start in range(0, max(1, len(samples)), size)]
+    if len(pieces) > 1 and len(pieces[-1]) < sample_rate:
+        pieces.pop()
+    return pieces
+
+
+def clap_audio_vector(processor: Any, model: Any, device: Any, samples: np.ndarray, sample_rate: int) -> Any:
+    """One unit vector for a recording of any length, the same every time.
+
+    A recording of at most ten seconds is embedded as before.  A longer one is
+    the mean of its pieces, instead of one randomly chosen ten seconds of it.
+    """
+    import torch
+
+    inputs = processor(audio=clap_windows(samples, sample_rate), sampling_rate=sample_rate,
+                       return_tensors="pt", padding=True)
+    inputs = {key: value.to(device) for key, value in inputs.items()}
+    with torch.inference_mode():
+        vectors = _feature_tensor(model.get_audio_features(**inputs)).float()
+        vectors = torch.nn.functional.normalize(vectors, p=2, dim=-1)
+        return torch.nn.functional.normalize(vectors.mean(dim=0), p=2, dim=-1).cpu()
 
 
 def _resample_waveform(samples: np.ndarray, source_rate: int, target_rate: int) -> np.ndarray:

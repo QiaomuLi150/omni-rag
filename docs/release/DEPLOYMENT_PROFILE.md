@@ -1,7 +1,8 @@
 # Deployment profile
 
-This describes the one deployment the release was exercised on, observed on 2026-12-24. It is not a
-minimum hardware requirement and nothing here was sized or load-tested.
+This describes the deployment used for the live acceptance runs, observed on 2026-12-24. It is not a minimum
+hardware requirement. **The memory figures below were taken at low load and are not what the servers reached later**:
+use [memory under load](PILOT_OPERATIONS.md#memory-under-load) to size a deployment.
 
 ## Models and placement
 
@@ -66,11 +67,15 @@ other. There is no per-caller rate limit.
 |---|---|---|
 | Text, documents, tables | Qwen3.8 | Text blocks only: 12,000 characters shared among the selected items, at least 1,200 each; a longer item is cut and marked. A token-aware packager that records what it leaves out is opt-in |
 | Attached or stored image | MiniCPM-o | One image per request |
-| Audio, video | MiniCPM-o | The clip, or sampled frames; long speech is transcribed and answered from the transcript |
+| Audio, video | MiniCPM-o | One file per request: an audio window or attached recording, or sampled frames of the retrieved time spans of one video (an attached video whole). Long attached speech is transcribed and answered from the transcript |
 
 Each request is answered from its own inputs and evidence; no conversation memory carries over. That is a
 decision about scope. No comparison with an agentic or multi-turn design was run.
 
-## Not measured
+## Measured later, and not measured
 
-Throughput, latency under load, behaviour at the admission limits, cold start, and any other hardware.
+A run on 2026-12-27 measured latency, cache savings, memory peaks and one and four requests at once on the final
+build, on this shared host
+([questions 19 to 22](../EVALUATION_SUMMARY.md#q19-where-does-the-time-go)). It is one run, not a sizing study.
+
+Not measured: eight or more requests at once, behaviour at the admission limits, cold start, and any other hardware.

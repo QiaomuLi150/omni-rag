@@ -20,6 +20,9 @@ from typing import Any, Dict, Optional
 from src.omni.av_contract import AccessRecord
 from src.omni.av_ingest import AVIngestor, AssetSpec, IngestRefusal, probe
 from src.omni.av_store import AUDIO_DIM, DENSE_DIM
+from src.prototype.av_transcripts import (
+    FAILED, PARTIAL, TRANSCRIPT_VECTOR, default_transcriber, overall_status, transcribe_file, transcript_rows,
+)
 
 
 MAX_MEDIA_SECONDS = 180.0
@@ -28,6 +31,7 @@ VIDEO_WINDOW_SECONDS = 10.0
 VIDEO_OVERLAP_SECONDS = 2.0
 AUDIO_WINDOW_SECONDS = 8.0
 AUDIO_OVERLAP_SECONDS = 2.0
+UPSERT_BATCH = 64
 CLAP_MODEL = "laion/clap-htsat-unfused"
 CLAP_REVISION = "8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a"
 
@@ -52,6 +56,8 @@ class PrototypeAVIndex:
             vectors_config={
                 "dense_multimodal": models.VectorParams(size=DENSE_DIM, distance=models.Distance.COSINE),
                 "audio_native": models.VectorParams(size=AUDIO_DIM, distance=models.Distance.COSINE),
+                # Speech passages are items of their own; windows have no such vector.
+                TRANSCRIPT_VECTOR: models.VectorParams(size=DENSE_DIM, distance=models.Distance.COSINE),
             },
         )
         try:
@@ -91,7 +97,7 @@ class PrototypeAVIndex:
                 str(name): [float(value) for value in values]
                 for name, values in row["vectors"].items()
             }
-            for name, size in (("dense_multimodal", DENSE_DIM), ("audio_native", AUDIO_DIM)):
+            for name, size in (("dense_multimodal", DENSE_DIM), ("audio_native", AUDIO_DIM), (TRANSCRIPT_VECTOR, DENSE_DIM)):
                 if name in vectors and (len(vectors[name]) != size or not all(math.isfinite(v) for v in vectors[name])):
                     raise ValueError(f"{name} vector must contain {size} finite values")
             if not vectors:
@@ -124,8 +130,8 @@ class PrototypeAVIndex:
                 vector=vectors,
                 payload=payload,
             ))
-        if points:
-            self.client.upsert(collection_name=self.collection, points=points, wait=True)
+        for start in range(0, len(points), UPSERT_BATCH):
+            self.client.upsert(collection_name=self.collection, points=points[start:start + UPSERT_BATCH], wait=True)
         self._audio_by_asset.clear()
         return len(points)
 
@@ -160,6 +166,43 @@ def _rights_record(scope: str, rights: Dict[str, Any]) -> AccessRecord:
     )
 
 
+def av_registry_entry(scope: str, kind: str, collection: str, version: str, description: str,
+                      speech: Dict[str, Any]) -> Dict[str, Any]:
+    """The registry entry of an audio or video corpus, the same however it was built."""
+    from scripts.ingest_corpus import MARK
+
+    vector_name, vector_dim, model, revision = (
+        ("audio_native", AUDIO_DIM, CLAP_MODEL, CLAP_REVISION)
+        if kind == "audio"
+        else ("dense_multimodal", DENSE_DIM, "Qwen/Qwen3-VL-Embedding-2B", "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda")
+    )
+    entry = {
+        "collection_name": collection,
+        "collection_alias": None,
+        "serving_role": "prototype_ingested_corpus",
+        "request_selectable": True,
+        "authorization_mode": "explicit_scope_only",
+        "modality": kind,
+        "dense_vector_name": vector_name,
+        "dense_dim": vector_dim,
+        "dense_model": model,
+        "dense_revision": revision,
+        "sparse_vector_name": None,
+        "bm25_path": None,
+        "identity_field": "item_id",
+        "uses_persistent_engine": False,
+        "allow_degraded_fallback": False,
+        "required_payload": {"corpus_scope": scope, "ingested_by": MARK},
+        "ingested_by": MARK,
+        "description": description,
+        "index_version": version,
+        "transcripts": speech,
+    }
+    if speech["passages"]:
+        entry["transcript_vector_name"] = TRANSCRIPT_VECTOR
+    return entry
+
+
 def build_av_index(
     *,
     scope: str,
@@ -172,6 +215,7 @@ def build_av_index(
     rights: Dict[str, Any],
     client: Any = None,
     embedders: Any = None,
+    transcriber: Any = None,
     stage_observer=None,
 ) -> Dict[str, Any]:
     """Create and validate a new AV collection; caller publishes its registry entry."""
@@ -292,7 +336,48 @@ def build_av_index(
             embedding_calls=av_call_counts,
         )
 
-        expected = sum(len(report["segments"]) for report in reports)
+        # Speech, as passages of their own.  A file that cannot be transcribed
+        # stays searchable by sound and picture, and is named in the result.
+        speech_started = time.perf_counter()
+        _emit_ingest_stage(stage_observer, "av_speech_transcription", "STARTED", files=len(files))
+        if transcriber is None:
+            transcriber = default_transcriber()
+        transcripts = []
+        passages = []
+        for path, report in zip(files, reports):
+            transcript = transcribe_file(path, transcriber, has_audio=bool(media_info[path]["has_audio"]))
+            transcripts.append(transcript)
+            picture_s = float(media_info[path]["duration_s"])
+            if kind == "video" and transcript.cues:
+                picture_s = video_duration(path)
+            rows = transcript_rows(
+                transcript, asset_id=report["asset_id"], source_path=path.resolve(), scope=scope, kind=kind,
+                duration_s=picture_s, asset_sha256=_sha256_file(path), access=access,
+                embed_documents=embedders.embed_documents,
+            )
+            if rows:
+                index.upsert(rows)
+                av_call_counts["embed_documents"] += 1
+            passages.append(len(rows))
+        av_call_counts["transcribe"] = sum(transcript.requests for transcript in transcripts)
+        speech = {
+            "status": overall_status(transcripts),
+            "passages": sum(passages),
+            "recognition_requests": av_call_counts["transcribe"],
+            "files_not_fully_transcribed": [
+                path.name for path, t in zip(files, transcripts) if t.status in (FAILED, PARTIAL)
+            ],
+        }
+        _emit_ingest_stage(
+            stage_observer,
+            "av_speech_transcription",
+            "COMPLETED",
+            elapsed_ms=round((time.perf_counter() - speech_started) * 1000.0, 3),
+            files=len(files),
+            items=speech["passages"],
+        )
+
+        expected = sum(len(report["segments"]) for report in reports) + speech["passages"]
         validation_started = time.perf_counter()
         _emit_ingest_stage(stage_observer, "av_index_validation", "STARTED", expected_items=expected)
         stored = int(client.count(collection_name=collection, exact=True).count)
@@ -307,34 +392,7 @@ def build_av_index(
             validated_items=stored,
         )
 
-        vector_name, vector_dim, model, revision = (
-            ("audio_native", AUDIO_DIM, CLAP_MODEL, CLAP_REVISION)
-            if kind == "audio"
-            else ("dense_multimodal", DENSE_DIM, "Qwen/Qwen3-VL-Embedding-2B", "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda")
-        )
-        from scripts.ingest_corpus import MARK
-
-        entry = {
-            "collection_name": collection,
-            "collection_alias": None,
-            "serving_role": "prototype_ingested_corpus",
-            "request_selectable": True,
-            "authorization_mode": "explicit_scope_only",
-            "modality": kind,
-            "dense_vector_name": vector_name,
-            "dense_dim": vector_dim,
-            "dense_model": model,
-            "dense_revision": revision,
-            "sparse_vector_name": None,
-            "bm25_path": None,
-            "identity_field": "item_id",
-            "uses_persistent_engine": False,
-            "allow_degraded_fallback": False,
-            "required_payload": {"corpus_scope": scope, "ingested_by": MARK},
-            "ingested_by": MARK,
-            "description": description,
-            "index_version": version,
-        }
+        entry = av_registry_entry(scope, kind, collection, version, description, speech)
         manifest_started = time.perf_counter()
         _emit_ingest_stage(stage_observer, "av_manifest_registry_activation", "STARTED")
         manifest = {
@@ -357,9 +415,12 @@ def build_av_index(
                     "sha256": _sha256_file(path),
                     "duration_seconds": round(float(media_info[path]["duration_s"]), 3),
                     "segments": len(report["segments"]),
+                    "transcript": {"status": transcript.status, "passages": count,
+                                   "failed_spans": transcript.failed_spans},
                 }
-                for path, report in zip(files, reports)
+                for path, report, transcript, count in zip(files, reports, transcripts, passages)
             ],
+            "transcripts": speech,
             "total_segments": stored,
             "embedding_calls": av_call_counts,
             "segment_settings": {
@@ -397,7 +458,11 @@ def build_av_index(
             "version": version,
             "documents": len(files),
             "items": stored,
-            "item_kinds": {"audio_segment" if kind == "audio" else "video_segment": stored},
+            "item_kinds": {
+                "audio_segment" if kind == "audio" else "video_segment": stored - speech["passages"],
+                **({"speech_passage": speech["passages"]} if speech["passages"] else {}),
+            },
+            "transcripts": speech,
             "manifest_sha256": digest,
             "embedding_calls": manifest["embedding_calls"],
             "elapsed_seconds": round(time.perf_counter() - started, 2),
@@ -427,6 +492,12 @@ def build_av_index(
                 client.close()
             except Exception:
                 pass
+
+
+def video_duration(path: Path) -> float:
+    from src.gateway.temporal_video_handoff import video_duration as picture_track_seconds
+
+    return picture_track_seconds(path)
 
 
 def _emit_ingest_stage(observer, stage: str, status: str, **metrics: Any) -> None:

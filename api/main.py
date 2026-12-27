@@ -36,6 +36,7 @@ from api.security import (
     max_request_bytes, require_api_key,
 )
 from src.gateway.request_media import check_media_policy
+from src.security import corpus_access
 
 logging.basicConfig(
     level=logging.INFO,
@@ -59,7 +60,13 @@ async def lifespan(app: FastAPI):
         deadline,
     )
     logger.info("FastAPI model loading: NONE (Models served externally; addresses are in config/runtime.env)")
-    if auth_enabled():
+    if corpus_access.enabled():
+        corpus_access.registry()  # raises, so that an unusable principals file stops the start-up
+        if os.environ.get("MMR_LECTURE_ENABLED", "0") == "1":
+            raise RuntimeError("MMR_LECTURE_ENABLED=1 cannot be combined with MMR_PRINCIPALS_FILE: "
+                               "the lecture route does not apply corpus permissions")
+        logger.info("Corpus permissions are ON: /v1/* and /metrics accept only the keys of the principals file")
+    elif auth_enabled():
         logger.info("API key authentication is ON for /v1/* and /metrics")
     elif auth_configured():
         raise RuntimeError("MMR_API_KEYS / MMR_API_KEYS_FILE is set but no key could be loaded")

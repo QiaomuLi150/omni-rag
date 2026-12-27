@@ -23,6 +23,7 @@ from api.main import app
 from api.sanitize import sanitize_data_structure
 from src.agent.service import SearchAgent
 from tests.test_attachment_evidence import FakeGateway, FakeMiniCPM, _controller, _fake_recording
+from tests.real_media import mp4_bytes, wav_bytes
 from tests.test_reader_handoff import QUESTION, TEXT_HINT, _controller as _page_controller, _image_only, _sheet1
 from tests.test_release_evidence_boundary import _Store, env  # noqa: F401  (env: fixture with approved folders)
 from ui import prototype
@@ -139,8 +140,9 @@ def test_nothing_is_marked_when_nothing_was_withheld(monkeypatch):
 
 
 @pytest.mark.parametrize("route,telemetry", [
-    ("MINICPM_AUDIO", {"context_budget_status": "NOT_APPLIED"}),            # no delivery record on this route
+    ("QWEN_TEXT", {"context_budget_status": "NOT_APPLIED"}),                # this reply carries no delivery record
     ("QWEN_TEXT", {"reader_provider_call_count": 0}),                       # retrieval only: no reader was called
+    ("MINICPM_AUDIO", {"reader_provider_call_count": 0}),                   # retrieval only, on the audio route
 ])
 def test_no_delivery_is_claimed_where_the_reply_does_not_record_it(monkeypatch, route, telemetry):
     page, _ = _show(monkeypatch, _reply(route=route, telemetry=telemetry, evidence=[_item("notices.pdf#p1", 1)]))
@@ -148,6 +150,18 @@ def test_no_delivery_is_claimed_where_the_reply_does_not_record_it(monkeypatch, 
     lines = _evidence_lines(page)
     assert not any("Sent to the reader" in line for line in lines)
     assert any("`notices.pdf#p1`" in line for line in lines)
+
+
+def test_the_audio_route_says_what_was_sent_and_what_was_not(monkeypatch):
+    page, _ = _show(monkeypatch, _reply(
+        route="MINICPM_AUDIO", telemetry={"context_budget_status": "NOT_APPLIED", "reader_withheld_count": 1},
+        evidence=[_item("sent_window", 1), _item("other_window", 2, "AUDIO_NOT_SENT")]))
+
+    notice, = _notices(page)
+    assert "AUDIO_NOT_SENT" in notice
+    lines = _evidence_lines(page)
+    sent, held = _position(lines, "Sent to the reader (1)"), _position(lines, "Withheld from the reader (1)")
+    assert sent < _position(lines, "`sent_window`") < held < _position(lines, "`other_window`")
 
 
 def test_a_reader_refusal_is_not_presented_as_a_retrieval_failure(monkeypatch):
@@ -207,8 +221,8 @@ def _png() -> bytes:
 
 UPLOADS = {
     "image": ("image/png", _png()),
-    "audio": ("audio/wav", b"RIFF" + (36).to_bytes(4, "little") + b"WAVEfmt " + b"\x00" * 64),
-    "video": ("video/mp4", b"\x00\x00\x00\x18ftypisom" + b"\x00" * 64),
+    "audio": ("audio/wav", wav_bytes()),
+    "video": ("video/mp4", mp4_bytes()),
 }
 
 
@@ -306,3 +320,43 @@ def test_a_real_refusal_is_marked_on_the_page(monkeypatch, tmp_path, search):
     assert reply["primary_failure_reason"] == "RETRIEVAL_INSUFFICIENT", "the reply contract is unchanged"
     page, _ = _show(monkeypatch, reply)
     assert "The reader declined" in _said(page)
+
+
+# --------------------------------------------------------------------------- what was sent, and where it is
+def _markdown(page):
+    return [m.value for m in page.markdown]
+
+
+def test_the_page_shows_the_status_the_media_sent_and_the_time_of_each_item(monkeypatch):
+    item = {"candidate_id": "av:1@00000000-00008000", "source_name": "talk.wav", "modality": "AUDIO",
+            "start_timestamp": 0.0, "end_timestamp": 8.0, "text": "", "metadata": {"delivered_as": "NATIVE_AUDIO"}}
+    reply = _reply(telemetry={"media_representation": "AUDIO_SEGMENT"}, route="MINICPM_AUDIO",
+                   outcome_class="ANSWERED", evidence=[item],
+                   citations=[{"citation_id": item["candidate_id"], "source_name": "talk.wav", "modality": "AUDIO",
+                               "start_timestamp": 0.0, "end_timestamp": 8.0}])
+    page, _ = _show(monkeypatch, reply)
+    assert any(metric.value == "ANSWERED" for metric in page.metric)
+    assert "**Media sent to the model:** one window of a recording (`AUDIO_SEGMENT`)." in _markdown(page)
+    assert any("talk.wav**, 0.0–8.0 s" in line and "sent as audio" in line for line in _evidence_lines(page))
+    assert any("talk.wav, 0.0–8.0 s" in line for line in _markdown(page))
+
+
+def test_a_withheld_item_is_not_said_to_have_been_sent(monkeypatch):
+    item = _item("notices.pdf#p2", 2, "IMAGE_BUDGET_EXHAUSTED")
+    item["metadata"]["delivered_as"] = "NATIVE_IMAGE"
+    page, _ = _show(monkeypatch, _reply(evidence=[item]))
+    line, = [line for line in _evidence_lines(page) if "notices.pdf" in line]
+    assert "page 2" in line and "sent as" not in line
+
+
+def test_a_refused_request_shows_its_error_code():
+    class Refused:
+        status_code = 415
+        text = ""
+
+        @staticmethod
+        def json():
+            return {"error_code": "UNSUPPORTED_MEDIA_TYPE", "message": "The image attachment is not an image."}
+
+    assert prototype._response_error(Refused) == (
+        "HTTP 415. `UNSUPPORTED_MEDIA_TYPE` The image attachment is not an image.")

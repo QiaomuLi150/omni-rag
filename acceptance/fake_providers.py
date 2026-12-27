@@ -104,17 +104,28 @@ def _answer(request, seen):
     return "Rehearsal answer."
 
 
+def _labelled(request, marker):
+    """The citation token of the first evidence block that holds ``marker``, or ``""``."""
+    for block in request.split("citation_id: ")[1:]:
+        token = re.match(r"\[[^\]\s]+\]", block)
+        if token and marker in block.split("</EVIDENCE>")[0]:
+            return token.group(0)
+    return ""
+
+
 def _token(request, answer):
-    """A citation token the prompt offers, as a model following it would use: the one that holds the answer."""
+    """A citation token the prompt offers, as a model following it would use: the one that holds the answer.
+
+    Prompts name evidence by a short label (E1, E2), so the block is found by what it holds, not by its token.
+    """
     tokens = re.findall(r"\[[A-Za-z][A-Za-z0-9_.:@#-]+\]", request)
+    held = ""
     if "7341" in answer:
-        for token in tokens:
-            if "heron#p2" in token:
-                return token
-    if answer.startswith(("BERTH", "LOCKER", "DUNLIN", "OCHRE")):
-        for token in tokens:
-            if "#p2" in token:
-                return token
+        held = _labelled(request, "ZQV-7341")
+    elif answer.startswith(("BERTH", "LOCKER", "DUNLIN", "OCHRE")):
+        held = _labelled(request, "page: 2")        # the value is written on the picture of page 2
+    if held:
+        return held
     named = re.search(r"(?i)citation tokens?[^\[]{0,80}(\[[^\]\n]+\])", request)
     return named.group(1) if named else (tokens[0] if tokens else "")
 

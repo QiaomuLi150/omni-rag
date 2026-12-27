@@ -33,7 +33,7 @@ import urllib.request
 from array import array
 from collections import OrderedDict
 from contextvars import ContextVar
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace as dataclass_replace
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
@@ -52,6 +52,12 @@ from src.agent.schemas import (
 )
 from src.gateway.base import GatewayError, ModelUnavailableError, MultimodalInputItem, SecurityValidationError
 from src.gateway.canonical_evidence import CanonicalEvidence, canonical_candidate_id
+from src.gateway.prompt_boundary import for_prompt
+from src.gateway.native_delivery import (
+    NativeDelivery, excerpt_note, is_transcript, arrange_pictured, arrange_spoken, as_delivered, candidate_milliseconds, held_ms, overlap_ms, passage_without_its_sound, plan_native_delivery, without_excerpt, without_unseen,
+)
+from src.prototype.av_transcripts import TRANSCRIPT_KIND
+from src.gateway.speech_evidence import NO_SPEECH, speech_evidence
 from src.gateway.multimodal_plan import (
     PLAN_CHANNELS,
     PLAN_MODALITIES,
@@ -99,6 +105,7 @@ from src.gateway.hierarchical_router import (
     RoutingDecision,
 )
 from src.gateway.context_budget import TokenAwareEvidencePackager
+from src.gateway.citation_handles import CitationHandles, dispatching
 from src.gateway import answer_prompts
 from src.gateway.answer_canonicalizer import canonicalize_answer
 from src.gateway.calculation import apply_calculations, validate_grounded_difference
@@ -139,6 +146,8 @@ from src.gateway.request_media import (
 )
 from src.gateway.temporal_video_handoff import (
     TemporalHandoffError,
+    video_duration,
+    TemporalVideoHandoff,
     prepare_temporal_handoff_from_evidence,
 )
 
@@ -151,6 +160,7 @@ _MEDIA_PATH_METADATA_KEYS = frozenset({
     "image_path", "audio_path", "video_path", "frame_paths",
     "frame_references", "asset_path", "media_path",
 })
+_NAMED_BY_FILE = ("AUDIO", "VIDEO", "VIDEO_SEGMENT", "AUDIO_VIDEO_SEGMENT")
 _SINGLE_MEDIA_KEYS = ("image_path", "audio_path", "video_path", "media_path", "asset_path")
 _FRAME_KEYS = ("frame_paths", "frame_references")
 _TEXT_KEYS = ("content", "text", "ocr_text", "asr_transcript")
@@ -647,6 +657,10 @@ class RequestTelemetry:
     multimodal_channel_stats: Dict[str, Any] = field(default_factory=dict)
     multimodal_required_modalities: List[str] = field(default_factory=list)
     multimodal_delivered_modalities: List[str] = field(default_factory=list)
+    # What the reader was given of each modality a plan asked for; the field above records what was selected.
+    modality_delivery: Dict[str, Any] = field(default_factory=dict)
+    # For a question about spoken words: whether the recording sent for it has speech.
+    speech_evidence: Dict[str, Any] = field(default_factory=dict)
     multimodal_linked_source_id: Optional[str] = None
     # M15-G4 application dispatch accounting.  This records authorized
     # logical steps and physical controller dispatch reservations; provider
@@ -671,6 +685,10 @@ class RequestTelemetry:
     # Set only when an image was handed to the vision reader or selected
     # evidence could not be given to the reader.  Candidate IDs and reasons.
     reader_delivery: Dict[str, Any] = field(default_factory=dict)
+    # Plain sentences for the caller, e.g. a named corpus the answer does not draw on.
+    warnings: List[str] = field(default_factory=list)
+    # What the audio and video reader was actually given: which representation, of which file and times.
+    media_delivery: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         res = asdict(self)
@@ -695,12 +713,63 @@ class RequestTelemetry:
             res.pop("evidence_pack_observation", None)
         if not res.get("reader_delivery"):
             res.pop("reader_delivery", None)
+        if not res.get("warnings"):
+            res.pop("warnings", None)
+        for name in ("media_delivery", "modality_delivery", "speech_evidence"):
+            if not res.get(name):
+                res.pop(name, None)
         return res
 
 
 # =============================================================================
 # Production Multimodal Controller
 # =============================================================================
+
+# Corpora built by ingestion (command line or prototype), and the kind of corpus each plan channel can search.
+# Corpora that can hold images beside passages and tables, and how many images are searched for on their own.
+_PICTURE_AND_TEXT_CORPORA = frozenset({"visual_document_page", "text_and_visual_documents"})
+_IMAGE_POOL = 3
+_OWN_CORPUS_ROLES = frozenset({"ingested_corpus", "prototype_ingested_corpus"})
+_PLAN_CHANNEL_CORPUS = {"text": "text", "visual": "image", "audio": "audio", "video": "video"}
+
+
+# The forms in which the content of each modality can reach the reader.  A caption or page text is not the picture.
+_CARRIES = {
+    "text": {"TEXT", "SPEECH_TEXT"},
+    "visual": {"NATIVE_IMAGE"},
+    "audio": {"NATIVE_AUDIO", "SPEECH_TEXT"},
+    "video": {"NATIVE_VIDEO", "SPEECH_TEXT"},
+}
+
+
+def _modality_delivery(requested: Sequence[str], delivered_items: Sequence[Any]) -> Dict[str, Any]:
+    """Which of the requested modalities reached the reader, judged from what was put into its request."""
+    given = set()
+    for item in delivered_items:
+        metadata = item.metadata or {}
+        forms = set(str(metadata.get("delivered_as") or "").split("+"))
+        channel = metadata.get("m15b_channel")
+        if channel in _CARRIES and forms & _CARRIES[channel]:
+            given.add(channel)
+    missing = sorted(set(requested) - given)
+    return {
+        "requested": sorted(requested),
+        "delivered": sorted(set(requested) & given),
+        "missing": missing,
+        "status": "PARTIAL" if missing else "COMPLETE",
+    }
+
+
+def _is_own_corpus(registry: Optional[CorpusRegistry], scope: str, channel: str) -> bool:
+    """Whether a plan may search ``scope``: one of the operator's own, selectable corpora, of the channel's kind."""
+    if registry is None:
+        return False
+    try:
+        spec = registry.resolve(scope)
+    except CorpusScopeError:
+        return False
+    return spec.serving_role in _OWN_CORPUS_ROLES and spec.modality == _PLAN_CHANNEL_CORPUS[channel]
+
 
 class ProductionMultimodalController:
     """
@@ -873,6 +942,9 @@ class ProductionMultimodalController:
         # "shadow": report whether the answer's figures are in the evidence it
         # cites (telemetry.claim_check); the answer is never changed.  "off".
         self.claim_check = "shadow" if os.environ.get("MMR_CLAIM_CHECK", "off").strip().lower() == "shadow" else "off"
+        # Name evidence E1, E2, … in reader prompts.  Off only to rerun an
+        # experiment that was defined on prompts carrying canonical IDs.
+        self.citation_labels = True
         # Longest spoken recording the audio model is asked about in one piece;
         # a longer one is transcribed and answered from the transcript.
         self.audio_direct_seconds = max(1.0, float(os.environ.get("MMR_AUDIO_DIRECT_SECONDS", "30")))
@@ -884,7 +956,9 @@ class ProductionMultimodalController:
         return str((filters or {}).get("p30c_task") or "").strip().lower()
 
     @staticmethod
-    def _normalize_multimodal_plan(plan: Optional[Dict[str, Any]]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    def _normalize_multimodal_plan(
+        plan: Optional[Dict[str, Any]], registry: Optional[CorpusRegistry] = None
+    ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         """Validate the controller-facing form of the M15-B opt-in plan.
 
         API requests are already Pydantic-validated, but the controller is
@@ -941,11 +1015,18 @@ class ProductionMultimodalController:
                 evaluation_scope = os.environ.get(env_name, "").strip()
                 if evaluation_scope:
                     allowed_scopes[channel].add(evaluation_scope)
+        own_corpora = False
         for channel, scope in scopes.items():
             if channel not in PLAN_CHANNELS or channel not in channels:
                 return None, "M15B_SCOPE_CHANNEL_MISMATCH"
             if scope not in allowed_scopes[channel]:
-                return None, "M15B_UNAUTHORIZED_SCOPE"
+                if not _is_own_corpus(registry, scope, channel):
+                    return None, "M15B_UNAUTHORIZED_SCOPE"
+                own_corpora = True
+        # A channel without a scope searches a shared collection, which has no
+        # place among the operator's own corpora.
+        if own_corpora and set(scopes) != set(channels):
+            return None, "M15B_OWN_CORPUS_PLAN_NEEDS_EVERY_SCOPE"
 
         source_filters = dict(plan.get("source_filters") or {})
         forbidden = {"gold", "ground_truth", "relevant_corpus_ids", "qrels", "answer", "answer_aliases"}
@@ -1161,14 +1242,17 @@ class ProductionMultimodalController:
         dispatch_ledger = DispatchLedger(req_id, total_budget=self.max_model_calls, deadline_at=t_deadline)
         reader_execution: Dict[str, Any] = {}
         selected_corpus = self.corpus_registry.resolve(corpus_scope)
-        audio_corpus_qa = bool(
+        # A text question, or for retrieval alone an attached recording, on an
+        # audio corpus: searched by sound, whether or not an answer is generated.
+        audio_corpus_search = bool(
             corpus_scope
             and selected_corpus.modality == "audio"
-            and not (image or audio or video)
-            and not retrieval_only
+            and not (image or video)
+            and (not audio or retrieval_only)
             and not source_context
             and not multi_modal_plan
         )
+        audio_corpus_qa = audio_corpus_search and not audio and not retrieval_only
         if audio_corpus_qa:
             # An explicit audio corpus plus a text question means retrieve an
             # audio segment with the CLAP text tower and answer from that
@@ -1177,7 +1261,6 @@ class ProductionMultimodalController:
         if prefer_retrieved_audio_for_reader:
             if (
                 (not audio and not audio_corpus_qa)
-                or (audio and str(audio).startswith("data:") and not audio_corpus_qa)
                 or not corpus_scope
                 or selected_corpus.modality != "audio"
                 or retrieval_only
@@ -1189,7 +1272,7 @@ class ProductionMultimodalController:
                     "AUDIO_RAG_SCOPE_INVALID",
                 )
         caller_supplied_evidence = bool(source_context)
-        normalized_plan, plan_error = self._normalize_multimodal_plan(multi_modal_plan)
+        normalized_plan, plan_error = self._normalize_multimodal_plan(multi_modal_plan, self.corpus_registry)
         replay_ids = [str(value).strip() for value in (evidence_replay_ids or []) if str(value).strip()]
         if replay_ids:
             if os.environ.get("MMR_EVIDENCE_REPLAY", "0").strip().lower() not in {"1", "true", "yes", "on"}:
@@ -1399,7 +1482,19 @@ class ProductionMultimodalController:
         # search for the question text happens to return.  What is attached
         # then also decides the route, so the keyword router is not consulted
         # (a benchmark route hint, or an image and audio together, still is).
-        attachment_mode = bool(media.items) and self.attachment_evidence_enabled and not retrieval_only and not source_context
+        # A recording sent to search an audio corpus is a query, not evidence.
+        attachment_mode = (
+            bool(media.items) and self.attachment_evidence_enabled and not retrieval_only and not source_context
+            and not prefer_retrieved_audio_for_reader
+        )
+        # A collection of recordings cannot be searched with a picture or a video.
+        # Answering refuses that further on; a retrieval-only request would
+        # instead fall through to the shared default collections.
+        if (retrieval_only and corpus_scope is not None and not multi_modal_plan
+                and selected_corpus.modality == "audio" and (has_image or has_video)):
+            raise CorpusScopeError(
+                self._unsearchable_corpus(selected_corpus, corpus_scope), "ATTACHMENT_CORPUS_UNSUPPORTED"
+            )
         task_hint = self._task_hint(filters)
         route_by_attachment = attachment_mode and not task_hint and (has_video or not (has_image and has_audio))
         text_only = not (has_image or has_audio or has_video)
@@ -1420,6 +1515,8 @@ class ProductionMultimodalController:
             route, route_reason, activated_channels = ProductionRoute.ABSTAIN, plan_error, []
         elif normalized_plan:
             route, route_reason, activated_channels = self._multimodal_route(normalized_plan)
+        elif prefer_retrieved_audio_for_reader or audio_corpus_search:
+            route, route_reason, activated_channels = ProductionRoute.MINICPM_AUDIO, "AUTHORIZED_AUDIO_SCOPE", ["audio_dense"]
         elif route_by_attachment:
             route, route_reason, activated_channels = ProductionRoute.QWEN_TEXT, "PENDING_ATTACHMENT_ROUTE", []
         elif text_only and not task_hint and (source_context or scope_decides):
@@ -1485,17 +1582,38 @@ class ProductionMultimodalController:
             if scoped_target and (route, activated_channels) != (scoped_target[0], ["visual_dense"]):
                 route, route_reason = scoped_target
                 activated_channels = ["visual_dense"]
-        if audio_corpus_qa and not normalized_plan:
-            route = ProductionRoute.MINICPM_AUDIO
-            route_reason = "AUTHORIZED_AUDIO_SCOPE"
-            activated_channels = ["audio_dense"]
 
         attachment_only = False
         transcription_request = False
+        corpus_searched = False
         if attachment_mode:
-            speech_chunks: List[Any] = []
             if has_audio or has_video:
                 transcription_request = wants_transcription(q_clean)
+            names_corpus = corpus_scope is not None or bool(document_ids)
+            searches = self.attachment_corpus_retrieval == "always" or (
+                self.attachment_corpus_retrieval == "auto" and names_corpus
+            )
+            corpus_channels: List[str] = []
+            if searches:
+                corpus_channels = [c for c in activated_channels if c != "asr"]
+                # An explicitly selected text corpus is complementary context
+                # for an attached image/audio/video. Search that authorized
+                # scope; never substitute the unrelated shared p28f_text pool.
+                if corpus_scope is not None and selected_corpus.modality == "text":
+                    corpus_channels = ["scoped_text"]
+            corpus_searched = any(c not in ("attachment", "asr") for c in corpus_channels)
+            # Decided here, so that a refused request costs no model call.
+            if names_corpus and not corpus_searched and route != ProductionRoute.ABSTAIN and not normalized_plan:
+                if self.attachment_corpus_retrieval == "never" or transcription_request:
+                    telemetry.warnings.append(
+                        f"Corpus '{selected_corpus.scope_id}' was not searched: the request was answered from the attachment only."
+                    )
+                else:
+                    raise CorpusScopeError(
+                        self._unsearchable_corpus(selected_corpus, corpus_scope), "ATTACHMENT_CORPUS_UNSUPPORTED"
+                    )
+            speech_chunks: List[Any] = []
+            if has_audio or has_video:
                 try:
                     speech_chunks = self._inspect_attached_recording(media, transcription_request, query=q_clean)
                 except Exception as exc:
@@ -1513,14 +1631,7 @@ class ProductionMultimodalController:
             elif route_by_attachment:
                 route, route_reason = self._route_for_attachments(q_clean, media, route, route_reason)
             request_channels = ["attachment"] + (["asr"] if speech_chunks else [])
-            names_corpus = corpus_scope is not None or bool(document_ids)
-            if self.attachment_corpus_retrieval == "always" or (self.attachment_corpus_retrieval == "auto" and names_corpus):
-                corpus_channels = [c for c in activated_channels if c != "asr"]
-                # An explicitly selected text corpus is complementary context
-                # for an attached image/audio/video. Search that authorized
-                # scope; never substitute the unrelated shared p28f_text pool.
-                if corpus_scope is not None and selected_corpus.modality == "text":
-                    corpus_channels = ["scoped_text"]
+            if searches:
                 activated_channels = list(dict.fromkeys(request_channels + corpus_channels))
             else:
                 activated_channels = request_channels
@@ -1533,6 +1644,26 @@ class ProductionMultimodalController:
             route, route_reason, activated_channels = ProductionRoute.ABSTAIN, plan_error, []
         elif normalized_plan:
             route, route_reason, activated_channels = self._multimodal_route(normalized_plan)
+        # A corpus built with transcripts is also searched by what was said,
+        # except where an attached recording is itself the search query.
+        if (
+            not normalized_plan
+            and corpus_scope is not None
+            and selected_corpus.modality in ("audio", "video")
+            and selected_corpus.transcript_vector_name
+            and any(channel in ("audio_dense", "visual_dense") for channel in activated_channels)
+            and not (selected_corpus.modality == "audio" and has_audio)
+        ):
+            activated_channels = activated_channels + ["transcript"]
+        if (
+            corpus_scope is not None
+            and selected_corpus.untranscribed_files
+            and any(channel in ("audio_dense", "visual_dense") for channel in activated_channels)
+        ):
+            names = ", ".join(selected_corpus.untranscribed_files[:5])
+            telemetry.warnings.append(
+                f"Speech in {names} was not fully transcribed, so parts of it can only be found by sound or picture."
+            )
         timings.routing_ms = (time.time() - t_route) * 1000.0
 
         telemetry.route_selected = route.value
@@ -1576,6 +1707,8 @@ class ProductionMultimodalController:
         # Handle Immediate Safe Abstention (e.g. native acoustic requested but MiniCPM is offline)
         if route == ProductionRoute.ABSTAIN:
             telemetry.primary_failure_reason = PrimaryFailureReason.SAFE_ABSTENTION.value
+            if route_reason == "M15B_UNSUPPORTED_READER_MODALITY_COMBINATION":
+                telemetry.fallbacks.append("UNSUPPORTED_MODALITY_COMBINATION")
             record_state(RequestLifecycleState.ABSTAINED, {"reason": route_reason})
             return self._build_abstention_response(
                 req_id, query, route_reason,
@@ -1621,6 +1754,8 @@ class ProductionMultimodalController:
         timings.retrieval_audio_ms = retrieval_info.get("audio_ms", 0.0)
         timings.asr_ms = retrieval_info.get("asr_ms", 0.0)
         telemetry.fallbacks.extend(retrieval_info.get("fallbacks", []))
+        if any(c.get("channel") == "local_degraded" for c in candidates):
+            telemetry.fallbacks.append("DOCUMENT_LOCAL_FALLBACK")
         timings.fusion_ms = retrieval_info.get("fusion_ms", 0.0)
         telemetry.retrieval_trace = dict(retrieval_info.get("retrieval_trace") or {})
 
@@ -1930,6 +2065,12 @@ class ProductionMultimodalController:
         telemetry.evidence_budget_used = target_evidence_budget
 
         selection_diagnostics: Dict[str, Any] = {}
+        if "transcript" in activated_channels and not replay_ids:
+            if selected_corpus.modality == "audio":
+                selection_candidates = self._add_spoken_window(selection_candidates, selected_corpus)
+            selection_candidates = arrange_spoken(selection_candidates, target_evidence_budget)
+        elif not normalized_plan and not replay_ids and any(c.get("mixed_corpus") for c in selection_candidates):
+            selection_candidates = arrange_pictured(selection_candidates, target_evidence_budget)
         evidence_items, citations = self._assemble_evidence(
             selection_candidates,
             route,
@@ -2091,6 +2232,7 @@ class ProductionMultimodalController:
         t_gen = time.time()
         record_state(RequestLifecycleState.GENERATING, {"route": route.value})
 
+        temporary_files: List[str] = []  # video excerpts, removed once the reader has answered
         try:
             answer_text, reasoner_meta = self._generate_answer(
                 q_clean, route, evidence_items, remaining_budget(),
@@ -2099,6 +2241,7 @@ class ProductionMultimodalController:
                 context_budget_mode=effective_context_mode if use_context_budget else "E0_CURRENT",
                 dispatch_ledger=dispatch_ledger,
                 execution_observation=reader_execution,
+                temporary_files=temporary_files,
             )
         except DispatchFenceError as exc:
             sync_dispatch_telemetry()
@@ -2108,8 +2251,16 @@ class ProductionMultimodalController:
             telemetry.fallbacks.append(f"INFERENCE_DISPATCH_FENCED:{exc.code}")
             record_state(RequestLifecycleState.FAILED, {"reason": "Inference dispatch policy blocked an additional model call", "dispatch_code": exc.code})
             logger.warning("Inference dispatch fenced for request %s: %s", req_id, exc)
+            # The refused call may be the second try of a reply that ran out of tokens.  Say so: nothing is wrong
+            # with the model, and the incomplete reply is not released.
+            cut = bool(reader_execution.get("completion_length_exhausted"))
+            if cut:
+                telemetry.fallbacks.append("REPLY_CUT_AT_OUTPUT_LIMIT")
             return self._build_abstention_response(
-                req_id, query, "The request reached its authorized inference budget before a supported answer was produced.",
+                req_id, query,
+                "The reader's reply reached its length limit and the request allows no further model call, "
+                "so no answer is released."
+                if cut else "The request reached its authorized inference budget before a supported answer was produced.",
                 StopReason.TOOL_FAILURE, AgentOutcome.FAILED,
                 PrimaryFailureReason.MODEL_ERROR, telemetry, timings, t0_total,
             )
@@ -2126,7 +2277,7 @@ class ProductionMultimodalController:
                 StopReason.TOOL_FAILURE, AgentOutcome.FAILED,
                 PrimaryFailureReason.MODEL_TIMEOUT, telemetry, timings, t0_total,
             )
-        except (MiniCPMOError, ModelUnavailableError) as exc:
+        except (MiniCPMOError, ModelUnavailableError, ConnectionError) as exc:
             sync_dispatch_telemetry()
             timings.generation_ms = (time.time() - t_gen) * 1000.0
             telemetry.timings = timings
@@ -2152,6 +2303,8 @@ class ProductionMultimodalController:
                 StopReason.TOOL_FAILURE, AgentOutcome.FAILED,
                 PrimaryFailureReason.INTERNAL_ERROR, telemetry, timings, t0_total,
             )
+        finally:
+            self._remove_excerpts(temporary_files)
         timings.generation_ms = (time.time() - t_gen) * 1000.0
         sync_dispatch_telemetry()
 
@@ -2179,15 +2332,55 @@ class ProductionMultimodalController:
                 note.update({k: row[k] for k in ("source_text_chars", "delivered_text_chars") if k in row})
             if note:
                 item.metadata["reader_delivery"] = {"status": "PARTIAL", **note}
+        video_items = (reasoner_meta.get("delivered_video") or {}).get("items") or []
+        if video_items:
+            # The retrieved segments give way to the intervals the reader was shown.
+            replaced = set(reasoner_meta["delivered_video"]["replaced"])
+            at = next((i for i, e in enumerate(evidence_items) if e.candidate_id in replaced), len(evidence_items))
+            evidence_items = [e for e in evidence_items if e.candidate_id not in replaced]
+            evidence_items[at:at] = video_items
+            template = next((c for c in citations if str(c.candidate_id or c.evidence_id) in replaced), None)
+            citations = [c for c in citations if str(c.candidate_id or c.evidence_id) not in replaced]
+            if template is not None:
+                citations += [dataclass_replace(
+                    template, citation_id=item.candidate_id, evidence_id=item.evidence_id,
+                    candidate_id=item.candidate_id, citation_token=item.citation_token,
+                    start_timestamp=item.start_timestamp, end_timestamp=item.end_timestamp,
+                ) for item in video_items]
+            telemetry.evidence_candidate_ids = [str(e.candidate_id) for e in evidence_items]
         delivered_items = [e for e in evidence_items if e.candidate_id not in withheld]
         citations = [c for c in citations if str(c.candidate_id or c.evidence_id) not in withheld]
-        if reasoner_meta.get("no_readable_evidence"):
+        if (
+            attachment_mode and (corpus_scope is not None or document_ids) and corpus_searched
+            and all(str(e.source_id) == "request_attachment" for e in delivered_items)
+        ):
+            telemetry.warnings.append(
+                f"Nothing from corpus '{selected_corpus.scope_id}' was given to the reader; only the attachment was."
+            )
+        never_dispatched = answer_text == "INSUFFICIENT_EVIDENCE" and reasoner_meta.get("dispatch_count") == 0
+        if reasoner_meta.get("no_readable_evidence") or never_dispatched:
+            telemetry.temporal_video_handoff = dict(reasoner_meta.get("temporal_video_handoff") or {})
             telemetry.primary_failure_reason = PrimaryFailureReason.RETRIEVAL_INSUFFICIENT.value
             record_state(RequestLifecycleState.ABSTAINED, {"reason": "No selected evidence could be given to the reader"})
+            telemetry.speech_evidence = dict(reasoner_meta.get("speech_evidence") or {})
             return self._build_abstention_response(
-                req_id, query, "The selected evidence could not be presented to the reader.",
+                req_id, query,
+                "No speech was detected in the recording, so what is said in it cannot be reported."
+                if telemetry.speech_evidence.get("status") == NO_SPEECH
+                else "The selected evidence could not be presented to the reader.",
                 StopReason.ABSTENTION_REQUESTED, AgentOutcome.ABSTAINED_NO_EVIDENCE,
                 PrimaryFailureReason.RETRIEVAL_INSUFFICIENT, telemetry, timings, t0_total,
+            )
+
+        if reasoner_meta.get("reader_reply_empty"):
+            # A reader that returned nothing failed; that is not a statement about the evidence.
+            telemetry.primary_failure_reason = PrimaryFailureReason.MODEL_ERROR.value
+            telemetry.fallbacks.append("REASONER_EMPTY_REPLY")
+            record_state(RequestLifecycleState.FAILED, {"reason": "Reasoner returned an empty reply"})
+            return self._build_abstention_response(
+                req_id, query, "The selected reasoner returned an empty response.",
+                StopReason.TOOL_FAILURE, AgentOutcome.FAILED,
+                PrimaryFailureReason.MODEL_ERROR, telemetry, timings, t0_total,
             )
 
         telemetry.reasoner_model = reasoner_meta.get("model", "unknown")
@@ -2198,6 +2391,8 @@ class ProductionMultimodalController:
         telemetry.reader_dispatches = list(reasoner_meta.get("reader_dispatches") or [])
         telemetry.temporal_video_handoff = dict(reasoner_meta.get("temporal_video_handoff") or {})
         telemetry.joint_av_delivery = dict(reasoner_meta.get("joint_av_delivery") or {})
+        telemetry.media_delivery = dict(reasoner_meta.get("media_delivery") or {})
+        telemetry.speech_evidence = dict(reasoner_meta.get("speech_evidence") or {})
         telemetry.reader_provider_call_count = sum(
             int(item.get("provider_call_count", 0) or 0)
             for item in telemetry.reader_dispatches
@@ -2243,6 +2438,9 @@ class ProductionMultimodalController:
             telemetry.fallbacks.append("CALCULATION_NOT_COMPUTED")
         if reasoner_meta.get("answer_reasked"):
             telemetry.fallbacks.append("ANSWER_REASKED_PLAIN")
+        reply_incomplete = bool(reasoner_meta.get("reply_incomplete"))
+        if reply_incomplete:
+            telemetry.fallbacks.append("REPLY_CUT_AT_OUTPUT_LIMIT")
         if reasoner_meta.get("context_overflow_retries"):
             telemetry.fallbacks.append("EVIDENCE_SHORTENED_TO_FIT_CONTEXT")
 
@@ -2265,6 +2463,23 @@ class ProductionMultimodalController:
         telemetry.context_image_candidate_ids = list(reasoner_meta.get("context_image_candidate_ids", []) or [])
         telemetry.context_truncated_candidate_ids = list(reasoner_meta.get("context_truncated_candidate_ids", []) or [])
         telemetry.context_omitted_candidate_ids = list(reasoner_meta.get("context_omitted_candidate_ids", []) or [])
+        if telemetry.reader_physical_dispatch_count and not telemetry.media_delivery:
+            # Text and image routes: what the application put into the request, not what the model used.  Kept on
+            # the evidence, which only an answer releases, so that an abstention names no item.
+            images = {str(i) for i in telemetry.context_image_candidate_ids}
+            omitted = {str(i) for i in telemetry.context_omitted_candidate_ids}
+            for item in delivered_items:
+                if str(item.candidate_id) not in omitted:
+                    forms = [form for form, sent in (("NATIVE_IMAGE", str(item.candidate_id) in images),
+                                                     ("TEXT", bool(str(item.text or "").strip()))) if sent]
+                    if forms:
+                        item.metadata["delivered_as"] = "+".join(forms)
+        if normalized_plan:
+            telemetry.modality_delivery = _modality_delivery(normalized_plan["requested_modalities"], delivered_items)
+            if telemetry.modality_delivery["missing"]:
+                telemetry.fallbacks.append(
+                    "MODALITY_NOT_DELIVERED:" + ",".join(telemetry.modality_delivery["missing"])
+                )
         check_deadline()
 
         # ---------------------------------------------------------------------
@@ -2298,7 +2513,7 @@ class ProductionMultimodalController:
         timings.request_total_ms = (time.time() - t0_total) * 1000.0
         telemetry.timings = timings
 
-        declined = self.honor_model_abstention and declines_to_answer(answer_text)
+        declined = self.honor_model_abstention and declines_to_answer(answer_text, q_clean)
         if declined:
             # The reasoner looked at the evidence and reported that it does not
             # answer the question.  Pass its explanation on as an abstention.
@@ -2317,7 +2532,9 @@ class ProductionMultimodalController:
             telemetry.primary_failure_reason = PrimaryFailureReason.UNSUPPORTED_ANSWER.value
             record_state(RequestLifecycleState.ABSTAINED, {"reason": "Answer unsupported by evidence"})
             return self._build_abstention_response(
-                req_id, query, "The retrieved evidence was insufficient to verify an exact answer.",
+                req_id, query,
+                "The reader's reply reached its length limit before it was complete, so no answer is released."
+                if reply_incomplete else "The retrieved evidence was insufficient to verify an exact answer.",
                 StopReason.ABSTENTION_REQUESTED, AgentOutcome.ABSTAINED_NO_EVIDENCE,
                 PrimaryFailureReason.UNSUPPORTED_ANSWER, telemetry, timings, t0_total
             )
@@ -2925,6 +3142,18 @@ class ProductionMultimodalController:
         }
         return spoken
 
+    @staticmethod
+    def _unsearchable_corpus(corpus: Any, corpus_scope: Optional[str]) -> str:
+        """Why a request with an attachment cannot search the collection it names, and what to do instead."""
+        if corpus_scope is None:
+            return ("document_ids cannot be searched beside an attachment: select the corpus with corpus_scope, "
+                    "or leave out document_ids")
+        if corpus.modality == "audio":
+            return (f"corpus '{corpus.scope_id}' holds recordings: set request_options.prefer_retrieved_audio_for_reader "
+                    "to search it with an attached recording, or leave out corpus_scope to ask about the attachment")
+        return (f"corpus '{corpus.scope_id}' ({corpus.modality}) cannot be searched with this attachment: leave out "
+                "the attachment to ask the corpus, or corpus_scope to ask about the attachment")
+
     def _route_for_attachments(
         self,
         query: str,
@@ -3139,7 +3368,7 @@ class ProductionMultimodalController:
         # acoustic queries intentionally remain on the P29A CLAP path.
         if "asr" in channels and audio:
             t_asr = time.time()
-            channel_hits["asr"] = self._retrieve_asr_candidates(audio, query, top_k=target_k)
+            channel_hits["asr"] = self._retrieve_asr_candidates(audio, query, top_k=target_k, retrieval_info=retrieval_info)
             retrieval_info["asr_ms"] = (time.time() - t_asr) * 1000.0
 
         # 2. Visual Channel
@@ -3159,7 +3388,15 @@ class ProductionMultimodalController:
             )
             retrieval_info["audio_ms"] = (time.time() - t_a) * 1000.0
 
-        # 4. RRF Fusion across activated channels (k=60)
+        # 4. Speech passages.  Last, so that sound or picture wins a tie in rank.
+        if "transcript" in channels and corpus_scope is not None:
+            t_s = time.time()
+            channel_hits["transcript"] = self._retrieve_transcript_channel(
+                query, corpus_scope, filters=filters, top_k=target_k
+            )
+            retrieval_info["text_ms"] = (time.time() - t_s) * 1000.0
+
+        # 5. RRF Fusion across activated channels (k=60)
         t_f = time.time()
         fused_candidates = self._rrf_fusion(channel_hits, k=60)
         retrieval_info["fusion_ms"] = (time.time() - t_f) * 1000.0
@@ -3365,6 +3602,8 @@ class ProductionMultimodalController:
         ):
             missing = missing or ["linked_source"]
         info: Dict[str, Any] = {
+            "fallbacks": [f"RETRIEVAL_CHANNEL_FAILED:{name}" for name, stats in channel_stats.items()
+                          if stats.get("status") in ("FAILED_CLOSED", "SKIPPED_DEADLINE")],
             "raw_count": sum(len(values) for values in channel_hits.values()),
             "fusion_ms": round((time.time() - fusion_started) * 1000.0, 2),
             "multimodal_channel_stats": channel_stats,
@@ -3503,6 +3742,7 @@ class ProductionMultimodalController:
         audio_path: str,
         query: str,
         top_k: int = 20,
+        retrieval_info: Optional[Dict[str, Any]] = None,
     ) -> List[Dict[str, Any]]:
         """Transcribe attached speech audio into stable, auditable candidates."""
         try:
@@ -3516,6 +3756,8 @@ class ProductionMultimodalController:
                 metadata = dict(getattr(chunk, "metadata", {}) or {})
                 if metadata.get("chunker") == "audio_status_fallback":
                     logger.warning("ASR unavailable for %s: %s", audio_path, status)
+                    if retrieval_info is not None:
+                        retrieval_info.setdefault("fallbacks", []).append("ASR_UNAVAILABLE")
                     return []
                 cid = str(getattr(chunk, "chunk_id", "") or "").strip()
                 if not cid:
@@ -3551,6 +3793,8 @@ class ProductionMultimodalController:
             return candidates[:max(1, int(top_k))]
         except Exception as exc:
             logger.warning("ASR track unavailable; preserving text fallback: %s", exc)
+            if retrieval_info is not None:
+                retrieval_info.setdefault("fallbacks", []).append("ASR_UNAVAILABLE")
             return []
 
     def _retrieve_document_candidates(
@@ -3561,6 +3805,7 @@ class ProductionMultimodalController:
         top_k: Optional[int] = None,
         corpus_scope: Optional[str] = None,
         m27_full_fusion_pool: bool = False,
+        search_images: bool = True,
     ) -> List[Dict[str, Any]]:
         """Query the real Qwen dense + BM25 Qdrant document index.
 
@@ -3728,6 +3973,8 @@ class ProductionMultimodalController:
             # top-10 dense/sparse channel union. It adds no search channel or
             # query and leaves the default final-K cut unchanged.
             final = fused[:20] if m27_full_fusion_pool else fused[:query_limit]
+            if search_images and not scope.collapse_by and scope.modality in _PICTURE_AND_TEXT_CORPORA:
+                final = self._add_image_candidates(final, active, query_vector, scope, search_filters)
             if trace_enabled:
                 trace["stage_latency_ms"] = stage_latency
                 trace["final_retrieval"] = {
@@ -3791,6 +4038,7 @@ class ProductionMultimodalController:
             index_filters,
             top_k=top_k,
             corpus_scope=corpus_scope,
+            search_images=False,  # this is a plan's text channel; pictures have a channel of their own
         )
         normalized: List[Dict[str, Any]] = []
         for candidate in candidates:
@@ -3807,6 +4055,23 @@ class ProductionMultimodalController:
             item["retrieval_tracks"] = list(dict.fromkeys([*(item.get("retrieval_tracks") or []), "text"]))
             normalized.append(item)
         return normalized
+
+    def _retrieve_transcript_channel(
+        self,
+        query: str,
+        corpus_scope: str,
+        filters: Optional[Dict[str, Any]] = None,
+        top_k: int = 20,
+    ) -> List[Dict[str, Any]]:
+        """The recognised speech of one audio or video corpus, searched as text."""
+        scope = self.corpus_registry.resolve(corpus_scope)
+        if not scope.transcript_vector_name:
+            return []
+        index_filters = {key: value for key, value in (filters or {}).items() if key != "p30c_task"}
+        return self._retrieve_qdrant_media(
+            query, scope.collection_name, "transcript", top_k=top_k,
+            vector_name=scope.transcript_vector_name, filters=index_filters,
+        )
 
     def _retrieve_media_visual_channel(
         self,
@@ -3960,6 +4225,78 @@ class ProductionMultimodalController:
             )
             rows.append(row)
         return rows
+
+    def _add_image_candidates(
+        self, candidates: List[Dict[str, Any]], collection: str, query_vector: Any, scope: Any,
+        filters: Dict[str, Any],
+    ) -> List[Dict[str, Any]]:
+        """Give the images of a corpus that mixes them with text a bounded place in the candidate pool.
+
+        One vector for a short passage matches a written question better than one for an image does, so passages
+        and tables can fill the whole pool.  The best few images are searched on their own and put before the
+        reranker, which judges them; ``arrange_pictured`` then decides whether one of them is evidence.
+        """
+        written = [c for c in candidates if str(c.get("modality") or "").upper() in ("TEXT", "TABLE")]
+        pictured = sum(str(c.get("modality") or "").upper() == "IMAGE" for c in candidates)
+        if not written or "modality" in filters:
+            return candidates
+        if pictured < _IMAGE_POOL:
+            found = self._query_qdrant(
+                collection, query_vector, scope.dense_vector_name, _IMAGE_POOL, {**filters, "modality": "IMAGE"}, "dense"
+            )
+            known = {canonical_candidate_id(c) for c in candidates}
+            new = [c for c in found if canonical_candidate_id(c) not in known]
+            if new:  # the pool stays within what the reranker reads; the lowest ranked passages make room
+                candidates = candidates[: max(0, self.max_reranked_candidates - len(new))] + new
+        for candidate in candidates:
+            candidate["mixed_corpus"] = True
+        return candidates
+
+    def _add_spoken_window(self, candidates: List[Dict[str, Any]], scope: Any) -> List[Dict[str, Any]]:
+        """Fetch the sound segment that holds most of the most relevant speech passage, when the search did not.
+
+        One filtered read by file and time: no vector search and no model call.  If it fails the candidates are
+        returned as they were.
+        """
+        passage = passage_without_its_sound(candidates)
+        if passage is None:
+            return candidates
+        start, end = (value / 1000.0 for value in candidate_milliseconds(passage))
+        collection = scope.collection_name
+        try:
+            from qdrant_client import models
+
+            def equals(key: str, value: Any) -> Any:
+                return models.FieldCondition(key=key, match=models.MatchValue(value=value))
+
+            wanted = models.Filter(
+                must=[
+                    *(equals(key, value) for key, value in (getattr(scope, "required_payload", None) or {}).items()),
+                    equals("source_id", passage.get("source_id")),
+                    models.FieldCondition(key="start_timestamp", range=models.Range(lt=end)),
+                    models.FieldCondition(key="end_timestamp", range=models.Range(gt=start)),
+                ],
+                must_not=[equals("evidence_kind", TRANSCRIPT_KIND)],
+            )
+            points, _ = self._ensure_document_search_engine(collection).client.scroll(
+                collection_name=collection, scroll_filter=wanted, limit=8, with_payload=True, with_vectors=False,
+            )
+            windows = [
+                self._payload_to_candidate(
+                    dict(point.payload or {}), 0.0, "spoken_window", len(candidates) + 1,
+                    point_id=point.id, collection=collection,
+                )
+                for point in points
+            ]
+        except ExecutionStopped:
+            raise
+        except Exception as exc:
+            logger.warning("The recording segment of a speech passage could not be read: %s", exc)
+            return candidates
+        known = {canonical_candidate_id(c) for c in candidates}
+        fuller = [w for w in windows if canonical_candidate_id(w) not in known
+                  and overlap_ms(w, passage) > held_ms(candidates, passage)]
+        return [*candidates, max(fuller, key=lambda w: overlap_ms(w, passage))] if fuller else candidates
 
     def _ensure_document_search_engine(self, collection: Optional[str] = None) -> Any:
         """Create the Qdrant-backed engine only when a retrieval path needs it."""
@@ -4699,8 +5036,9 @@ class ProductionMultimodalController:
         if not rerank_payload:
             logger.info("Reranker input unsupported for all %d candidates; preserving RRF order", len(unsupported))
             for candidate in target_candidates:
-                candidate["rerank_status"] = "FALLBACK_UNSUPPORTED_INPUT"
-            return target_candidates, True, "FALLBACK_UNSUPPORTED_INPUT"
+                candidate["rerank_status"] = "NOT_RERANKABLE"
+            # No candidate has text or a picture the reranker can judge, so none is asked and nothing failed.
+            return target_candidates, False, "NOT_RERANKABLE"
 
         cache_key = None
         if self._rerank_cache_enabled(image_mode, reranker_bypass_mode):
@@ -4917,6 +5255,12 @@ class ProductionMultimodalController:
             ev_id = canonical.candidate_id
             source = canonical.source_document_id or canonical.candidate_id
             page = canonical.page_number
+            file_name = None
+            if canonical.modality in _NAMED_BY_FILE:
+                # A recording or video is named by its file; its ID says nothing to a reader of the citation.
+                named = (c.get("source_name") or canonical.metadata.get("source_name")
+                         or canonical.metadata.get("asset_filename"))
+                file_name = Path(str(named)).name if named else None
             start_ts = canonical.start_ms / 1000.0 if canonical.start_ms is not None else None
             end_ts = canonical.end_ms / 1000.0 if canonical.end_ms is not None else None
 
@@ -4955,7 +5299,7 @@ class ProductionMultimodalController:
                 evidence_id=ev_id,
                 candidate_id=canonical.candidate_id,
                 source_id=source,
-                source_name=source,
+                source_name=file_name or source,
                 modality=canonical.modality,
                 text=canonical.text or "",
                 page_number=page,
@@ -4977,7 +5321,8 @@ class ProductionMultimodalController:
             cit = EvidenceCitation(
                 citation_id=canonical.candidate_id,
                 evidence_id=ev_id,
-                source_name=source,
+                source_name=file_name or source,
+                stable_source_id=source if file_name else None,
                 page=page,
                 start_timestamp=start_ts,
                 end_timestamp=end_ts,
@@ -5059,6 +5404,7 @@ class ProductionMultimodalController:
         context_budget_mode: str = "E0_CURRENT",
         dispatch_ledger: Optional[DispatchLedger] = None,
         execution_observation: Optional[Dict[str, Any]] = None,
+        temporary_files: Optional[List[str]] = None,
     ) -> Tuple[str, Dict[str, Any]]:
         """
         Dispatches generation to the designated model:
@@ -5067,6 +5413,7 @@ class ProductionMultimodalController:
         """
         t0 = time.time()
         media_removed = self._authorize_evidence_media(evidence)
+        evidence = for_prompt(evidence)  # after the media check, which edits the items themselves
         try:
             provider_receipt_hook = ProviderAttemptReceiptHook.from_environment()
         except ReceiptError as exc:
@@ -5367,6 +5714,9 @@ class ProductionMultimodalController:
             source_component_count = 0
             for source_index, ev in enumerate(evidence):
                 original_text = (ev.text or "").strip()
+                if original_text and is_transcript(ev):
+                    original_text = (f"Speech recognised in {ev.source_name}, {ev.start_timestamp:.1f}–"
+                                     f"{ev.end_timestamp:.1f} s: \"{original_text}\"")
                 evidence_text = original_text
                 if not evidence_text and (ev.metadata or {}).get("attachment_placeholder"):
                     evidence_text = str(ev.metadata["attachment_placeholder"])
@@ -5378,6 +5728,11 @@ class ProductionMultimodalController:
                 if len(evidence_text) > max_chars_per_evidence:
                     evidence_text = evidence_text[:max_chars_per_evidence].rstrip() + " …[evidence_text_truncated]"
                     truncated = True
+                candidate_id = str(ev.candidate_id)
+                document = ev.source_id or ev.source_name
+                if handles is not None and str(document) == candidate_id:  # no document of its own
+                    document = (ev.source_name if str(ev.source_name) != candidate_id
+                                else handles.label(candidate_id))
                 source_context = bool((ev.metadata or {}).get("source_context"))
                 component_summary = (ev.metadata or {}).get("source_context_component_summary")
                 if isinstance(component_summary, dict):
@@ -5399,7 +5754,7 @@ class ProductionMultimodalController:
                     structured_lines = [
                         "<SOURCE_DOCUMENT>",
                         f"source_index: {source_index}",
-                        f"authorized_source_id: {ev.source_id or ev.source_name}",
+                        f"authorized_source_id: {document}",
                         f"component_count: {len(components)}",
                     ]
                     for component_index, component in enumerate(components):
@@ -5437,9 +5792,9 @@ class ProductionMultimodalController:
                 ev_blocks.append(
                     "\n".join([
                         "<EVIDENCE>",
-                        f"citation_id: {ev.citation_token or f'[{ev.candidate_id}]'}",
-                        f"candidate_id: {ev.candidate_id}",
-                        f"document: {ev.source_id or ev.source_name}",
+                        f"citation_id: {handles.token(candidate_id) if handles else ev.citation_token or f'[{ev.candidate_id}]'}",
+                        f"candidate_id: {handles.label(candidate_id) if handles else ev.candidate_id}",
+                        f"document: {document}",
                         f"page: {ev.page_number if ev.page_number is not None else 'n/a'}",
                         f"modality: {ev.modality}",
                         *([f"time: {ev.start_timestamp:.3f}s–{ev.end_timestamp:.3f}s"] if ev.start_timestamp is not None or ev.end_timestamp is not None else []),
@@ -5467,10 +5822,11 @@ class ProductionMultimodalController:
             last_evidence_pack_observation["text_packaging_elapsed_ms"] = round(elapsed_ms, 3)
             return "\n\n".join(ev_blocks)
 
-        # What the Qwen routes can give their reader, decided before anything is
-        # worded or offered for citation.  The MiniCPM routes and the opt-in
-        # context packager choose their own representation.
+        # What the reader can be given, decided before anything is worded or
+        # offered for citation.  The opt-in context packager chooses its own
+        # representation.
         delivery: Optional[ReaderDelivery] = None
+        handles: Optional[CitationHandles] = None  # short prompt labels for the delivered IDs
         selected_evidence = evidence
         if context_budget_mode == "E0_CURRENT" and route in (
             ProductionRoute.QWEN_TEXT, ProductionRoute.QWEN_IMAGE, ProductionRoute.ASR_QWEN
@@ -5488,6 +5844,106 @@ class ProductionMultimodalController:
                 image_cap=min(image_cap, getattr(self, "max_image_pages", 5)),
             )
             evidence = delivery.evidence
+
+        minicpm_route = route in (
+            ProductionRoute.MINICPM_AUDIO, ProductionRoute.MINICPM_AV, ProductionRoute.MULTIMODAL_TEMPORAL
+        )
+        native: Optional[NativeDelivery] = None
+        temporal_handoff_meta: Dict[str, Any] = {}
+        joint_av_meta: Dict[str, Any] = {}
+        excerpt_clip: Optional[TemporalVideoHandoff] = None
+        delivered_video: Dict[str, Any] = {}
+        joint_av_enabled = False
+        if minicpm_route:
+            # One recording or video per call: only what is in it can be cited.
+            temporal_handoff_enabled = os.environ.get("MMR_TEMPORAL_VIDEO_HANDOFF", "1").strip().lower() in {"1", "true", "yes", "on"}
+            joint_av_enabled = os.environ.get("MMR_NATIVE_JOINT_AV", "0").strip().lower() in {"1", "true", "yes", "on"}
+            max_intervals = max(1, int(os.environ.get("MMR_TEMPORAL_HANDOFF_MAX_INTERVALS", "4")))
+            max_total_s = float(os.environ.get("MMR_TEMPORAL_HANDOFF_MAX_SECONDS", "60"))
+            native = plan_native_delivery(
+                evidence,
+                takes_video=route != ProductionRoute.MINICPM_AUDIO,
+                input_audio=input_audio,
+                input_video=input_video,
+                attachments_are_evidence=getattr(self, "attachment_evidence_enabled", True),
+                retrieved_audio_only=prefer_retrieved_audio_for_reader,
+                # The excerpt writer keeps no sound, so the joint path gets the source.
+                excerpt_video=temporal_handoff_enabled and not joint_av_enabled,
+                max_intervals=max_intervals,
+                max_total_s=max_total_s,
+            )
+            temporal_handoff_meta = {
+                "enabled": temporal_handoff_enabled,
+                "status": "DISABLED" if not temporal_handoff_enabled else "NOT_APPLIED",
+                "reason": "DISABLED_BY_SETTING" if not temporal_handoff_enabled else (
+                    "ATTACHED_VIDEO_SENT_WHOLE" if native.kind == "video" and input_video else "NO_VIDEO_INTERVAL"
+                ),
+            }
+            joint_av_meta = {
+                "enabled": joint_av_enabled,
+                "status": "DISABLED" if not joint_av_enabled else "NOT_APPLIED",
+                "reason": "OPT_IN_DISABLED" if not joint_av_enabled else "NO_VIDEO_SOURCE",
+            }
+            if temporal_handoff_enabled and joint_av_enabled:
+                # The current temporal handoff writer is visual-only.  Do not
+                # feed its silent clip to the explicit joint path; preserve
+                # the source audio and record the incompatibility instead.
+                temporal_handoff_meta = {
+                    "enabled": True,
+                    "status": "REFUSED",
+                    "reason": "JOINT_AV_REQUIRES_SOURCE_AUDIO",
+                }
+            if native.excerpt:
+                kept = os.environ.get("MMR_TEMPORAL_HANDOFF_DIR")
+                try:
+                    excerpt_clip = prepare_temporal_handoff_from_evidence(
+                        native.excerpt,
+                        input_video=None,
+                        workdir=Path(kept or str(ROOT / "data" / "temporal_handoff")),
+                        allowed_roots=list(getattr(getattr(self, "media_settings", None), "roots", []) or []),
+                        # No more than the video model reads, or it would skip some of them.
+                        max_frames=max(1, min(self.max_sampled_video_frames, int(
+                            os.environ.get("MMR_TEMPORAL_HANDOFF_MAX_FRAMES", str(self.max_sampled_video_frames))))),
+                        max_intervals=max_intervals,
+                        max_total_s=max_total_s,
+                    )
+                    temporal_handoff_meta = excerpt_clip.to_dict()
+                    temporal_handoff_meta["enabled"] = True
+                    if not kept and temporary_files is not None:
+                        temporary_files.append(excerpt_clip.clip_path)
+                    native = without_unseen(native, excerpt_clip.frame_times_s)
+                except (TemporalHandoffError, OSError, ValueError) as exc:
+                    # Never fall back to handing the reader the whole source.
+                    native = without_excerpt(native, "VIDEO_EXCERPT_FAILED")
+                    temporal_handoff_meta = {
+                        "enabled": True,
+                        "status": "REFUSED",
+                        "reason": type(exc).__name__,
+                        "detail": str(exc),
+                    }
+            if native.kind == "video" and not (input_video and str(native.path) == str(input_video)):
+                # A video is cited by the time the reader is shown, not by a retrieved segment inside it.
+                if excerpt_clip is not None:
+                    native, replaced, delivered = as_delivered(
+                        native, excerpt_clip.intervals, excerpt_clip.source_duration_s,
+                        excerpt_clip.interval_frame_counts)
+                elif native.path:
+                    try:
+                        length = video_duration(Path(native.path))
+                    except (TemporalHandoffError, OSError, ValueError):
+                        length = 0.0
+                    native, replaced, delivered = as_delivered(native, [(0.0, length)] if length > 0 else [], length)
+                else:
+                    replaced, delivered = [], []
+                if delivered:
+                    delivered_video = {"replaced": replaced, "items": delivered}
+            sent_ids = set(native.media_ids)
+            for item in native.evidence:
+                form = (f"NATIVE_{native.kind.upper()}" if str(item.candidate_id) in sent_ids and not is_transcript(item)
+                        else "SPEECH_TEXT" if is_transcript(item) else "TEXT")
+                item.metadata["delivered_as"] = form
+            delivery = native
+            evidence = native.evidence
         delivery_record: Dict[str, Any] = {}
 
         def note_delivery(prompt: Optional[str] = None, media_ids: Sequence[str] = ()) -> None:
@@ -5517,6 +5973,7 @@ class ProductionMultimodalController:
         if selected_evidence and not evidence:
             return "INSUFFICIENT_EVIDENCE", {
                 "reader_delivery": delivery_record,
+                "temporal_video_handoff": temporal_handoff_meta,
                 "no_readable_evidence": True,
                 "reader_physical_dispatch_count": 0,
                 "dispatch_count": 0,
@@ -5525,9 +5982,6 @@ class ProductionMultimodalController:
         ev_text = pack_evidence(12000)
         allowed_tokens = [ev.citation_token or f"[{ev.candidate_id}]" for ev in evidence]
         allowed_token_text = ", ".join(allowed_tokens)
-        minicpm_route = route in (
-            ProductionRoute.MINICPM_AUDIO, ProductionRoute.MINICPM_AV, ProductionRoute.MULTIMODAL_TEMPORAL
-        )
         typed_contract_enabled = (
             os.environ.get("MMR_READER_TYPED_CONTRACT", "").strip().lower()
             == CONTRACT_ANSWER_CITATIONS
@@ -5574,7 +6028,8 @@ class ProductionMultimodalController:
         prompt_kind = self._choose_answer_prompt(query, route, selected_evidence, ev_text)
         if typed_contract_enabled:
             prompt_kind = answer_prompts.GROUNDED
-        elif prefer_retrieved_audio_for_reader and minicpm_route and evidence:
+        elif (prefer_retrieved_audio_for_reader and minicpm_route and evidence
+              and not any(is_transcript(item) for item in evidence)):
             # The selected corpus recording is the MiniCPM answer input in
             # this explicit opt-in mode. Keep the audio question in the
             # attachment prompt family instead of wrapping it in the generic
@@ -5584,7 +6039,23 @@ class ProductionMultimodalController:
             prompt_kind = answer_prompts.GROUNDED  # the opt-in context packager keeps its own wording
         if delivery is not None and delivery.handed_over and prompt_kind == answer_prompts.TABLE:
             prompt_kind = answer_prompts.GROUNDED  # the vision reader is not asked for working lines
-        answer_tokens = self._answer_tokens(prompt_kind, allowed_tokens)
+        # The prompt family and the reply budget are decided from the canonical
+        # IDs, so that labelling changes the names in the prompt and nothing else.
+        canonical_tokens = allowed_tokens
+        answer_tokens = self._answer_tokens(prompt_kind, canonical_tokens)
+        # The opt-in typed contract, evidence handles and context packager name
+        # evidence their own way and keep it.
+        if (getattr(self, "citation_labels", True) and not typed_contract_enabled and not m18b_handle_requested
+                and (minicpm_route or context_budget_mode == "E0_CURRENT")):
+            handles = CitationHandles.for_evidence(
+                [str(item.candidate_id) for item in evidence],
+                [query, *(part for item in evidence for part in (
+                    item.text, item.source_name, (item.metadata or {}).get("attachment_placeholder")))],
+            )
+            if handles is not None:
+                ev_text = pack_evidence(12000)
+                allowed_tokens = [handles.token(str(item.candidate_id)) for item in evidence]
+                allowed_token_text = ", ".join(allowed_tokens)
         if typed_contract_enabled:
             prompt_content = answer_prompts.typed_answer_citation_prompt(
                 query,
@@ -5659,10 +6130,16 @@ class ProductionMultimodalController:
         def invoke_reader(prompt: str, media_items: List[Any], tokens: int, *, step_id: str, reason: str, parent_dispatch_id: Optional[str] = None):
             from src.gateway.native_media_integrity import guard_reader_media
             guard_reader_media(evidence,media_items)
+            # The vision reader is told again to label what it answered from.  The
+            # rule follows the route, not the files attached to one dispatch.
+            to_vision = route == ProductionRoute.QWEN_IMAGE or bool(delivery is not None and delivery.handed_over)
+            if handles is not None and to_vision and prompt_kind == answer_prompts.GROUNDED:
+                prompt = f"{prompt}\n\n{answer_prompts.IMAGE_LABEL_REMINDER}"
             note_delivery(prompt, list(delivery.media_ids) if delivery is not None else [])
             if route == ProductionRoute.QWEN_IMAGE:
                 from src.gateway.source_binding import bind_native_sources
-                prompt = bind_native_sources(prompt, media_items, evidence)
+                prompt = bind_native_sources(prompt, media_items, evidence,
+                                             label=handles.label if handles else str)
             # The primary answer and an explicitly authorized repair are
             # distinct logical stages.  This preserves the existing bounded
             # repair behavior while preventing an accidental second dispatch
@@ -5686,17 +6163,18 @@ class ProductionMultimodalController:
             )
             def outbound():
                 reader_record['dispatch_started'] = True
-                return run_with_provider_receipt(
-                    call=lambda: self.gateway.generate(**{
-                        'prompt':prompt,'media':media_items,'max_tokens':tokens,'temperature':0.0,
-                        **({'response_format':typed_format} if typed_format is not None else {}),
-                    }),
-                    prompt=prompt,
-                    media_items=media_items,
-                    tokens=tokens,
-                    step_id=f"{stage_id}:{step_id}",
-                    reason=reason,
-                )
+                with dispatching(handles):
+                    return run_with_provider_receipt(
+                        call=lambda: self.gateway.generate(**{
+                            'prompt':prompt,'media':media_items,'max_tokens':tokens,'temperature':0.0,
+                            **({'response_format':typed_format} if typed_format is not None else {}),
+                        }),
+                        prompt=prompt,
+                        media_items=media_items,
+                        tokens=tokens,
+                        step_id=f"{stage_id}:{step_id}",
+                        reason=reason,
+                    )
 
             def preserve_execution():
                 if execution_observation is None:
@@ -5756,6 +6234,7 @@ class ProductionMultimodalController:
             )
             reader_record = None
             if fingerprint_prompt is not None:
+                note_delivery(fingerprint_prompt, list(delivery.media_ids) if delivery is not None else [])
                 reader_record = record_reader_fingerprint(
                     fingerprint_prompt,
                     fingerprint_media,
@@ -5766,14 +6245,15 @@ class ProductionMultimodalController:
                 if reader_record is not None:
                     reader_record["dispatch_started"] = True
             def outbound_minicpm():
-                return run_with_provider_receipt(
-                    call=fn,
-                    prompt=fingerprint_prompt or "",
-                    media_items=fingerprint_media,
-                    tokens=answer_tokens,
-                    step_id=step_id,
-                    reason=reason,
-                )
+                with dispatching(handles):
+                    return run_with_provider_receipt(
+                        call=fn,
+                        prompt=fingerprint_prompt or "",
+                        media_items=fingerprint_media,
+                        tokens=answer_tokens,
+                        step_id=step_id,
+                        reason=reason,
+                    )
             try:
                 result, record = ledger.invoke(
                     "perception_or_reader",
@@ -5798,6 +6278,9 @@ class ProductionMultimodalController:
         def finish_inner(raw_answer: str, meta: Dict[str, Any], complete: bool = True) -> Tuple[str, Dict[str, Any]]:
             """Turn the reasoner's reply into the answer text and record how it was made."""
             answer = raw_answer.strip()
+            meta["reader_reply_empty"] = not answer
+            if handles is not None:
+                answer = handles.restore(answer)  # canonical IDs from here on
             meta["answer_prompt"] = prompt_kind
             meta["typed_contract"] = {
                 "enabled": typed_contract_enabled,
@@ -5958,6 +6441,8 @@ class ProductionMultimodalController:
                         # released merely because it names an authorized source.
                         answer = ""
                 if source_context_table and answer:
+                    if handles is not None:  # a bare label at the end, as for a bare ID
+                        answer = handles.restore(bracket_terminal_known_citation(answer, handles.labels))
                     answer = bracket_terminal_known_citation(
                         answer,
                         [str(item.candidate_id) for item in evidence if item.candidate_id],
@@ -6007,15 +6492,11 @@ class ProductionMultimodalController:
                     "If uncertain, say insufficient evidence and still cite the audio or video evidence used. "
                     "Do not invent citation IDs."
                 )
-            retrieved_audio_path = next(
-                (e.metadata.get("audio_path") for e in evidence if e.metadata.get("audio_path") and Path(str(e.metadata["audio_path"])).exists()),
-                None,
-            )
+            audio_path = native.path if native.kind == "audio" else None
             if prefer_retrieved_audio_for_reader:
                 # An audio attachment can be a CLAP search cue rather than
                 # reader evidence.  In this explicitly opted-in mode, dispatch
                 # only a selected corpus asset that passed the media-root gate.
-                audio_path = retrieved_audio_path
                 if not audio_path:
                     return "INSUFFICIENT_EVIDENCE", {
                         "audio_evidence_delivery": {
@@ -6025,71 +6506,44 @@ class ProductionMultimodalController:
                         "reader_physical_dispatch_count": 0,
                         "dispatch_count": 0,
                     }
-                minicpm_prompt += (
-                    "\n\nThe attached recording is the selected, authorized corpus audio and is the answer evidence. "
-                    "Do not use the separate audio search cue as answer evidence."
-                )
-            else:
-                audio_path = input_audio if input_audio and Path(input_audio).exists() else retrieved_audio_path
-            video_path = input_video if input_video and Path(input_video).exists() else next(
-                (e.metadata.get("video_path") for e in evidence if e.metadata.get("video_path") and Path(str(e.metadata["video_path"])).exists()),
-                None,
-            )
-            temporal_handoff_enabled = os.environ.get("MMR_TEMPORAL_VIDEO_HANDOFF", "0").strip().lower() in {"1", "true", "yes", "on"}
-            joint_av_enabled = os.environ.get("MMR_NATIVE_JOINT_AV", "0").strip().lower() in {"1", "true", "yes", "on"}
-            temporal_handoff_meta: Dict[str, Any] = {
-                "enabled": temporal_handoff_enabled,
-                "status": "DISABLED" if not temporal_handoff_enabled else "NOT_APPLIED",
-                "reason": "OPT_IN_DISABLED" if not temporal_handoff_enabled else "NO_VIDEO_INTERVAL",
-            }
-            joint_av_meta: Dict[str, Any] = {
-                "enabled": joint_av_enabled,
-                "status": "DISABLED" if not joint_av_enabled else "NOT_APPLIED",
-                "reason": "OPT_IN_DISABLED" if not joint_av_enabled else "NO_VIDEO_SOURCE",
-            }
-            reader_video_path = video_path
-            if temporal_handoff_enabled and joint_av_enabled:
-                # The current temporal handoff writer is visual-only.  Do not
-                # feed its silent clip to the explicit joint path; preserve
-                # the source audio and record the incompatibility instead.
-                temporal_handoff_meta = {
-                    "enabled": True,
-                    "status": "REFUSED",
-                    "reason": "JOINT_AV_REQUIRES_SOURCE_AUDIO",
+                if any(is_transcript(item) for item in evidence):
+                    attached = next(item for item in evidence if str(item.candidate_id) in set(native.media_ids))
+                    span = (f", {attached.start_timestamp:.1f}–{attached.end_timestamp:.1f} s"
+                            if attached.start_timestamp is not None and attached.end_timestamp is not None else "")
+                    minicpm_prompt += (
+                        f"\n\nThe attached recording is {attached.source_name}{span}, "
+                        f"cited as {handles.token(str(attached.candidate_id)) if handles else attached.citation_token}: "
+                        "use it for how it sounds. "
+                        "Speech passages in the evidence are recognised speech: use them for what was said. "
+                        "Each names its own recording and time, which may not be the attached one."
+                    )
+                else:
+                    minicpm_prompt += (
+                        "\n\nThe attached recording is the selected, authorized corpus audio and is the answer evidence. "
+                        "Do not use the separate audio search cue as answer evidence."
+                    )
+            speech = speech_evidence(query, audio_path, evidence) if audio_path else {}
+            if speech.get("status") == NO_SPEECH:
+                return "INSUFFICIENT_EVIDENCE", {
+                    "speech_evidence": speech,
+                    "reader_physical_dispatch_count": 0,
+                    "dispatch_count": 0,
                 }
-            if temporal_handoff_enabled and not joint_av_enabled and route in (ProductionRoute.MINICPM_AV, ProductionRoute.MULTIMODAL_TEMPORAL) and video_path:
-                # The default production contract remains full-source video.
-                # This branch is a bounded, explicit opt-in and never changes
-                # retrieval, evidence selection, or the one-call reader cap.
-                try:
-                    handoff = prepare_temporal_handoff_from_evidence(
-                        evidence,
-                        input_video=input_video,
-                        workdir=Path(os.environ.get("MMR_TEMPORAL_HANDOFF_DIR", str(ROOT / "data" / "temporal_handoff"))),
-                        allowed_roots=list(getattr(getattr(self, "media_settings", None), "roots", []) or []),
-                        max_frames=max(1, int(os.environ.get("MMR_TEMPORAL_HANDOFF_MAX_FRAMES", str(self.max_sampled_video_frames)))),
-                        max_intervals=max(1, int(os.environ.get("MMR_TEMPORAL_HANDOFF_MAX_INTERVALS", "4"))),
-                        max_total_s=float(os.environ.get("MMR_TEMPORAL_HANDOFF_MAX_SECONDS", "60")),
-                    )
-                    reader_video_path = handoff.clip_path
-                    temporal_handoff_meta = handoff.to_dict()
-                    temporal_handoff_meta["enabled"] = True
-                    minicpm_prompt = (
-                        f"{minicpm_prompt}\n\n"
-                        "The attached video is a bounded temporal excerpt selected from the authorized evidence. "
-                        "Use only this excerpt; do not infer unseen source content. The application manifest maps "
-                        "each delivered frame to its original source timestamp."
-                    )
-                except (TemporalHandoffError, OSError, ValueError) as exc:
-                    # Never silently fall back to handing the full source to
-                    # the reader after an explicit temporal handoff failed.
-                    reader_video_path = None
-                    temporal_handoff_meta = {
-                        "enabled": True,
-                        "status": "REFUSED",
-                        "reason": type(exc).__name__,
-                        "detail": str(exc),
-                    }
+            reader_video_path = native.path if native.kind == "video" else None
+            if excerpt_clip is not None:
+                reader_video_path = excerpt_clip.clip_path
+                minicpm_prompt = (
+                    f"{minicpm_prompt}\n\n"
+                    "The attached video is a bounded temporal excerpt selected from the authorized evidence. "
+                    "Use only this excerpt; do not infer unseen source content. "
+                    + excerpt_note(Path(excerpt_clip.source_path).name, excerpt_clip.intervals,
+                                   excerpt_clip.interval_frame_counts)
+                )
+            if reader_video_path and not joint_av_enabled:
+                minicpm_prompt += (
+                    "\n\nYou are shown frames only and hear no sound. What was said is known only from speech "
+                    "passages in the evidence, if there are any."
+                )
             if route == ProductionRoute.MINICPM_AUDIO and audio_path:
                 res, _ = invoke_minicpm(lambda: self.minicpm.generate_audio(minicpm_prompt, audio_path=audio_path, max_new_tokens=answer_tokens, temperature=0.0), step_id="minicpm_audio", reason="authorized_audio_perception_or_answer", fingerprint_prompt=minicpm_prompt, fingerprint_media=(audio_path,))
             elif route in (ProductionRoute.MINICPM_AV, ProductionRoute.MULTIMODAL_TEMPORAL) and joint_av_enabled and reader_video_path:
@@ -6165,6 +6619,12 @@ class ProductionMultimodalController:
                 "temporal_video_handoff": temporal_handoff_meta,
                 "joint_av_delivery": joint_av_meta,
                 "native_route_text_only": native_route_text_only,
+                "speech_evidence": speech,
+                "delivered_video": delivered_video,
+                "media_delivery": self._media_delivery_record(
+                    native, evidence, excerpt_clip,
+                    attached=(input_audio, input_video), sound=joint_av_enabled and bool(reader_video_path),
+                ),
             }
             return finish(ans, meta)
 
@@ -6318,7 +6778,7 @@ class ProductionMultimodalController:
                 # the plain form instead of withholding an answerable question.
                 prompt_kind = answer_prompts.GROUNDED
                 prompt_content = answer_prompts.grounded_prompt(query, ev_text, allowed_tokens, concise=concise_answer_contract)
-                answer_tokens = self._answer_tokens(prompt_kind, allowed_tokens)
+                answer_tokens = self._answer_tokens(prompt_kind, canonical_tokens)
                 result, repair_record = invoke_reader(
                     prompt_content,
                     media[: self.max_image_pages],
@@ -6362,6 +6822,7 @@ class ProductionMultimodalController:
                 "context_truncated_candidate_ids": [item.candidate_id for item in context_package.blocks if item.truncated] if context_package else [],
                 "context_omitted_candidate_ids": context_package.omitted_candidate_ids if context_package else [],
                 "answer_reasked": reasked,
+                "reply_incomplete": getattr(result, "finish_reason", "stop") == "length",
                 "evidence_format": evidence_format,
                 "native_evidence_packaging": {
                     "enabled": bool(native_evidence_packaging_enabled and context_package is None and route == ProductionRoute.QWEN_IMAGE),
@@ -6380,6 +6841,51 @@ class ProductionMultimodalController:
                     if m18b_handle_registry is not None else [],
                 }
             return finish(ans, meta, complete=getattr(result, "finish_reason", "stop") != "length")
+
+    @staticmethod
+    def _media_delivery_record(
+        native: Optional["NativeDelivery"], evidence: Sequence[Any], clip: Optional["TemporalVideoHandoff"],
+        attached: Tuple[Optional[str], Optional[str]], sound: bool,
+    ) -> Dict[str, Any]:
+        """Which recording or video went to the reader, in what form, and which speech went as text."""
+        if native is None:
+            return {}
+        record: Dict[str, Any] = {}
+        passages = [str(item.candidate_id) for item in evidence if is_transcript(item)]
+        forms = [{"candidate_id": str(item.candidate_id), "form": item.metadata["delivered_as"]}
+                 for item in evidence if (item.metadata or {}).get("delivered_as")]
+        if forms:
+            record["reader_inputs"] = forms
+        if passages:
+            record["speech_passages_as_text"] = passages
+        if not native.path:
+            return record
+        sent = [item for item in evidence if str(item.candidate_id) in set(native.media_ids)]
+        mine = str(native.path) in {str(path) for path in attached if path}
+        files = sorted({str(item.source_name) for item in sent if not (item.metadata or {}).get("attachment")})
+        spans = [[item.start_timestamp, item.end_timestamp] for item in sent
+                 if item.start_timestamp is not None and item.end_timestamp is not None]
+        if clip is not None:
+            record.update(representation="VIDEO_EXCERPT", files=files, frames=len(clip.frame_times_s),
+                          intervals_s=[list(interval) for interval in clip.intervals], sound=False)
+        elif native.kind == "video":
+            record.update(representation="ATTACHED_VIDEO" if mine else "WHOLE_VIDEO", files=files,
+                          frames="CHOSEN_BY_THE_VIDEO_MODEL", sound=sound)
+        else:
+            record.update(representation="ATTACHED_AUDIO" if mine else "AUDIO_SEGMENT", files=files, sound=True)
+            if not mine:
+                record["intervals_s"] = spans
+        return record
+
+    @staticmethod
+    def _remove_excerpts(clip_paths: Sequence[str]) -> None:
+        """Delete video excerpts made for one request, and the folder each was written into."""
+        for clip in clip_paths:
+            try:
+                Path(clip).unlink(missing_ok=True)
+                Path(clip).parent.rmdir()
+            except OSError as exc:
+                logger.warning("Could not remove a temporary video excerpt: %s", exc)
 
     # =========================================================================
     # Grounding & Verification (Section 19)

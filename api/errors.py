@@ -89,6 +89,15 @@ class UnauthorizedError(AppError):
         )
 
 
+class ForbiddenError(AppError):
+    def __init__(self, message: str):
+        super().__init__(
+            error_code="FORBIDDEN_SCOPE",
+            message=message,
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+
 class InvalidRequestError(AppError):
     """Raised when client request fails domain validation."""
 

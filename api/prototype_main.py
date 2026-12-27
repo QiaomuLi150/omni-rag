@@ -45,6 +45,10 @@ if os.environ.get("MMR_PROTOTYPE_TYPED_READER_CONTRACT", "0").strip().lower() in
 }:
     os.environ.setdefault("MMR_READER_TYPED_CONTRACT", "typed_answer_citations_v1")
 
+if os.environ.get("MMR_PRINCIPALS_FILE", "").strip():
+    # The prototype API manages every corpus with one key; it has no notion of a caller's permissions.
+    raise RuntimeError("The prototype API cannot run with MMR_PRINCIPALS_FILE; serve permissions from api.main")
+
 PROTOTYPE_API_KEY = os.environ.get("MMR_PROTOTYPE_API_KEY", "").strip()
 if len(PROTOTYPE_API_KEY) < 24:
     raise RuntimeError("Set MMR_PROTOTYPE_API_KEY to a random value of at least 24 characters before starting the prototype API")

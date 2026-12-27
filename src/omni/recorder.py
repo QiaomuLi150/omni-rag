@@ -32,6 +32,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+from src.gateway.citation_handles import labels_in_use, restore_labels
+
 RAW_TEXT_LIMIT = 6000
 SCORE_SEMANTICS = ("relevance score from the Qwen3-VL-Reranker (POST /v2/rerank), one value per document within THIS call; no claim of comparability with scores from another call "
                    "(different pass, different document form) is made or tested")
@@ -179,8 +181,13 @@ class RequestRecorder:
         return dict(calls[-1]["_block_text"]) if calls else {}
 
     def reader_raw(self) -> Optional[str]:
+        """The last reader reply, with any prompt labels it cites read back as the IDs they stand for."""
         calls = self.reader_calls()
-        return (calls[-1].get("result") or {}).get("text") if calls else None
+        if not calls:
+            return None
+        text = (calls[-1].get("result") or {}).get("text")
+        labels = calls[-1].get("citation_labels")
+        return restore_labels(text, labels) if text and labels else text
 
     def reader_endpoints(self) -> List[Dict[str, Any]]:
         seen: Dict[str, Dict[str, Any]] = {}
@@ -419,8 +426,12 @@ def _in_generate(b: Dict[str, Any]) -> Dict[str, Any]:
     d: Dict[str, Any] = {"text": bool(prompt), "image": 0, "audio": 0, "video": 0, "unknown": 0}
     for m in media:
         d[m["kind"] if m["kind"] in ("image", "audio", "video") else "unknown"] += 1
+    labels = labels_in_use()  # the prompt may name evidence E1, E2, …; the record names it by ID
     blocks = prompt_blocks(prompt)
-    return {"args": {"prompt": prompt[:RAW_TEXT_LIMIT], "prompt_chars": len(prompt), "media": media, "max_tokens": b.get("max_tokens"), "temperature": b.get("temperature")}, "delivered": d, "evidence_ids": prompt_evidence_ids(prompt),
+    for bl in blocks:
+        bl["id"] = labels.get(bl["id"], bl["id"])
+    return {"args": {"prompt": prompt[:RAW_TEXT_LIMIT], "prompt_chars": len(prompt), "media": media, "max_tokens": b.get("max_tokens"), "temperature": b.get("temperature")}, "delivered": d,
+            "evidence_ids": [labels.get(i, i) for i in prompt_evidence_ids(prompt)], **({"citation_labels": labels} if labels else {}),
             "evidence_blocks": [{k: v for k, v in bl.items() if k != "text"} for bl in blocks], "_block_text": {bl["id"]: bl["text"] for bl in blocks}}
 
 
@@ -445,8 +456,9 @@ def _in_minicpm(method: str) -> Callable[[Dict[str, Any]], Dict[str, Any]]:
             if b.get(key):
                 media.append(_b64(kind, b[key]))  # type: ignore[arg-type]
                 d[kind] += 1
+        labels = labels_in_use()
         return {"args": {"prompt": prompt[:RAW_TEXT_LIMIT], "prompt_chars": len(prompt), "media": media, "max_new_tokens": b.get("max_new_tokens"), "max_frames": b.get("max_frames"), "method": method},
-                "delivered": d, "evidence_ids": prompt_evidence_ids(prompt)}
+                "delivered": d, "evidence_ids": [labels.get(i, i) for i in prompt_evidence_ids(prompt)], **({"citation_labels": labels} if labels else {})}
     return f
 
 

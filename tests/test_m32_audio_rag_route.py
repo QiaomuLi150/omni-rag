@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
@@ -316,6 +317,54 @@ def test_retrieved_audio_mode_refuses_an_unapproved_candidate_path(tmp_path, mon
         assert attempts == []
         receipt_journal.assert_complete()
         assert receipt_journal._events() == []
+    finally:
+        qdrant.close()
+        global_admission_controller.reset()
+
+
+def test_an_uploaded_recording_searches_the_corpus_and_the_retrieved_one_is_answered_from(tmp_path, monkeypatch):
+    query_path, query_hash, target_path, target_hash, minicpm, _journal, qdrant = _build_route(tmp_path, monkeypatch)
+    try:
+        upload = "data:audio/wav;base64," + base64.b64encode(query_path.read_bytes()).decode()
+        with TestClient(app, raise_server_exceptions=False) as client:
+            response = client.post("/v1/search", json={
+                "query": "What sound is audible?",
+                "corpus_scope": "m32_audio_test",
+                "audio": upload,
+                "request_options": {"include_evidence": True, "prefer_retrieved_audio_for_reader": True},
+            }, headers={"X-Request-ID": "m32-uploaded-search"})
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["status"] == "ANSWERED"
+        assert [c["candidate_id"] for c in body["citations"]] == ["m32_target"]
+        assert [call["audio_sha256"] for call in minicpm.calls] == [target_hash]
+        assert minicpm.calls[0]["audio_sha256"] != query_hash
+        assert body["warnings"] == []
+    finally:
+        qdrant.close()
+        global_admission_controller.reset()
+
+
+def test_the_response_says_when_a_searched_corpus_did_not_reach_the_reader(tmp_path, monkeypatch):
+    query_path, query_hash, _target_path, _target_hash, minicpm, _journal, qdrant = _build_route(tmp_path, monkeypatch)
+    try:
+        with TestClient(app, raise_server_exceptions=False) as client:
+            response = client.post("/v1/search", json={
+                "query": "What sound is audible?",
+                "corpus_scope": "m32_audio_test",
+                "audio": str(query_path),
+                "filters": {"p30c_task": "native_audio_retrieval"},
+                "request_options": {"include_evidence": True},
+            }, headers={"X-Request-ID": "m32-corpus-unused"})
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert [c["candidate_id"] for c in body["citations"]] == ["user_audio"]
+        assert [call["audio_sha256"] for call in minicpm.calls] == [query_hash]
+        assert body["warnings"] == [
+            "Nothing from corpus 'm32_audio_test' was given to the reader; only the attachment was."
+        ]
     finally:
         qdrant.close()
         global_admission_controller.reset()

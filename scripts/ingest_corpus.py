@@ -4,6 +4,8 @@ Usage:
   python scripts/ingest_corpus.py add --name handbook --kind text   --input /data/handbook
   python scripts/ingest_corpus.py add --name reports  --kind pages  --input /data/annual_reports [--elements]
   python scripts/ingest_corpus.py add --name photos   --kind images --input /data/photos
+  python scripts/ingest_corpus.py add --name talks    --kind audio  --input /data/talks  --licence-key OWNED \
+      --rights-status cleared --rights-basis "recorded by us"           # --plan-only, --resume, --discard
   python scripts/ingest_corpus.py add --name reports  ... --replace    # rebuild it
   python scripts/ingest_corpus.py rollback --name reports              # back to the version before
   python scripts/ingest_corpus.py list
@@ -21,6 +23,10 @@ Kinds
           reasoner looks at.
   images  .jpg .jpeg .png .webp .bmp; a .txt file with the same stem is kept as
           the image's caption, and its vector is added to the image's.
+  audio,  recordings or videos of any number up to the limits (--max-files and
+  video   the other --max-* options), indexed as the upload route indexes them.
+          The build can be stopped and continued with --resume; the corpus
+          cannot be selected until every file is done.  See src/prototype/av_batch.py.
 
 Elements (--elements; kinds text and pages)
   Pages and documents are also split into elements: each table (markdown pipe
@@ -1168,7 +1174,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     a = sub.add_parser("add", help="index a folder as a corpus")
     a.add_argument("--name", required=True)
-    a.add_argument("--kind", required=True, choices=sorted(KIND_MODALITY))
+    a.add_argument("--kind", required=True, choices=sorted([*KIND_MODALITY, "audio", "video"]))
     a.add_argument("--input", required=True)
     a.add_argument("--description", default="")
     a.add_argument("--elements", action="store_true", help="also index tables and passages of each page (kinds text, pages)")
@@ -1184,6 +1190,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     a.add_argument("--zoom", type=float, default=2.0, help="page rendering scale (2.0 is about 144 dpi)")
     a.add_argument("--batch", type=int, default=16)
     a.add_argument("--replace", action="store_true", help="rebuild a corpus this tool made earlier")
+    from src.prototype.av_batch import add_arguments
+
+    add_arguments(a)
     b = sub.add_parser("rollback", help="serve the version before again")
     b.add_argument("--name", required=True)
     r = sub.add_parser("remove", help="delete a corpus this tool made")
@@ -1191,7 +1200,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub.add_parser("list", help="list corpora this tool made")
     args = parser.parse_args(argv)
     registry = Path(args.registry) if args.registry else None
-    if args.command == "add":
+    if args.command == "add" and args.kind in ("audio", "video"):
+        from src.prototype.av_batch import add_av
+
+        add_av(args, registry_path=registry)
+    elif args.command == "add":
         add(args, registry_path=registry)
     elif args.command == "rollback":
         rollback(args.name, registry_path=registry)

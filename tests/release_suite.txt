@@ -7,11 +7,14 @@ tests/test_api_security.py
 tests/test_asr_settings.py
 tests/test_attachment_evidence.py
 tests/test_audio.py
+tests/test_audio_preprocessing.py
+tests/test_av_speech_and_retrieval.py
 tests/test_b2_audit.py
 tests/test_bm25_unit.py
 tests/test_cache_test.py
 tests/test_calculation.py
 tests/test_chunking.py
+tests/test_citation_handles.py
 tests/test_citation_parsing.py
 tests/test_claim_check.py
 tests/test_context.py
@@ -143,6 +146,10 @@ tests/test_minicpmo_processor_layout.py
 tests/test_modal_encoders.py
 tests/test_model_post_accounting.py
 tests/test_multimodal_schema.py
+tests/test_named_corpus_attachments.py
+tests/test_m477_av_batch.py
+tests/test_m477_evidence_handoff.py
+tests/test_native_evidence_delivery.py
 tests/test_ocr.py
 tests/test_omni_api.py
 tests/test_omni_av_ingest_channel.py
@@ -254,3 +261,9 @@ tests/test_visual_first.py
 tests/test_vllm_cache_semantics.py
 tests/test_vllm_probe.py
 tests/test_vlm_openai.py
+tests/test_m48_outcomes.py
+tests/test_m48_api_contract.py
+tests/test_m49_access.py
+tests/test_m511_corrections.py
+tests/test_publication_guard.py
+tests/test_demo_script.py

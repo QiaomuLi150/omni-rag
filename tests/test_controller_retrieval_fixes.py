@@ -156,7 +156,7 @@ def test_pool_with_nothing_judgeable_keeps_first_stage_order():
     ctrl = _bare_controller(_FakeRerankGateway())
     ranked, degraded, status = ctrl._rerank_candidates("q", [_audio("a1"), _audio("a2")], "off", 5.0)
     assert [c["id"] for c in ranked] == ["a1", "a2"]
-    assert (degraded, status) == (True, "FALLBACK_UNSUPPORTED_INPUT")
+    assert (degraded, status) == (False, "NOT_RERANKABLE")
 
 
 def test_reranker_failure_keeps_first_stage_order():

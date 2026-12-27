@@ -379,13 +379,14 @@ class EvidenceCitation:
     candidate_id: Optional[str] = None
     citation_token: Optional[str] = None
     citation_valid: Optional[bool] = None
+    stable_source_id: Optional[str] = None  # set when ``source_name`` is a file name
 
     def to_dict(self) -> Dict[str, Any]:
         return {
             "citation_id": self.citation_id,
             "evidence_id": self.evidence_id,
             "source_name": self.source_name,
-            "source_id": self.source_name,
+            "source_id": self.source_id,
             "page": self.page,
             "start_timestamp": self.start_timestamp,
             "end_timestamp": self.end_timestamp,
@@ -397,8 +398,8 @@ class EvidenceCitation:
 
     @property
     def source_id(self) -> str:
-        """Alias for source_name for backward compatibility with external loggers and evaluators."""
-        return self.source_name
+        """The source's stable ID; the same as ``source_name`` unless that is a file name."""
+        return self.stable_source_id or self.source_name
 
 
 @dataclass

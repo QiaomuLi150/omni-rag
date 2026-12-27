@@ -15,6 +15,7 @@ from PIL import Image
 import src.audio
 from src.gateway.production_controller import ProductionMultimodalController, ProductionRoute
 from src.gateway.request_media import MediaSettings
+from tests.real_media import mp4_bytes, wav_bytes
 
 MB = 1024 * 1024
 
@@ -74,13 +75,13 @@ def _png_uri() -> str:
 
 def _wav(tmp_path, name="clip.wav") -> str:
     path = tmp_path / name
-    path.write_bytes(b"RIFF" + (36).to_bytes(4, "little") + b"WAVEfmt " + b"\x00" * 64)
+    path.write_bytes(wav_bytes())
     return str(path)
 
 
 def _mp4(tmp_path) -> str:
     path = tmp_path / "clip.mp4"
-    path.write_bytes(b"\x00\x00\x00\x18ftypisom" + b"\x00" * 64)
+    path.write_bytes(mp4_bytes())
     return str(path)
 
 
@@ -129,7 +130,7 @@ def test_uploaded_image_reaches_the_answer_model_and_is_the_cited_evidence(tmp_p
     call = gateway.generate_calls[0]
     assert len(call["media"]) == 1 and call["media_exists"] == [True], "the upload must be sent to the model as an image"
     assert call["prompt"].startswith("Look at the image and answer the question about it.")
-    assert "What trend does the chart show?" in call["prompt"] and call["prompt"].endswith("end it with [user_image].")
+    assert "What trend does the chart show?" in call["prompt"] and call["prompt"].endswith("end it with [E1].")  # the upload's label
     assert resp.metrics["answer_prompt"] == "attachment"
     assert not Path(str(call["media"][0])).exists(), "the temporary copy of the upload is removed after the request"
 
@@ -241,7 +242,7 @@ def test_short_recording_is_heard_directly_by_the_audio_model(tmp_path, monkeypa
     assert [e.candidate_id for e in resp.evidence] == ["user_audio"]
     kind, prompt, audio_path, existed = minicpm.calls[0]
     assert (kind, audio_path, existed) == ("audio", str(Path(clip).resolve()), True)
-    assert "[user_audio]" in prompt
+    assert "end it with [E1]." in prompt and "user_audio" not in prompt  # named E1 to the model
     assert asr_calls == [] and gateway.generate_calls == [], "one model call answers a short recording"
 
 

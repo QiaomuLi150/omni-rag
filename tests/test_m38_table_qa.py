@@ -63,7 +63,7 @@ class _FakeGateway:
 
     def generate(self, prompt, media=None, max_tokens=128, temperature=0.0, **kwargs):
         self.calls.append({"prompt": prompt, "media": list(media or []), "max_tokens": max_tokens})
-        citation_match = re.search(r"\[(request_context_[0-9a-f]{16})\]", prompt)
+        citation_match = re.search(r"Allowed citation tokens: \[([^\]]+)\]", prompt)  # a label, such as E1
         reply = self.reply.replace("{id}", citation_match.group(1) if citation_match else "")
         return GenerationResult(
             text=reply,
@@ -186,9 +186,9 @@ def test_m38_complete_supplied_table_releases_correct_answer_and_exact_candidate
     ]))
 
     assert body["status"] == "ANSWERED"
-    assert body["answer"] == "North has 3 more orders, stated in [request_context_" + re.search(
-        r"request_context_[0-9a-f]{16}", call["prompt"]
-    ).group(0).removeprefix("request_context_") + "]."
+    cited = body["citations"][0]["candidate_id"]
+    assert re.fullmatch(r"request_context_[0-9a-f]{16}", cited) and cited not in call["prompt"]
+    assert body["answer"] == f"North has 3 more orders, stated in [{cited}]."
     assert body["route"] == "QWEN_TEXT"
     assert body["citations"] and body["citations"][0]["citation_valid"] is True
     assert body["evidence"][0]["source_id"] == "authorized_request_context"

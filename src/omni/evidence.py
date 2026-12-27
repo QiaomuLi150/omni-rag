@@ -419,7 +419,7 @@ def normalise_live_response(native: Dict[str, Any], dispatch: Optional[Dict[str,
     reader_output = None
     if recorder is not None and not retrieval_only:
         reader_output = {"raw": reader_raw, "raw_available": reader_raw is not None, "post_processed": answer_text, "differs": (reader_raw.strip() != (answer_text or "").strip()) if (reader_raw is not None and answer_text is not None) else None,
-                         "reader_calls": sum(1 for c in recorder["calls"] if c["role"] in ("reader", "minicpm_text")), "source": "request recorder (last reader call); the controller strips scratch work and evaluates <calc> before returning the answer"}
+                         "reader_calls": sum(1 for c in recorder["calls"] if c["role"] in ("reader", "minicpm_text")), "source": "request recorder (last reader call), with the prompt's evidence labels shown as their IDs; the controller strips scratch work and evaluates <calc> before returning the answer"}
     answer_normalized = None
     if answer_text and answer_task:
         from src.omni.answer_norm import normalize_answer

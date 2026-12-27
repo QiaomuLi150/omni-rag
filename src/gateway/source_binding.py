@@ -2,7 +2,7 @@
 import json
 import os
 
-def bind_native_sources(prompt, media, evidence):
+def bind_native_sources(prompt, media, evidence, label=str):
     if os.environ.get('MMR_M16W_SOURCE_BINDING','0').lower() not in {'1','true','yes','on'}:
         return prompt
     rows=[]
@@ -11,7 +11,7 @@ def bind_native_sources(prompt, media, evidence):
         if not matches:
             continue
         ev=matches[0]
-        rows.append({'image_ordinal':index,'candidate_id':ev.candidate_id,
+        rows.append({'image_ordinal':index,'candidate_id':label(ev.candidate_id),
                      'source_id':ev.source_id,'source_title':(getattr(ev,'metadata',None) or {}).get('reader_source_title') or ev.source_name or ''})
     if not rows:
         return prompt
