@@ -26,6 +26,31 @@ PYTHON_BIN=python SUITE_ORDER=reverse scripts/run_release_suite.sh
 6. Acceptance rehearsal with stand-in models (needs Docker and `qdrant/qdrant:v1.19.1`).
 7. Overhead microbenchmark, to check that it runs.
 
+## Results: research-prototype candidate
+
+Commit `eafeb5bb0f3a44e19d6285dd50a98d7b7836cfe2` (public history plus one export commit), checked on 2026-12-27
+from a fresh clone on the development host, CPU only, with an empty `HOME`, in a new Python 3.12 environment built
+from `requirements-cpu.lock`. It has not run on GitHub Actions.
+
+| Check | Result |
+|---|---|
+| `pip check`, API imports | clean |
+| Suite manifest and path portability | 10 passed |
+| Acceptance tooling tests | 34 passed |
+| Boundary check | 71 tests passed |
+| Release suite, forward order | 2,842 passed, 69 skipped, 122 deselected |
+| Release suite, reverse order | 2,842 passed, 69 skipped, 122 deselected |
+| Renamed checkout | boundary tests 71 passed |
+| Rehearsal with stand-in models | 17 of 17 gates, 17 of 17 model checks |
+| Microbenchmark | ran |
+| Tree afterwards | unchanged |
+
+**The first run failed one rehearsal model check** (16 of 17): the stand-in reader looked for a source id inside a
+citation token, which since the short labels (`E1`, `E2`) holds none, and cited the first block. The stand-in now
+finds the block by what it holds; the check and the gateway are unchanged.
+
+Not rebuilt from a clean environment: the GPU serving environment and the `MiniCPM-o` environment.
+
 ## Results: published repository
 
 Commit `223126a421a3b03afb3e4a7d122c30ae2782689b`, the first commit of the published history, checked on 2026-12-25.
