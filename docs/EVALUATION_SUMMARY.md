@@ -92,6 +92,8 @@ not recomputed.
 
 ![Ties, repeat agreement, complete support and latency with and without page images](article/figures/reranking_representation.svg)
 
+*Sending the page images collapses score ties (a) and raises repeat agreement (b); complete support in the top five (c) rises toward the ceiling of 85 that the candidate pools allow; the price is about four times the P95 latency (d).*
+
 | Each arm run twice | A: not sent | B: sent |
 |---|---:|---:|
 | Candidates tied with another, of 4,000 | 1,845 / 1,846 | 31 / 31 |
@@ -195,6 +197,8 @@ stand-ins, so it tests reader and gateway, not retrieval).
 - Positive control first: both readers read a pictured fact on 4 of 4 synthetic cards.
 
 ![Image-only answers gained and correct refusals lost when the image was attached](article/figures/same_reader_tradeoff.svg)
+
+*Attaching the page image gains 8 of 10 image-only answers (top) but loses 4 of 5 correct refusals (bottom); text answers do not change. Whiskers are 95% Wilson intervals.*
 
 | Cases | Image withheld | Image attached |
 |---|---:|---:|
@@ -331,6 +335,8 @@ model.
 
 ![Correct answers and correct answers with all support delivered, by dataset](article/figures/answers_vs_support.svg)
 
+*Vermilion marks answers that were correct although the supporting evidence never reached the model. It is largest on MultiModalQA, where 8 of 9 correct answers lacked their picture.*
+
 - **MultiModalQA is the sharpest case:** 8 of the 9 correct answers came without the supporting image. Of the 45
   supporting images across the set, the short list retrieved 0 and the reranked configuration 3, although text and
   table support was found almost always. Answer-only scoring hides this completely.
@@ -427,6 +433,8 @@ Same run as Q12, synthetic cases written for it.
 | Questions needing several kinds of source: correct and supported | 0 of 25 | 3 of 25 |
 
 ![Held-back run: benchmark build against final build](article/figures/held_back_run.svg)
+
+*Each row compares the earlier build (blue) with the final build (vermilion) on one measure; lines are 95% Wilson intervals. The delivery measures move apart, while plain correctness overlaps.*
 
 - **Read it as:** evidence delivery improved by a wide margin; answer correctness alone shows no clear change; mixed
   questions remain weak. Of 15 questions with supporting images, all were sent in 5 and only irrelevant ones in 5.

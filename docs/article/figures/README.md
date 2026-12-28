@@ -1,0 +1,24 @@
+# Figures
+
+Every figure in the README, the article and its companions is drawn by [`make_figures.py`](make_figures.py):
+
+```bash
+python docs/article/figures/make_figures.py
+```
+
+The charts read their numbers from [`../data/exhibits.json`](../data/exhibits.json), so a corrected number is fixed
+there and the figures are drawn again. Each figure is written as SVG (used by the Markdown pages) and PDF (for
+print or a paper). `tests/test_article_figures.py` checks that the committed files match what the script draws.
+
+| Figure | Shows | Used in |
+|---|---|---|
+| `system_overview` | Ingestion and the corpus-retrieval request path | README |
+| `evidence_loss_chain` | The four places an evidence item can be lost | Article §2 |
+| `reranking_representation` | Reranking with page images not sent and sent | Article §4, evaluation summary |
+| `same_reader_tradeoff` | Attaching the page image to the text reader | Article §6, evaluation summary |
+| `answers_vs_support` | Correct answers against correct answers with support delivered | Article §7, evaluation summary, evaluating beyond accuracy |
+| `held_back_run` | Earlier against final build on the held-back cases | README, article §7, evaluation summary |
+| `latency_gpu_load` | The same questions with the shared GPU busy and free | Article §7, performance and caching |
+
+Style: 7 in wide, 8 pt DejaVu Sans drawn as outlines, Okabe and Ito's colour-blind-safe blue and vermilion for the
+two conditions, 95% Wilson intervals on every share. Titles are left to the captions in the Markdown.

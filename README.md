@@ -33,20 +33,7 @@ rather than hidden behind an answer-quality score.
 
 ## The system
 
-```mermaid
-flowchart TD
-    I["Text · page images · audio · video"] --> S["Ingest and segment<br/>Passages, pages, timed media and speech"]
-    S --> V[("Qdrant indexes")]
-    Q["Question and optional attachment"] --> R["Route and retrieve"]
-    V --> R
-    R --> K["Authorize, rerank and select<br/>Bounded places for modalities"]
-    K --> P["Evidence delivery plan<br/>Delivered · partial · withheld"]
-    P --> T["Qwen3.8-27B<br/>Text reader"]
-    P --> O["MiniCPM-o 4.5<br/>Multimodal reader"]
-    T --> C["Strict citation validation"]
-    O --> C
-    C --> A["Cited answer or refusal<br/>Delivery record and telemetry"]
-```
+![System overview: ingestion segments and embeds text, pages, images, audio and video into Qdrant; a request is routed and retrieved, then authorized and reranked, given a delivery plan, read by a text or a media reader, and checked for citations.](docs/article/figures/system_overview.svg)
 
 *Representative corpus-retrieval path.* Some routes skip retrieval or the reader. The
 [full architecture](docs/ARCHITECTURE_AND_TRADEOFFS.md#3-the-request-path) details those paths and the authorization
@@ -78,6 +65,8 @@ Each mechanism has a documented failure case, implementation, alternatives and m
 The project evaluated the evidence path, answer quality, failure handling and system performance separately.
 
 ![Paired qualification results: correct media delivery and supported correctness improved, but ordinary correctness did not clearly change; qualification failed.](docs/article/figures/held_back_run.svg)
+
+*Each row compares the earlier build (blue) with the final build (vermilion) on one measure; lines are 95% Wilson intervals. The delivery measures move apart, while plain correctness overlaps.*
 
 *90 paired cases, benchmark build `37bf532` vs final build `0ade356`; one reply per arm per case.
 The implementer had seen the wording of 13 questions. Answer judgments were blinded to the arm and made by an AI.
