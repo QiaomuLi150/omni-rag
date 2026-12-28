@@ -6,7 +6,7 @@ Omni-RAG answers questions over **text, documents and images, audio, and video**
 mode in multimodal AI systems: retrieving the right source does not guarantee that the right evidence reaches the
 model, or that the answer is supported by it.
 
-[Quickstart](QUICKSTART.md) · [Architecture](docs/ARCHITECTURE_AND_TRADEOFFS.md) ·
+[Quickstart](QUICKSTART.md) · [System design brief](docs/SYSTEM_DESIGN_BRIEF.md) · [Architecture](docs/ARCHITECTURE_AND_TRADEOFFS.md) ·
 [Evaluation](docs/EVALUATION_SUMMARY.md) · [Demonstration](docs/DEMONSTRATION_GUIDE.md) ·
 [Engineering articles](#read) · [Project overview](docs/PROJECT_OVERVIEW.md)
 

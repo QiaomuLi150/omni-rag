@@ -7,6 +7,7 @@ the [evaluation summary](EVALUATION_SUMMARY.md). Everything else is a record tha
 
 | Document | What it covers |
 |---|---|
+| [System design brief](SYSTEM_DESIGN_BRIEF.md) | 5–10 minute overview: problem, architecture, trade-offs, evaluation and next steps |
 | [Project overview](PROJECT_OVERVIEW.md) | Motivation, the system, results, trade-offs and limits |
 | [Architecture and trade-offs](ARCHITECTURE_AND_TRADEOFFS.md) | Components, ingestion, the request path, authorization, design decisions, contributions C1–C5 |
 | [Evaluation summary](EVALUATION_SUMMARY.md) | Each engineering question with its build, denominator and caveats |
