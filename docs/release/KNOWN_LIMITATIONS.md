@@ -103,8 +103,8 @@ the dataset, regression, held-back and performance runs; those runs did not chec
 - **A reply can be cut at the model's length limit** (`ANSWER_INCOMPLETE`).
 - **One image per reader request** by default.
 - **A video citation can name the wrong window.** Several retrieved windows of one video are sent as one clip, and
-  the model cannot tell which frames belong to which label. In a demonstration the answer was right and cited the
-  window that did not show it; the citation check cannot see this.
+  the model cannot tell which frames belong to which label. In a demonstration, twice, the answer was right and
+  cited a window that did not show it; the citation check cannot see this.
 - **The reranker does not repeat exactly.** Without its cache (off by default) the same question can get different
   evidence on another run.
 - **A refused audio-with-video request still reports one model call** in its telemetry, although no request reaches a
@@ -158,8 +158,8 @@ the dataset, regression, held-back and performance runs; those runs did not chec
 
 - Answer quality of this build on public datasets, and answer quality judged by people.
 - Capacity, scaling without other load, or an availability level.
-- The demonstration script has been run once with real models; through the page, on real models, only the invalid
-  attachment was asked.
+- The demonstration has been run once with real models, by script and through the page. That is one run of invented
+  content, not a test of the page under use.
 - GitHub Actions runs the CPU tests only: no model is served there, and the rehearsal is not part of the workflow.
 - The repository's model-serving profiles have not all been launched as written; see
   [REFERENCE_READER.md](REFERENCE_READER.md).

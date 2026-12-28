@@ -218,7 +218,8 @@ and a file *named in the question* is ignored, so the named recording was played
 CLOSED*. Retrieval returned two stretches, 0–10 s and 72–106 s, offered as `[E1]` and `[E2]`, and both went out as one
 16-frame clip. The model answered *GATE CLOSED*, correctly, and cited `[E1]`, the stretch that shows only the green
 sign. Every check passed: the label exists, and its stretch was delivered. Nothing in the clip tells the model where
-one stretch ends and the next begins. Delivering the right frames is not the same as letting the reader say which ones
+one stretch ends and the next begins. Asked again through the page, it failed the same way, citing a different green
+stretch. Delivering the right frames is not the same as letting the reader say which ones
 it used; a marker per stretch, or one clip per label, would be the next thing to try.
 
 **Alternatives:** send whole files (cost and reader limits), or cut exact excerpts from the source (better coverage, a

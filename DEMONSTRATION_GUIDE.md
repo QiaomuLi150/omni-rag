@@ -23,11 +23,13 @@ once against the real models on commit `be92964`, with generated files and three
   label. The label was valid, so the citation check passed.
 - The recogniser turned the generated hum into the word "And" at indexing, and that passage reached the reader of the
   sound question.
-- **Through the page, on real models, only the invalid attachment was asked.** The other page questions were not run:
-  free GPU memory had fallen below the run's own guard.
-- 28 embedding, 7 reranker, 9 media-model (4 of them transcriptions) and 1 text-reader requests; no retries. Each case
-  ran once, and the answers were read by an AI assistant, not by a person. It is a demonstration, not an accuracy
-  measurement.
+- **The same eight page cases were then asked through the Streamlit page**, over the same corpora (the invalid
+  attachment first, the other seven after one restart of the media server to free GPU memory). Seven replies had the
+  expected shape. **Video failed the same way again:** the right words, citing 16–26 s this time, a stretch that shows
+  only the green sign. The unsupported case cannot be sent from the page.
+- Script: 28 embedding, 7 reranker, 9 media-model (4 of them transcriptions) and 1 text-reader requests. Page: 0
+  embedding (the queries were cached), 7 reranker, 5 media-model, 1 text-reader. No retries. The answers were read by
+  an AI assistant, not by a person. It is a demonstration, not an accuracy measurement.
 
 ## Which combinations are supported
 
