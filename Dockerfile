@@ -18,7 +18,9 @@ WORKDIR /app
 
 # Install the pinned CPU-only dependency lock without changing any versions.
 COPY requirements-cpu.lock ./
-RUN python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0 \
+# CPU-only torch wheel index; override with --build-arg TORCH_INDEX_URL=... behind a mirror.
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
+RUN python -m pip install --index-url "${TORCH_INDEX_URL}" torch==2.13.0 \
     && python -m pip install -r requirements-cpu.lock \
     && python -m pip check
 
@@ -28,6 +30,8 @@ COPY src ./src
 COPY config ./config
 COPY scripts ./scripts
 COPY ui ./ui
+# Stand-in models and sample corpus for the CPU demonstration (compose profile "demo").
+COPY deploy/standins ./deploy/standins
 
 # Run as an unprivileged user.
 RUN useradd --create-home --uid 10001 omnirag \

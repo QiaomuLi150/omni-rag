@@ -269,3 +269,4 @@ tests/test_publication_guard.py
 tests/test_demo_script.py
 tests/test_search_route_injected_agent.py
 tests/test_article_figures.py
+tests/test_standin_models.py

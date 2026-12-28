@@ -4,6 +4,30 @@
 
 All published ports bind to `127.0.0.1` only. Authentication defaults are preserved (`MMR_ALLOW_UNAUTHENTICATED_NETWORK=0`), so requests sent from the host across the Docker bridge require `MMR_API_KEYS`.
 
+## Try it on a laptop (demo profile)
+
+```bash
+docker compose --profile demo up --build
+```
+
+Then open <http://127.0.0.1:8501>, pick **Ask an ingested corpus**, choose `demo_handbook` and ask, for example,
+"Where are forklifts charged?" or "Where do visitors sign in?". A question the handbook cannot answer is declined.
+You can also upload your own `.txt` or `.md` files in **Ingest documents**.
+
+The `demo` service runs three things in one container, because the page and the prototype API talk over loopback only:
+
+- **Stand-in models** ([`deploy/standins/server.py`](../deploy/standins/server.py)): word-hashing embeddings, a
+  shared-word reranker, and a reader that quotes the one delivered sentence that best matches the question, with that
+  block's citation label, or declines. No weights, no GPU.
+- **The prototype API** (`api.prototype_main`) on loopback port 8005, with a random key generated at start.
+- **The Streamlit page** (`ui/prototype.py`), published on `127.0.0.1:8501`.
+
+A sample handbook ([`deploy/standins/sample/`](../deploy/standins/sample/)) is indexed into Qdrant at start. What you
+see is the real request path (retrieval, reranking, the delivery plan, citation verification and refusals) with
+stand-ins in place of models: it shows how the system behaves, not how good the models are. Text corpora work end to
+end; images, audio and video need the real models. CI builds this profile and runs
+[`deploy/standins/smoke_demo.py`](../deploy/standins/smoke_demo.py) against it on every push.
+
 ## Three deployment modes
 
 | Mode | What runs in Compose | Model services | What works |

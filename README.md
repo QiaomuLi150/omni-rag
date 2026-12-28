@@ -169,6 +169,10 @@ numbers need data and hardware not included in the repository; GPU serving has n
 
 ## Run it
 
+**On a laptop, without a GPU:** `docker compose --profile demo up --build`, then open <http://127.0.0.1:8501>. Stand-in
+models replace the real ones, so the page shows the request path, citations and refusals, not model quality
+([details](docs/DOCKER_COMPOSE.md#try-it-on-a-laptop-demo-profile)).
+
 Serving needs GPU-backed model services and Qdrant. Model weights are not distributed; the quickstart gives the
 pinned revisions.
 
