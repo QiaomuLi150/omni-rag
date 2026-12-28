@@ -1,6 +1,6 @@
 # Demonstration guide
 
-One script, nine requests, media generated on your machine: [scripts/demo.py](scripts/demo.py).
+One script, nine requests, media generated on your machine: [scripts/demo.py](../scripts/demo.py).
 
 **What has been run.** The script and the page were first rehearsed with stand-in models. On 2026-12-28 the script ran
 once against the real models on commit `be92964`, with generated files and three short recordings of the author:
@@ -45,7 +45,7 @@ once against the real models on commit `be92964`, with generated files and three
 
 ## Run it
 
-Start the services of the four-modality profile in [PILOT_OPERATIONS](docs/release/PILOT_OPERATIONS.md) (embedding,
+Start the services of the four-modality profile in [PILOT_OPERATIONS](release/PILOT_OPERATIONS.md) (embedding,
 reranker, reader, MiniCPM-o) and a Qdrant you may write to (`scripts/temp_qdrant.sh start 6343` gives a throwaway one).
 The CLAP encoder `laion/clap-htsat-unfused` must be in the Hugging Face cache.
 
@@ -120,5 +120,5 @@ These ran against real models in the acceptance protocol of 2026-12-24 (on an ea
 | a question the supplied text cannot answer (`"What was the 2030 budget?"` over a 2024 figure; this wording was not run) | insufficient evidence |
 | a server-side path outside `MMR_MEDIA_ROOTS` (`"image": "/etc/hostname"`) | unauthorized media, refused before any model call |
 
-Records: [acceptance v4](docs/acceptance/ACCEPTANCE_V4_RESULT.md) and the
-[earlier page runs](docs/acceptance/DEMONSTRATION_UI_RESULT.md).
+Records: [acceptance v4](acceptance/ACCEPTANCE_V4_RESULT.md) and the
+[earlier page runs](acceptance/DEMONSTRATION_UI_RESULT.md).

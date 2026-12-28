@@ -42,4 +42,4 @@ For the main search UI (`ui/app.py`):
 streamlit run ui/app.py --server.address 127.0.0.1 --server.port 8502
 ```
 
-For a scripted walk through all four media types, see the [demonstration guide](../DEMONSTRATION_GUIDE.md).
+For a scripted walk through all four media types, see the [demonstration guide](DEMONSTRATION_GUIDE.md).

@@ -7,7 +7,7 @@ pipeline. It addresses a practical failure mode in multimodal AI systems: retrie
 guarantee that the right evidence reaches the model, or that the answer is supported by it.
 
 [Project overview](docs/PROJECT_OVERVIEW.md) · [Architecture & trade-offs](docs/ARCHITECTURE_AND_TRADEOFFS.md) ·
-[Evaluation](docs/EVALUATION_SUMMARY.md) · [Live demonstration](DEMONSTRATION_GUIDE.md) · [Engineering article](docs/article/ARTICLE.md)
+[Evaluation](docs/EVALUATION_SUMMARY.md) · [Live demonstration](docs/DEMONSTRATION_GUIDE.md) · [Engineering article](docs/article/ARTICLE.md)
 
 | Correct media delivered | Correct with required support delivered | CPU release suite |
 | :---: | :---: | :---: |
@@ -93,11 +93,11 @@ Plain correctness moved from 46/85 to 49/85 (p = 0.55); mixed-source correct-and
 | Performance | Generation dominated latency in the measured shared-GPU deployment. Four concurrent requests raised throughput by 24% but tripled median latency; eight-request capacity was not established. |
 
 [Full evaluation, including failed experiments and denominators](docs/EVALUATION_SUMMARY.md) ·
-[Public claims ledger](PUBLIC_CLAIMS_LEDGER.md) · [Known limitations](docs/release/KNOWN_LIMITATIONS.md)
+[Public claims ledger](docs/release/PUBLIC_CLAIMS_LEDGER.md) · [Known limitations](docs/release/KNOWN_LIMITATIONS.md)
 
 ## Demonstration
 
-The [real-model demonstration](DEMONSTRATION_GUIDE.md) uses generated files and short spoken recordings:
+The [real-model demonstration](docs/DEMONSTRATION_GUIDE.md) uses generated files and short spoken recordings:
 **8/9 script cases and 7/8 Streamlit cases** had the expected reply shape. Answers were inspected by an AI assistant.
 
 | Workflow | Demonstrated behaviour |
@@ -109,7 +109,7 @@ The [real-model demonstration](DEMONSTRATION_GUIDE.md) uses generated files and 
 | Unanswerable or invalid requests | Decline missing evidence; reject an invalid attachment before a model call |
 
 The demonstration is not an accuracy benchmark. Joint audio-and-video attachments are unsupported.
-[Run the demonstration](DEMONSTRATION_GUIDE.md#run-it) or [open the Streamlit instructions](DEMONSTRATION_GUIDE.md#in-the-page).
+[Run the demonstration](docs/DEMONSTRATION_GUIDE.md#run-it) or [open the Streamlit instructions](docs/DEMONSTRATION_GUIDE.md#in-the-page).
 
 ## Read
 
@@ -139,7 +139,7 @@ PYTHON_BIN=python scripts/run_release_suite.sh
 
 The published release recorded 71 boundary tests and 2,842 release-suite passes (69 skipped, 122 deselected).
 GitHub Actions runs the suite in both file orders. See [CI](https://github.com/QiaomuLi150/omni-rag/actions) and
-[clean-room verification](CLEAN_ROOM_VERIFICATION.md).
+[clean-room verification](docs/release/CLEAN_ROOM_VERIFICATION.md).
 
 The CPU suite reproduces tested delivery, authorization, citation and refusal behaviour. The dataset and performance
 numbers need data and hardware not included in the repository; GPU serving has not been reproduced on a clean machine.
@@ -157,7 +157,7 @@ pinned revisions.
 ## Other records
 
 [Deployment profile](docs/release/DEPLOYMENT_PROFILE.md) · [Reference reader](docs/release/REFERENCE_READER.md) ·
-[Published copy notes](docs/release/PUBLISHED_COPY_NOTES.md) · [Test coverage](PUBLIC_TEST_COVERAGE_REPORT.md) ·
+[Published copy notes](docs/release/PUBLISHED_COPY_NOTES.md) · [Test coverage](docs/release/PUBLIC_TEST_COVERAGE_REPORT.md) ·
 [Third-party notices](docs/release/THIRD_PARTY_NOTICES.md) · [Live run records](docs/acceptance/)
 
 There is no formal independent human review, security audit or certification. This project does not establish
@@ -167,6 +167,6 @@ actually used delivered evidence.
 ## Licence
 
 No project licence has been selected, so no permission to reuse the code is granted. One dependency, PyMuPDF, is
-dual-licensed (AGPL-3.0 or Artifex commercial); see [DATA_RIGHTS_INVENTORY.md](DATA_RIGHTS_INVENTORY.md), an
+dual-licensed (AGPL-3.0 or Artifex commercial); see [DATA_RIGHTS_INVENTORY.md](docs/release/DATA_RIGHTS_INVENTORY.md), an
 engineering inventory and not legal advice. Model weights are downloaded from their publishers under their own
 licences.

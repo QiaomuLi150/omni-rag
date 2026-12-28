@@ -5,7 +5,7 @@ images, audio and video. It retrieves evidence, reranks it, has a model write
 an answer that cites the evidence, checks the citations, and returns either
 the answer or a stated reason for not answering.
 
-Python environment and package versions are in [ENVIRONMENT.md](ENVIRONMENT.md).
+Python environment and package versions are in [ENVIRONMENT.md](release/ENVIRONMENT.md).
 
 ## 1. How a request is handled
 

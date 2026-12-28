@@ -187,7 +187,7 @@
   "source": [
    "docs/acceptance/ACCEPTANCE_V4_RESULT.md",
    "docs/acceptance/DEMONSTRATION_UI_RESULT.md",
-   "CLEAN_ROOM_VERIFICATION.md"
+   "docs/release/CLEAN_ROOM_VERIFICATION.md"
   ],
   "commit": "a9b586b",
   "protocol_cases": 17,

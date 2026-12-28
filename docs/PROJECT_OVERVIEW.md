@@ -5,7 +5,7 @@ an engineering project report on a research prototype. It has not been peer revi
 production system, and no new retrieval or ranking algorithm is claimed.
 
 [Repository home](../README.md) · [Architecture & trade-offs](ARCHITECTURE_AND_TRADEOFFS.md) ·
-[Evaluation](EVALUATION_SUMMARY.md) · [Live demonstration](../DEMONSTRATION_GUIDE.md) · [Engineering articles](../README.md#read)
+[Evaluation](EVALUATION_SUMMARY.md) · [Live demonstration](DEMONSTRATION_GUIDE.md) · [Engineering articles](../README.md#read)
 
 ## Summary
 
@@ -184,7 +184,7 @@ Alternatives, costs and open questions: [design decisions](ARCHITECTURE_AND_TRAD
 - **No resistance to prompt injection is claimed.**
 
 Full list: [known limitations](release/KNOWN_LIMITATIONS.md). Permitted wording for every number:
-[claims ledger](../PUBLIC_CLAIMS_LEDGER.md).
+[claims ledger](release/PUBLIC_CLAIMS_LEDGER.md).
 
 ## 9. Reproducing and reading on
 
@@ -197,7 +197,7 @@ python -m pytest -q acceptance/tests
 ```
 
 This reproduces the delivery, authorization, citation and refusal behaviour. With your own model servers,
-[the demonstration](../DEMONSTRATION_GUIDE.md) runs the four modalities end to end. The dataset and performance
+[the demonstration](DEMONSTRATION_GUIDE.md) runs the four modalities end to end. The dataset and performance
 numbers cannot be recomputed from this repository.
 
 Next: the [article](article/ARTICLE.md); [architecture and trade-offs](ARCHITECTURE_AND_TRADEOFFS.md); the
