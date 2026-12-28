@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -35,8 +36,22 @@ def mgr(tmp_path):
 
 
 def spawn(argv_after_serve):
-    """A harmless process whose command line contains the given arguments after 'serve' (what /proc shows for a vllm server)."""
-    return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", *argv_after_serve])
+    """A harmless process whose command line contains the given arguments after 'serve' (what /proc shows for a vllm server).
+
+    Popen can return before the child has exec'd, when /proc/<pid>/cmdline still shows the test runner's command
+    line, so wait until it shows the child's.
+    """
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", *argv_after_serve])
+    cmdline = Path(f"/proc/{p.pid}/cmdline")
+    deadline = time.monotonic() + 5.0
+    while time.monotonic() < deadline:
+        try:
+            if b"time.sleep(60)" in cmdline.read_bytes():
+                break
+        except OSError:
+            pass
+        time.sleep(0.01)
+    return p
 
 
 def write_record(mgr, pid, **extra):
