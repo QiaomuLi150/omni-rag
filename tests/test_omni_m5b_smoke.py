@@ -3,9 +3,9 @@
 import pytest
 
 from bench import omni_av_fakes as F
-from bench import omni_m5a_accept as A
-from bench import omni_m5a_smoke as S5
-from bench import omni_m5b_smoke as S
+from research.experiments import omni_m5a_accept as A
+from research.experiments import omni_m5a_smoke as S5
+from research.experiments import omni_m5b_smoke as S
 
 pytestmark = pytest.mark.skipif(not A.available() and not S5.CLOTHO_META.exists(), reason="needs the local Clotho copies and their provenance records")
 

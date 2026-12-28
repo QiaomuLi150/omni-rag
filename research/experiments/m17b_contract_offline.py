@@ -14,8 +14,8 @@ from collections import Counter
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 from research.experiments.m17a_diagnostic_audit import filehash, read, rows, digest
-from bench.omni_m15_i_a import hotpot_grade
-from bench.omni_m15_i_b import _strip_known_citations
+from research.experiments.omni_m15_i_a import hotpot_grade
+from research.experiments.omni_m15_i_b import _strip_known_citations
 from src.gateway.typed_answer_contract import parse, CONTRACT_ANSWER_CITATIONS, TypedContractError
 from research.experiments.m16r_gold_reader_packaging_validation import evidence_from_manifest, evidence_hashes
 

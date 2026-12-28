@@ -2,7 +2,7 @@
 
 import json
 
-from bench import omni_m3c as m3c
+from research.experiments import omni_m3c as m3c
 
 
 def trace(case_id="vidore_1", gold=("ViDoRe:2",), p1=("vidore_1", "vidore_2", "vidore_3", "vidore_4", "vidore_5", "vidore_6"), p2=("vidore_2", "vidore_1", "vidore_3", "vidore_4", "vidore_5"), served=None):

@@ -35,7 +35,7 @@ def acceptance_app():
 
 def prepare():
     os.environ.update(HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',CUDA_VISIBLE_DEVICES='',MMR_ASR_BACKEND='minicpm')
-    from bench import omni_smoke as sm,dev_bench as db
+    from bench import omni_smoke as sm, dev_bench as db
     import src.audio as audio
     old=json.loads((eval_data_root(REPO)/'post_m16_recovery/plan.json').read_text())
     rows=[]

@@ -6,7 +6,7 @@ import json
 import stat
 from pathlib import Path
 
-from bench import omni_m15_g1 as g1
+from research.experiments import omni_m15_g1 as g1
 
 
 def test_m15_g1_frozen_inventory_is_30_cases_with_original_cohorts():

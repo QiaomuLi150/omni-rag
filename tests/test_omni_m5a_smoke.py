@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 from bench import omni_av_fakes as F
-from bench import omni_m5a_accept as A
-from bench import omni_m5a_smoke as S
+from research.experiments import omni_m5a_accept as A
+from research.experiments import omni_m5a_smoke as S
 
 pytestmark = pytest.mark.skipif(not A.available(), reason="needs the local Clotho benchmark copies")
 

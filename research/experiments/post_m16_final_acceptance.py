@@ -68,7 +68,7 @@ def acceptance_app():
 
 
 def prepare():
-    from bench import dev_bench as db,omni_smoke as sm
+    from bench import dev_bench as db, omni_smoke as sm
     from PIL import Image
     from src.audio import _decode_audio,_speech_spans,AsrSettings,SAMPLE_RATE
     original=json.loads((eval_data_root(REPO)/'post_m16_recovery/plan.json').read_text())

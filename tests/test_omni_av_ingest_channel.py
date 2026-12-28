@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from bench import omni_av_fakes as F
-from bench import omni_m5a_accept as A
+from research.experiments import omni_m5a_accept as A
 from src.gateway.canonical_evidence import CanonicalEvidence
 from src.omni import av_contract as C
 from src.omni import av_store as S

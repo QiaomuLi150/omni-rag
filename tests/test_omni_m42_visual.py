@@ -9,7 +9,7 @@ from pathlib import Path
 import cv2
 import pytest
 
-from bench import omni_m41_accept as acc
+from research.experiments import omni_m41_accept as acc
 from bench.omni_multi_fakes import SPEECH_COURSE, PixelReader, arrow_letter, build_speech_stack
 from src.omni.multichannel import MultiConfig
 
@@ -115,7 +115,7 @@ def as_response(r):
 
 
 def test_the_m42_acceptance_scorer_passes_the_cpu_runs_of_each_arm_and_fails_a_wrong_box(tmp_path):
-    from bench import omni_m42_accept as m42
+    from research.experiments import omni_m42_accept as m42
 
     cases = {c["id"]: c for c in m42.CASES}
     arms = {"F0_all_sources": run(tmp_path / "0")[0], "F1_no_document": run(tmp_path / "1", specs=[SPECS[1]], with_doc=False)[0], "F2_no_audio": run(tmp_path / "2", ablate="audio")[0], "F3_no_video": run(tmp_path / "3", ablate="video")[0]}

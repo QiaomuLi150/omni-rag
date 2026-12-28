@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from bench.m14_w_timing import REQUIRED_STAGES, run_fake_timing, validate_timing_trace
-from bench.omni_m14_w import (
+from research.experiments.m14_w_timing import REQUIRED_STAGES, run_fake_timing, validate_timing_trace
+from research.experiments.omni_m14_w import (
     CANDIDATE_CLASSIFIER_VERSION,
     LOCKED_MANIFEST_SHA256,
     audit,

@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from bench import omni_m15_i_h as ih
+from research.experiments import omni_m15_i_h as ih
 
 
 def _artifact(name):

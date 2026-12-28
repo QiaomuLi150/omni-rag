@@ -1,6 +1,6 @@
 """Deterministic M15-G8 benchmark-integrity and grading tests."""
 
-from bench import omni_m15_g8 as g8
+from research.experiments import omni_m15_g8 as g8
 
 
 def test_g8_inventory_does_not_promote_source_distinct_exposed_rows():

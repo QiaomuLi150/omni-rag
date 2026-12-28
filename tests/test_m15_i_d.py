@@ -2,8 +2,8 @@
 
 from types import SimpleNamespace
 
-from bench import omni_m15_i_b as m15_i_b
-from bench import omni_m15_i_d as m15_i_d
+from research.experiments import omni_m15_i_b as m15_i_b
+from research.experiments import omni_m15_i_d as m15_i_d
 from src.agent.schemas import SearchEvidence
 from src.gateway import answer_prompts
 from src.gateway.production_controller import ProductionMultimodalController, ProductionRoute

@@ -165,7 +165,7 @@ def build_3() -> Dict[str, Any]:
     """Candidate 3 (M9): candidate 2's files and defaults plus the M9 profile - the options below are what the validation runs; everything not listed keeps candidate 2's value."""
     b = build_2()
     b["name"], b["derived_from"] = NAME_3, NAME_2
-    b["files_sha256"] = {**b["files_sha256"], **_files(["bench/omni_m9_v1.py", "bench/omni_m9_validation.py"])}          # the validation harness and the sealed-selection code are part of the frozen pipeline
+    b["files_sha256"] = {**b["files_sha256"], **_files(["research/experiments/omni_m9_v1.py", "research/experiments/omni_m9_validation.py"])}          # the validation harness and the sealed-selection code are part of the frozen pipeline
     from src.omni.m9_profile import profile
 
     b["omni"]["m9_profile"] = profile()
@@ -176,7 +176,7 @@ def build_4() -> Dict[str, Any]:
     """Candidate 4 (M10): candidate 3 plus the document-only reader wording, the separate arithmetic/operand layers, grader 3 and the pure-acoustic caption-retrieval harness.  Defaults of every experimental option are unchanged."""
     b = build_3()
     b["name"], b["derived_from"] = NAME_4, NAME_3
-    b["files_sha256"] = {**b["files_sha256"], **_files(["bench/omni_m10_caption_run.py", "bench/omni_m9_caption_retrieval.py", "bench/omni_m9_grade.py", "bench/omni_m9_v2a.py"])}
+    b["files_sha256"] = {**b["files_sha256"], **_files(["research/experiments/omni_m10_caption_run.py", "research/experiments/omni_m9_caption_retrieval.py", "research/experiments/omni_m9_grade.py", "research/experiments/omni_m9_v2a.py"])}
     b["omni"]["m10_changes"] = ["document-only requests use document wording in the final-reader rules (media 'document'); lecture and recording wordings unchanged",
                                 "claims carry support_layers.arithmetic_consistency and operand_selection separately for derived figures",
                                 "grader 3: a bare 'one' counts only where it clearly answers a how-many question"]

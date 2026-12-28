@@ -5,8 +5,8 @@ from collections import Counter,defaultdict
 R=Path(__file__).resolve().parents[2];sys.path.insert(0,str(R))
 from research.experiments.m17a_diagnostic_audit import EVAL,read,rows,digest,filehash,write
 from research.experiments.m17a_results import native_response
-from bench.omni_m15_i_a import hotpot_grade
-from bench.omni_m15_i_b import _strip_known_citations
+from research.experiments.omni_m15_i_a import hotpot_grade
+from research.experiments.omni_m15_i_b import _strip_known_citations
 from research.experiments.m16k_forensics import official_list_em,official_list_f1
 from research.experiments.m16g_score_videoqa import _answer_grade
 from src.omni.audio_qa_grading import grade_audio_answer,normalize_answer

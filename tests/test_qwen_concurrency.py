@@ -190,7 +190,7 @@ def test_preflight_refuses_a_busy_or_shared_gpu():
 
 @pytest.mark.skipif(not (DATA / "stage_c/mit_demo_report.json").exists(), reason="the Stage C data is git-ignored and local")
 def test_stage_c_replay_is_identical_and_the_package_is_blank(tmp_path):
-    from bench import build_l15_v2_grading_package as gp
+    from research.experiments import build_l15_v2_grading_package as gp
 
     info = gp.build(ROOT / "bench/lecture_eval_l15_v2_candidate.json", DATA / "question_vectors.npz", DATA / "stage_c/mit_demo_report.json", tmp_path / "pkg")
     assert info["replay_identical"] and info["questions"] == 12 and info["mixed"] == ["p01", "p03", "p06"]

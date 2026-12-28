@@ -1,6 +1,6 @@
 """M4 smoke scorer: the checks that decide pass/fail on the fixture's two facts, on hand-made responses (no service)."""
 
-from bench import omni_m4_smoke as sm
+from research.experiments import omni_m4_smoke as sm
 
 
 def resp(answer, cited, channels_of, outcome="answered", model_derived=(), denied=None):

@@ -1,6 +1,6 @@
 """Deterministic M15-I-B reader-contract audit checks."""
 
-from bench import omni_m15_i_b as m
+from research.experiments import omni_m15_i_b as m
 
 
 def test_complete_support_coverage_requires_every_required_source():

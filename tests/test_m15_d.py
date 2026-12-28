@@ -1,6 +1,6 @@
 """Offline contract tests for the M15-D DocVQA benchmark runner."""
 
-from bench.omni_m15_d import CASE_COUNT, CAPS, COMBINED_READER_CAP, DISTRACTOR_COUNT, INDEX_COUNT, _first_loss, _rank_metrics, request_for
+from research.experiments.omni_m15_d import CASE_COUNT, CAPS, COMBINED_READER_CAP, DISTRACTOR_COUNT, INDEX_COUNT, _first_loss, _rank_metrics, request_for
 
 
 def test_retrieval_request_is_gold_blind_and_source_unattached():

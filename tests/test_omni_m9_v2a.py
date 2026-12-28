@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from bench import omni_m9_grade as G
-from bench import omni_m9_v2a as V2
+from research.experiments import omni_m9_grade as G
+from research.experiments import omni_m9_v2a as V2
 
 ROOT = Path(__file__).resolve().parents[1]
 HAVE = (ROOT / "docs/sdd/omni/m9/v1_real/audio/catalogue/assets.json").exists() and (ROOT / "docs/sdd/omni/m6/real/records").exists()
@@ -118,7 +118,7 @@ def test_the_run_command_refuses_without_confirmation_a_wrong_plan_hash_or_a_non
 
 
 def test_the_v2a_ledger_stops_at_each_authorised_ceiling_and_forbids_the_rest():
-    from bench.omni_m5a_smoke import CeilingExceeded, Ledger
+    from research.experiments.omni_m5a_smoke import CeilingExceeded, Ledger
 
     led = Ledger(V2.CEILINGS)
     for kind, n in (("minicpmo", 32), ("qwen", 38), ("embedding", 60)):
@@ -133,9 +133,9 @@ def test_the_v2a_ledger_stops_at_each_authorised_ceiling_and_forbids_the_rest():
 
 @pytest.mark.skipif(not HAVE, reason="the V1 audio index / M6 data are not present")
 def test_the_copied_v1_audio_index_loads_without_any_embedding_call(tmp_path):
-    from bench import omni_m6_eval as E6
-    from bench import omni_m6_manifest as MF
-    from bench.omni_m5a_smoke import Ledger
+    from research.experiments import omni_m6_eval as E6
+    from research.experiments import omni_m6_manifest as MF
+    from research.experiments.omni_m5a_smoke import Ledger
 
     shutil.copytree(V2.V1_AUDIO, tmp_path / "audio")
     led = Ledger({"embedding": 0, "reranker": 0, "shared_qdrant": 0, "minicpmo": 0, "qwen": 0})

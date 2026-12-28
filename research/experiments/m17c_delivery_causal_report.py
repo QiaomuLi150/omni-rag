@@ -5,7 +5,7 @@ R=Path(__file__).resolve().parents[2];sys.path.insert(0,str(R))
 from research.experiments.m17c_delivery_causal import D,O,IDS
 from research.experiments.m17a_diagnostic_audit import read,rows,filehash,write
 from research.experiments.m16k_forensics import official_list_em,official_list_f1
-from bench.omni_m15_i_b import _strip_known_citations
+from research.experiments.omni_m15_i_b import _strip_known_citations
 
 def main():
  p=read(D/'plan.json');fixtures=read(D/'fixtures.json');gold={r['qid']:r for r in rows(D.parent/'m16s/frozen_v1/frozen_evaluator.jsonl')};adjud={r['case_id']:r for r in read(R/'docs/sdd/omni/m17_c_adjudication/cases.json')};records=[]

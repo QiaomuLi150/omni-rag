@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from bench import omni_m15_c as m15c
+from research.experiments import omni_m15_c as m15c
 from src.gateway.multimodal_plan import linked_source_for, prioritize_required_modalities
 from src.gateway.production_controller import ProductionMultimodalController
 

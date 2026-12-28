@@ -100,7 +100,7 @@ class FrameObserver(CorpusObserver):
 
 def prepare():
     import subprocess
-    from bench.omni_m15_i_a import PRIVATE_RECORDS
+    from research.experiments.omni_m15_i_a import PRIVATE_RECORDS
     old=REPO/'docs/sdd/omni/post_m16_corpus_transport/plan.json'
     prior=json.loads(old.read_text());video=next(r['body'] for r in prior['requests'] if r['id']=='video_retrieval')
     assert not (DATA/'preflight_plan.json').exists(),'Preflight already recorded'

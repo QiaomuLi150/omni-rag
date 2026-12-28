@@ -1,7 +1,7 @@
 """Stage A of a prospective validation: embed the questions of a FROZEN set, one request each, and save the vectors.  Nothing else is sent anywhere.
 
 Needs the machine owner's authorization of the exact count (``--authorized-by NAME --max-embed-requests N``); N must equal the number of questions; a hard HTTP cap on :8001 (library retries off,
-every POST counted, nothing allowed on any other endpoint) enforces it.  The set must be frozen (``bench.lecture_eval_l15 freeze-set``) unless ``--allow-unfrozen`` is given for a dry check.
+every POST counted, nothing allowed on any other endpoint) enforces it.  The set must be frozen (``research.experiments.lecture_eval_l15 freeze-set``) unless ``--allow-unfrozen`` is given for a dry check.
 The saved ``question_vectors.npz`` lets retrieval be compared offline (old vs new configuration) and a later reader stage run with no further embedding request.
 
     python -m bench.embed_questions --set bench/lecture_eval_l15_v2.json --out DIR --authorized-by NAME --max-embed-requests 12

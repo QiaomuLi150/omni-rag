@@ -2,7 +2,7 @@
 
 import json
 
-from bench import omni_m15_i_g as ig
+from research.experiments import omni_m15_i_g as ig
 from src.gateway.typed_answer_contract import CONTRACT_ANSWER_CITATIONS, CONTRACT_ANSWER_ONLY
 
 

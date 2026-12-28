@@ -1,6 +1,6 @@
 """Offline M15-I-A acquisition/freeze and grading contract tests."""
 
-from bench import omni_m15_i_a as m
+from research.experiments import omni_m15_i_a as m
 
 
 def test_m15i_fake_preflight_is_offline_and_passes():

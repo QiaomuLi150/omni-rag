@@ -96,8 +96,8 @@ def recovery_v2():
     # Labels are consulted only after the action file is persisted.
     labels={r['case_id']:r for r in read(REPO/'data/m15_i_a/runtime/private_evaluator_records.json')['records'] if r['case_id'] in valid}
     corpus=rows(REPO/'data/m15_i_a/runtime/corpus/m15i_hotpotqa_dev.jsonl');result=[];confusion=Counter()
-    from bench.omni_m15_i_a import hotpot_grade
-    from bench.omni_m15_i_b import _strip_known_citations
+    from research.experiments.omni_m15_i_a import hotpot_grade
+    from research.experiments.omni_m15_i_b import _strip_known_citations
     for s,draft in zip(states,drafts):
         b=s['response']['body'];g=labels[s['case_id']];selected=exact_source_ids(b.get('evidence',[]));missing=set(g['target_ids'])-selected
         potential=[r for r in corpus if any(a.casefold() in r['title'].casefold() for a in draft['anchors'])][:10]
@@ -137,8 +137,8 @@ def inventory_and_audit():
         if not body:continue
         record(path);states.append((state,body))
     assert len(states)==100
-    from bench.omni_m15_i_a import hotpot_grade
-    from bench.omni_m15_i_b import _strip_known_citations
+    from research.experiments.omni_m15_i_a import hotpot_grade
+    from research.experiments.omni_m15_i_b import _strip_known_citations
     counts=Counter();format_pairs=[]
     # Write action drafts before reading per-case answer/support labels below.
     drafts=[{'case_id':s['case_id'],**anchor_action(s['request']['query'],b.get('evidence',[]))} for s,b in states]

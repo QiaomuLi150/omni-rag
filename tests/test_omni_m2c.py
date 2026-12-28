@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from bench import dev_bench as db
-from bench import omni_m2c as m2c
+from research.experiments import omni_m2c as m2c
 from bench import omni_smoke as sm
 
 pytestmark = pytest.mark.skipif(not (db.BENCH_DIR / "dev_cases.jsonl").is_file(), reason="DEV-UNIFIED-v2 not present")

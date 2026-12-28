@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from bench import omni_m9_caption_retrieval as CR
-from bench import omni_m9_query_transform as QT
+from research.experiments import omni_m9_caption_retrieval as CR
+from research.experiments import omni_m9_query_transform as QT
 
 ROOT = Path(__file__).resolve().parents[1]
 HAVE = (ROOT / "docs/sdd/omni/m9/caption_retrieval/partition.json").exists()

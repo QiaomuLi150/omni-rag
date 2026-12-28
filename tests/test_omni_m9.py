@@ -11,8 +11,8 @@ from types import SimpleNamespace
 import pytest
 
 from bench import omni_av_fakes as F
-from bench import omni_m5a_accept as A
-from bench import omni_m9_v1 as V1
+from research.experiments import omni_m5a_accept as A
+from research.experiments import omni_m9_v1 as V1
 from src.omni import native_slot, question_obs
 from src.omni.av_channel import AVChannel, AVCorpus
 from src.omni.av_observer import PROMPT_AUDIO, AVObserver
@@ -292,7 +292,7 @@ def test_normal_multi_serving_profile_enables_grounding_policies_without_changin
 
 @pytest.mark.skipif(not HAVE_M6, reason="the saved M6 records are not present")
 def test_replay_over_the_saved_answers_preserves_valid_ones_loses_none_and_keeps_no_unverified_figure():
-    from bench import omni_m9_guard_regression as GR
+    from research.experiments import omni_m9_guard_regression as GR
 
     r = GR.run()
     assert r["legacy_fidelity_mismatches_on_m6"] == [] and r["n_m6_answers"] == 46 and r["n_smoke_answers"] == 12
@@ -301,7 +301,7 @@ def test_replay_over_the_saved_answers_preserves_valid_ones_loses_none_and_keeps
     assert kept == {("m6", "finqa_4c7c4b", "normal"): ["verified derivation"], ("m6", "finqa_4c7c4b", "oracle"): ["verified derivation"], ("qwen35_smoke", "finqa_43f534", "normal"): ["verified derivation"],
                     ("qwen35_smoke", "tat-qa_e9649", "normal"): ["verified derivation"], ("qwen35_smoke", "chartqa_578f", "normal"): ["evidence-typed attribution"]}
     m6_43f5 = json.loads((ROOT / "docs/sdd/omni/m6/real/records/finqa_43f5345704c50af25ff89108b50e63607a6670f5__normal.json").read_text())["result"]
-    from bench.omni_m7_guard_replay import delivered_map
+    from research.experiments.omni_m7_guard_replay import delivered_map
 
     g = ground_answer(m6_43f5["answer_raw"], "q", delivered_map(m6_43f5), derived=True, typed_attribution=True)
     assert g["withheld"], "the M6 answer with a $1.7 billion / $2,655 million mismatch and a wrong percentage stays withheld"
@@ -311,8 +311,8 @@ def test_replay_over_the_saved_answers_preserves_valid_ones_loses_none_and_keeps
 
 # ---- 4. the sealed validation partition and the V1 plan ---------------------------------------------------------------------------------------------------------------------------------
 def test_the_sealed_partition_recomputes_excludes_every_exposed_case_and_touches_no_final_data():
-    from bench import omni_m9_validation as VAL
-    from bench import omni_m12_exposure_integrity as EI
+    from research.experiments import omni_m9_validation as VAL
+    from research.experiments import omni_m12_exposure_integrity as EI
 
     ok, msg = VAL.check()
     if not ok:
@@ -352,7 +352,7 @@ def test_the_v1_run_command_refuses_without_confirmation_a_wrong_plan_or_an_over
 
 
 def test_the_v1_ledger_stops_before_the_151st_embedding_and_forbids_every_other_service():
-    from bench.omni_m5a_smoke import CeilingExceeded, CountingProvider, Ledger
+    from research.experiments.omni_m5a_smoke import CeilingExceeded, CountingProvider, Ledger
 
     led = Ledger(V1.CEILINGS)
     cp = CountingProvider(SimpleNamespace(embed_text=lambda texts, instruction=None: SimpleNamespace(vectors=[[1.0]])), led)
@@ -381,7 +381,7 @@ def test_candidate_3_still_verifies_at_its_own_committed_snapshot_and_records_th
 
 @pytest.mark.skipif(not (ROOT / "docs/sdd/omni/m6/real/audio/catalogue/assets.json").exists(), reason="the M6 audio catalogue (an untracked working directory) is not present")
 def test_the_replay_of_the_exposed_requests_reproduces_the_m6_native_reads_and_reports_losses_honestly():
-    from bench import omni_m9_offline_replay as RP
+    from research.experiments import omni_m9_offline_replay as RP
 
     r = RP.replay()
     s = r["summary"]
@@ -414,7 +414,7 @@ def test_the_runner_chooses_document_wording_only_when_neither_a_recording_nor_a
 def test_the_historical_prompt_stays_reconstructible_with_the_explicit_lecture_wording():
     import inspect
 
-    from bench import omni_m7_qwen35_smoke as SM
+    from research.experiments import omni_m7_qwen35_smoke as SM
 
     assert 'media="lecture"' in inspect.getsource(SM.reconstruct)
 

@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 from bench import omni_av_fakes as F
-from bench import omni_m5a_accept as A
+from research.experiments import omni_m5a_accept as A
 from bench.omni_av_fakes import EchoReader
 from bench.omni_multi_fakes import FakeDocumentBackend
 from src.omni import claims as CL

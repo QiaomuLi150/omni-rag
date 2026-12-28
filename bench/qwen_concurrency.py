@@ -51,7 +51,7 @@ WALL_BUDGET_S = 900.0
 
 # ---------------------------------------------------------------- inputs
 def prepare(set_path: Path, vectors: Path, report: Path, out: Path) -> Dict[str, Any]:
-    from bench.l15_replay import load_inputs
+    from research.experiments.l15_replay import load_inputs
 
     qs, replayed, check = load_inputs(set_path, vectors, report)
     if not check["identical"]:

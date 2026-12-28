@@ -411,7 +411,7 @@ def test_budget_exhaustion_still_gives_explicit_degraded_coverage_in_a_mixed_req
 
 # ---- the prepared (not run) real-service smoke
 def test_the_m5c_smoke_harness_rehearses_on_the_cpu_inside_its_ceilings_and_refuses_a_real_run_without_confirmation(tmp_path):
-    from bench import omni_m5c_smoke as S
+    from research.experiments import omni_m5c_smoke as S
 
     assert S.CEILINGS["reranker"] == 0 and S.CEILINGS["shared_qdrant"] == 0 and len(S.CASES) == 7
     assert S.main(["run", "--authorized-by", "nobody"]) == 2, "refuses without --confirm-ceilings"

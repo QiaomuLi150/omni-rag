@@ -6,8 +6,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from bench.omni_m14_v_prepare import OUT, _question_groups
-from bench.omni_m14_v import _sanitize_ledger_case, question_only_prompt, question_only_response_format
+from research.experiments.omni_m14_v_prepare import OUT, _question_groups
+from research.experiments.omni_m14_v import _sanitize_ledger_case, question_only_prompt, question_only_response_format
 
 
 def test_question_group_majority_is_exact_and_ties_are_not_gold():

@@ -2,8 +2,8 @@
 
 import json
 
-from bench import omni_m15_i_j as ij
-from bench import omni_m15_i_i as ii
+from research.experiments import omni_m15_i_j as ij
+from research.experiments import omni_m15_i_i as ii
 
 
 def test_frozen_population_is_authenticated_union_minus_eight_cases():

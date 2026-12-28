@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from bench import omni_m15_g2 as g2
-from bench import omni_m15_g3 as g3
+from research.experiments import omni_m15_g2 as g2
+from research.experiments import omni_m15_g3 as g3
 
 
 def _sample_case():
