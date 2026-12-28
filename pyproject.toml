@@ -3,6 +3,8 @@ name = "omni-rag"
 version = "0.1.0"
 description = "Self-hosted multimodal RAG research prototype with explicit evidence delivery and citation verification"
 requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 # Dependency pins remain authoritative in requirements*.txt and requirements-cpu.lock.
 # See QUICKSTART.md for CPU-only, optional docparse, and GPU serving installation profiles.
 #

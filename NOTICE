@@ -1,0 +1,11 @@
+Omni-RAG
+Copyright 2026 QiaomuLi150
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It depends on, but does not include, PyMuPDF, which is licensed under the
+GNU Affero General Public License v3.0 or a commercial licence from Artifex
+Software, Inc. Distributing or hosting this software together with PyMuPDF
+requires meeting those terms. Model weights are not included and are used
+under their publishers' licences. See docs/release/DATA_RIGHTS_INVENTORY.md
+and docs/release/THIRD_PARTY_NOTICES.md.

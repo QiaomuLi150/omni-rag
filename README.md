@@ -193,7 +193,9 @@ actually used delivered evidence.
 
 ## Licence
 
-No project licence has been selected, so no permission to reuse the code is granted. One dependency, PyMuPDF, is
-dual-licensed (AGPL-3.0 or Artifex commercial); see [DATA_RIGHTS_INVENTORY.md](docs/release/DATA_RIGHTS_INVENTORY.md), an
-engineering inventory and not legal advice. Model weights are downloaded from their publishers under their own
-licences.
+The code in this repository is licensed under the [Apache License 2.0](LICENSE); see also [NOTICE](NOTICE).
+
+One dependency, PyMuPDF, is licensed under AGPL-3.0 or an Artifex commercial licence, so anyone who distributes or
+hosts the system with it must meet those terms. Model weights are downloaded from their publishers under their own
+licences. See [DATA_RIGHTS_INVENTORY.md](docs/release/DATA_RIGHTS_INVENTORY.md), an engineering inventory and not
+legal advice.

@@ -1,8 +1,8 @@
 # Licence and Data-Rights Inventory
 
-**Updated on:** 2026-12-27  
+**Updated on:** 2026-12-28  
 **Status:** **Engineering inventory only — NOT legal advice or legal clearance.**  
-**Project licence decision:** **UNDECIDED (owner decision required).** No `LICENSE` file is selected or added; `PyMuPDF` is not replaced.
+**Project licence decision:** the project's own code is under Apache-2.0 ([LICENSE](../../LICENSE), decided 2026-12-28). `PyMuPDF` is kept as a dependency under its own AGPL-3.0 or Artifex commercial terms; anyone who distributes or hosts the system with it must meet those terms.
 
 ---
 
@@ -126,6 +126,6 @@ by an alias ([how the published copy differs](PUBLISHED_COPY_NOTES.md)).
 
 ## 6. Open Decisions (Owner)
 
-1. Project licence, together with the `PyMuPDF` AGPL-3.0 question in section 2.1. No licence file is added until decided.
+1. Decided 2026-12-28: Apache-2.0 for the project's own code, `PyMuPDF` kept under its own terms (section 2.1). Replacing it remains an option for a fully permissive stack.
 2. Qualified legal review of: AGPL obligations for a network service, redistribution of NVIDIA wheels in any image,
    and the provenance of the OCR weights inside `rapidocr`.
