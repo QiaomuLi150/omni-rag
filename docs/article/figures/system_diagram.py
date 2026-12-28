@@ -1,157 +1,127 @@
-"""The system figure of the README: ingestion, the one-pass request path and the model services.
+"""The system figure of the README: the original top-down flow, from sources and the question to a cited answer.
 
 Drawn by make_figures.py (python docs/article/figures/make_figures.py), which writes system_overview.svg, .pdf and
-.png.  Every box is a part of the code, and the comments name where it lives, so a change to the request path can be
-checked against this file:
+.png.  It keeps the nodes and reading order of the README's first diagram.  Each box is a part of the code:
 
-- gateway: api/main.py, api/security.py, api/admission.py, src/gateway/request_media.py
-- route: src/gateway/hierarchical_router.py (rules, a retrieval probe, or one MiniCPM-o call)
-- hybrid retrieval: src/search/engine.py (Qdrant prefetch with RRF), src/gateway/native_audio.py (CLAP, in process)
-- authorize and rerank: src/gateway/production_controller.py (media-root checks, relevance floor), reranker service
-- select and plan: src/gateway/evidence_selectors.py, src/gateway/reader_delivery.py
-- read: src/gateway/vllm_provider.py (Qwen3.8-27B), src/minicpmo_client.py (MiniCPM-o 4.5)
-- verify: src/gateway/citation_handles.py, src/gateway/citations.py
-- ingestion: scripts/ingest_corpus.py and src/prototype/ingestion.py, into collections named by the corpus registry
+- sources, segment and embed: scripts/ingest_corpus.py, src/prototype/ingestion.py, src/prototype/av_ingestion.py
+- Qdrant indexes: src/search/engine.py, one collection per corpus in config/corpus_registry.json
+- question: api/main.py (/v1/search), api/security.py, api/admission.py
+- route and retrieve: src/gateway/hierarchical_router.py, src/search/engine.py (prefetch fused by RRF)
+- authorize, rerank and select: src/gateway/production_controller.py (media-root checks, relevance floor),
+  src/gateway/evidence_selectors.py
+- delivery plan: src/gateway/reader_delivery.py
+- readers: src/gateway/vllm_provider.py (Qwen3.8-27B), src/minicpmo_client.py (MiniCPM-o 4.5)
+- citation validation: src/gateway/citation_handles.py, src/gateway/citations.py
 """
 
 from __future__ import annotations
 
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
+from matplotlib.patches import Ellipse, FancyArrowPatch, FancyBboxPatch, Rectangle
 
-WIDTH, HEIGHT = 7.0, 4.32
+WIDTH, HEIGHT, FLOOR = 5.6, 7.95, 0.3
 
-INK, MUTED, RULE = "#1a1a1a", "#5f5f5f", "#bdbdbd"
-BLUE, VERMILION, GREEN = "#0072B2", "#D55E00", "#009E73"
-STAGE, STORE, SERVICE = "#f4f4f4", "#ffffff", "#ffffff"
-OURS = "#e3eef7"                         # stages that carry the project's evidence-path mechanisms
-REGION = "#fbfbfb"
+INK, MUTED, RULE = "#1a1a1a", "#5f5f5f", "#c8c8c8"
+BLUE = "#0072B2"
+PLAIN, OURS, BAND = "#f4f4f4", "#e3eef7", "#fafafa"
 
-
-def _region(ax, y0, y1, label, right=False):
-    ax.add_patch(FancyBboxPatch((0.04, y0), WIDTH - 0.08, y1 - y0, boxstyle="round,pad=0,rounding_size=0.06",
-                                facecolor=REGION, edgecolor=RULE, linewidth=0.6, zorder=0))
-    x, ha = (WIDTH - 0.12, "right") if right else (0.12, "left")
-    ax.text(x, y1 - 0.075, label, fontsize=6.4, color=MUTED, fontstyle="italic", va="center", ha=ha, zorder=1)
+LEFT, RIGHT = 1.27, 4.02            # the ingestion column and the request column
+LW, RW, H = 2.05, 2.44, 0.6         # box widths and height
 
 
-def _box(ax, x, y, w, h, title, lines, face=STAGE, edge=INK, tags=(), store=False, lock=False, size=6.7):
-    rounding = 0.14 if store else 0.04
-    ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle=f"round,pad=0,rounding_size={rounding}",
-                                facecolor=face, edgecolor=edge, linewidth=0.7, zorder=2))
-    top = y + h / 2
-    ax.text(x, top - 0.1, title, ha="center", va="center", fontsize=size, fontweight="bold", color=INK, zorder=3)
-    ax.text(x, top - 0.19, lines, ha="center", va="top", fontsize=5.7, color=MUTED, linespacing=1.2, zorder=3)
-    for i, tag in enumerate(tags):
-        tx = x + w / 2 - 0.05 - 0.2 * (len(tags) - 1 - i)
-        ax.text(tx, y - h / 2 + 0.075, tag, ha="right", va="center", fontsize=5.4, color=BLUE, fontweight="bold",
-                zorder=3)
-    if lock:
-        _lock(ax, x - w / 2 + 0.1, y - h / 2 + 0.07)
+def _band(ax, x0, x1, y0, y1, label):
+    ax.add_patch(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.08",
+                                facecolor=BAND, edgecolor=RULE, linewidth=0.6, zorder=0))
+    ax.text(x0 + 0.1, y1 - 0.1, label, fontsize=7, color=MUTED, fontstyle="italic", va="center", zorder=1)
 
 
-def _lock(ax, x, y):
-    """The marker of a stage that checks every media reference against the approved folders."""
-    ax.add_patch(Rectangle((x - 0.04, y - 0.035), 0.08, 0.06, facecolor=GREEN, edgecolor="none", zorder=4))
-    ax.add_patch(FancyBboxPatch((x - 0.025, y + 0.018), 0.05, 0.045, boxstyle="round,pad=0,rounding_size=0.022",
-                                facecolor="none", edgecolor=GREEN, linewidth=0.8, zorder=4))
+def _box(ax, x, y, w, title, detail, ours=False, h=H, size=8):
+    ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0,rounding_size=0.06",
+                                facecolor=OURS if ours else PLAIN, edgecolor=BLUE if ours else INK,
+                                linewidth=0.9 if ours else 0.7, zorder=2))
+    ax.text(x, y + h * 0.2, title, ha="center", va="center", fontsize=size, fontweight="bold", color=INK, zorder=3)
+    ax.text(x, y - h * 0.17, detail, ha="center", va="center", fontsize=6.5, color=MUTED, linespacing=1.2,
+            zorder=3)
 
 
-def _arrow(ax, start, end, style="-", colour=INK, width=0.7):
-    ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=6.5, linewidth=width, color=colour,
-                                 linestyle=style, shrinkA=0, shrinkB=0, zorder=2))
+def _store(ax, x, y, w, title, detail, h=H):
+    """A cylinder: the conventional mark of a data store."""
+    lip = 0.09
+    body = Rectangle((x - w / 2, y - h / 2 + lip), w, h - 2 * lip, facecolor="white", edgecolor="none", zorder=2)
+    ax.add_patch(body)
+    ax.plot([x - w / 2, x - w / 2], [y - h / 2 + lip, y + h / 2 - lip], color=INK, linewidth=0.7, zorder=3)
+    ax.plot([x + w / 2, x + w / 2], [y - h / 2 + lip, y + h / 2 - lip], color=INK, linewidth=0.7, zorder=3)
+    ax.add_patch(Ellipse((x, y - h / 2 + lip), w, 2 * lip, facecolor="white", edgecolor=INK, linewidth=0.7,
+                         zorder=2))
+    ax.add_patch(Rectangle((x - w / 2 + 0.004, y - h / 2 + lip), w - 0.008, h - 2 * lip, facecolor="white",
+                           edgecolor="none", zorder=2.5))
+    ax.add_patch(Ellipse((x, y + h / 2 - lip), w, 2 * lip, facecolor="white", edgecolor=INK, linewidth=0.7,
+                         zorder=3))
+    ax.text(x, y + 0.02, title, ha="center", va="center", fontsize=8, fontweight="bold", color=INK, zorder=4)
+    ax.text(x, y - h * 0.27, detail, ha="center", va="center", fontsize=6.5, color=MUTED, zorder=4)
 
 
-def _path(ax, points, style="-", colour=INK):
-    xs, ys = zip(*points[:-1])
-    ax.plot(xs, ys, color=colour, linewidth=0.7, linestyle=style, zorder=2, solid_capstyle="butt")
-    _arrow(ax, points[-2], points[-1], style, colour)
+def _arrow(ax, start, end, label=None, side="right", offset=0.06):
+    ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=8, linewidth=0.8, color=INK,
+                                 shrinkA=0, shrinkB=0, zorder=2))
+    if label:
+        mx, my = (start[0] + end[0]) / 2, (start[1] + end[1]) / 2
+        if start[1] == end[1]:                                   # horizontal: the label sits above the line
+            ax.text(mx, my + offset, label, ha="center", va="bottom", fontsize=6.3, color=MUTED, zorder=3)
+        else:
+            ha = "left" if side == "right" else "right"
+            ax.text(mx + (offset if side == "right" else -offset), my, label, ha=ha, va="center", fontsize=6.3,
+                    color=MUTED, fontstyle="italic", zorder=3)
 
 
 def draw(fig):
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set_xlim(0, WIDTH)
-    ax.set_ylim(0, HEIGHT)
+    ax.set_ylim(FLOOR, HEIGHT)
     ax.axis("off")
-    dashed, dotted = (0, (3, 2)), (0, (1, 1.6))
 
-    # ---- regions --------------------------------------------------------------------------------------------
-    _region(ax, 3.14, 4.22, "Offline: ingestion (scripts/ingest_corpus.py, or upload through the prototype API)")
-    _region(ax, 1.2, 3.04, "Online: one pass per question (api.main, /v1/search)", right=True)
-    _region(ax, 0.3, 1.1, "Model services: separate processes, called over HTTP")
+    rows = [7.32 - 0.92 * i for i in range(8)]                # top to bottom, one step apart
+    _band(ax, 0.12, 2.42, rows[2] - H / 2 - 0.18, 7.85, "Ingestion")
+    _band(ax, 2.56, 5.48, 0.38, 7.85, "Request: one pass per question")
 
-    # ---- ingestion ------------------------------------------------------------------------------------------
-    iy, ih, iw = 3.6, 0.66, 1.52
-    ix = [0.9, 2.62, 4.34, 6.06]
-    _box(ax, ix[0], iy, iw, ih, "Sources", "text, HTML, PDF, tables,\nscans, images, audio, video")
-    _box(ax, ix[1], iy, iw, ih, "Parse and segment",
-         "passages, table rows, pages\n(OCR at ingestion only),\n8 s sound, 10 s video windows")
-    _box(ax, ix[2], iy, iw, ih, "Transcribe and embed",
-         "speech passages (MiniCPM-o),\nQwen3-VL vectors (service),\nCLAP sound vectors (local)")
-    _box(ax, ix[3], iy, iw, ih, "Qdrant", "dense, BM25 and media\nvectors; one collection\nper registered corpus",
-         face=STORE, store=True)
-    for a, b in zip(ix, ix[1:]):
-        _arrow(ax, (a + iw / 2, iy), (b - iw / 2, iy))
+    # ingestion column
+    _box(ax, LEFT, rows[0], LW, "Sources", "text, tables, page images,\nimages, audio, video")
+    _box(ax, LEFT, rows[1], LW, "Ingest, segment, embed", "passages, pages, timed media,\nspeech; Qwen3-VL and CLAP")
+    _store(ax, LEFT, rows[2], LW, "Qdrant indexes", "dense, BM25 and media vectors")
+    _arrow(ax, (LEFT, rows[0] - H / 2), (LEFT, rows[1] + H / 2))
+    _arrow(ax, (LEFT, rows[1] - H / 2), (LEFT, rows[2] + H / 2 + 0.005), "vectors", side="right")
 
-    # ---- request path ---------------------------------------------------------------------------------------
-    ry, rh, rw, gap = 2.36, 0.9, 0.88, 0.1
-    rx = [0.12 + rw / 2 + (rw + gap) * i for i in range(7)]
-    stages = [
-        ("1 Gateway", "Streamlit or HTTP\nclients; key or\nloopback, limits,\nqueue, deadline", (), False, False),
-        ("2 Route", "by attachment and\ncorpus kind; rules,\nor one MiniCPM-o call", ("C4",), False, False),
-        ("3 Retrieve", "dense, BM25, sound\nand frame channels,\nRRF (k = 60)", ("C5",), False, False),
-        ("4 Rerank", "Qwen3-VL scores\ntext or image;\nrelevance floor", ("C1", "C5"), True, True),
-        ("5 Plan", "top 5, a bounded\nplace per modality;\nwhole, part, withheld", ("C1", "C2"), True, True),
-        ("6 Read", "text: Qwen3.8-27B\nmedia: MiniCPM-o\n≤ 4 reader calls", ("C4",), False, True),
-        ("7 Verify", "[E1] → item ID;\nuncited: withheld;\nrefusal: abstain", ("C3",), True, False),
-    ]
-    for x, (title, lines, tags, ours, lock) in zip(rx, stages):
-        _box(ax, x, ry, rw, rh, title, lines, face=OURS if ours else STAGE, edge=BLUE if ours else INK, tags=tags,
-             lock=lock)
-    for a, b in zip(rx, rx[1:]):
-        _arrow(ax, (a + rw / 2, ry + 0.2), (b - rw / 2, ry + 0.2))
+    # request column
+    _box(ax, RIGHT, rows[0], RW, "Question", "and an optional attachment")
+    _box(ax, RIGHT, rows[2], RW, "Route and retrieve", "by attachment and corpus kind;\ndense, BM25, sound and frames, RRF")
+    _box(ax, RIGHT, rows[3], RW, "Authorize, rerank and select",
+         "media-root checks, Qwen3-VL reranker;\ntop 5, a bounded place per modality", ours=True)
+    _box(ax, RIGHT, rows[4], RW, "Evidence delivery plan", "each item delivered, in part,\nor withheld with a reason",
+         ours=True)
+    tx, ox, rw = RIGHT - 0.63, RIGHT + 0.63, 1.18
+    _box(ax, tx, rows[5], rw, "Text reader", "Qwen3.8-27B", size=7.4)
+    _box(ax, ox, rows[5], rw, "Multimodal reader", "MiniCPM-o 4.5", size=7.4)
+    _box(ax, RIGHT, rows[6], RW, "Strict citation validation",
+         "only delivered items may be cited;\nuncited replies withheld, refusals abstain", ours=True)
 
-    # index into retrieval
-    knee = 3.09
-    _path(ax, [(ix[3], iy - ih / 2), (ix[3], knee), (rx[2], knee), (rx[2], ry + rh / 2)])
-    ax.text(rx[2] + 0.06, knee - 0.06, "search by channel", fontsize=5.6, color=MUTED, ha="left", va="top", zorder=3)
+    _arrow(ax, (RIGHT, rows[0] - H / 2), (RIGHT, rows[2] + H / 2), "query", side="right")
+    _arrow(ax, (LEFT + LW / 2, rows[2]), (RIGHT - RW / 2, rows[2]), "search")
+    _arrow(ax, (RIGHT, rows[2] - H / 2), (RIGHT, rows[3] + H / 2), "candidates", side="right")
+    _arrow(ax, (RIGHT, rows[3] - H / 2), (RIGHT, rows[4] + H / 2), "selected", side="right")
+    _arrow(ax, (RIGHT - 0.3, rows[4] - H / 2), (tx, rows[5] + H / 2), "text", side="left", offset=0.12)
+    _arrow(ax, (RIGHT + 0.3, rows[4] - H / 2), (ox, rows[5] + H / 2), "images, audio,\nvideo", side="right",
+           offset=0.12)
+    _arrow(ax, (tx, rows[5] - H / 2), (RIGHT - 0.3, rows[6] + H / 2))
+    _arrow(ax, (ox, rows[5] - H / 2), (RIGHT + 0.3, rows[6] + H / 2))
+    ax.text(RIGHT + 0.68, (rows[5] + rows[6]) / 2 - 0.02, "reply", fontsize=6.3, color=MUTED, fontstyle="italic",
+            ha="left", va="center")
 
-    # exits: the answer, and the paths that never reach a reader
-    exit_y, bottom = 1.62, ry - rh / 2
-    exits = [(rx[1], "transcription:\ntranscript only", VERMILION, dotted),
-             (rx[3], "below floor:\nabstain", VERMILION, dotted),
-             (rx[4], "retrieval_only:\nevidence only", VERMILION, dotted),
-             (rx[6], "answer + citations\nor typed abstention", INK, "-")]
-    for x, label, colour, style in exits:
-        sx = x - rw / 2 + 0.12
-        _arrow(ax, (sx, bottom), (sx, exit_y), style, colour)
-        ax.text(sx - 0.06, exit_y - 0.05, label, fontsize=5.6, color=colour, ha="left", va="top", linespacing=1.15,
-                zorder=3)
+    _box(ax, RIGHT, rows[7], RW, "Cited answer or refusal", "with its delivery record and telemetry")
+    _arrow(ax, (RIGHT, rows[6] - H / 2), (RIGHT, rows[7] + H / 2))
 
-    # ---- model services ---------------------------------------------------------------------------------------
-    sy, sh, sw = 0.66, 0.54, 1.26
-    services = [(2.02, "Embedding  :8001", "Qwen3-VL-Embedding-2B\non vLLM"),
-                (3.36, "Reranker  :8002", "Qwen3-VL-Reranker-2B\non vLLM"),
-                (4.96, "Text reader  :8003", "Qwen3.8-27B on vLLM,\ntext only"),
-                (6.29, "MiniCPM-o 4.5  :8004", "images, audio, video,\nspeech; routing for 2")]
-    for x, title, lines in services:
-        _box(ax, x, sy, sw, sh, title, lines, face=SERVICE, size=6.4)
-    # each call drops from the stage's lower right corner to a channel just above the services, then across
-    channel = 1.27
-    calls = [(2, 0), (3, 1), (5, 2), (5, 3)]
-    for stage, service in calls:
-        x0, x1 = rx[stage] + rw / 2 - 0.1, services[service][0]
-        _path(ax, [(x0, bottom), (x0, channel), (x1, channel), (x1, sy + sh / 2)], dashed, MUTED)
-
-    # ---- legend -------------------------------------------------------------------------------------------------
-    ly = 0.14
-    ax.add_patch(FancyBboxPatch((0.12, ly - 0.045), 0.15, 0.09, boxstyle="round,pad=0,rounding_size=0.02",
-                                facecolor=OURS, edgecolor=BLUE, linewidth=0.7))
-    ax.text(0.32, ly, "evidence-path mechanisms; C1–C5: contributions listed in the README", fontsize=5.8,
-            color=MUTED, va="center")
-    _lock(ax, 3.62, ly - 0.005)
-    ax.text(3.71, ly, "media checked against MMR_MEDIA_ROOTS", fontsize=5.8, color=MUTED, va="center")
-    _arrow(ax, (5.55, ly), (5.8, ly), dashed, MUTED)
-    ax.text(5.85, ly, "model call", fontsize=5.8, color=MUTED, va="center")
-    _arrow(ax, (6.3, ly), (6.5, ly), dotted, VERMILION)
-    ax.text(6.54, ly, "exit", fontsize=5.8, color=MUTED, va="center")
+    # legend, in the empty lower left
+    ly = 2.2
+    ax.add_patch(FancyBboxPatch((0.26, ly - 0.06), 0.2, 0.12, boxstyle="round,pad=0,rounding_size=0.02",
+                                facecolor=OURS, edgecolor=BLUE, linewidth=0.9))
+    ax.text(0.54, ly, "the evidence path\nthis project adds", fontsize=6.4, color=MUTED, va="center",
+            linespacing=1.2)
     return ax
