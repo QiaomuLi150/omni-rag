@@ -164,7 +164,7 @@ def _build_route(
     fake_minicpm = _FakeMiniCPM()
     receipt_journal = ProviderReceiptJournal(tmp_path / "fake_provider_receipts.jsonl")
     strict_fake = StrictFakeProvider(fake_minicpm, receipt_journal, provider_name="fake.m32.minicpm")
-    monkeypatch.setattr(controller_module, "PersistentSearchEngine", lambda **_kwargs: object())
+    monkeypatch.setattr("src.gateway.controller_retrieval.PersistentSearchEngine", lambda **_kwargs: object())
     controller = ProductionMultimodalController(
         model_gateway=_NoOtherProvider(),
         minicpm_client=strict_fake,

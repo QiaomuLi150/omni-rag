@@ -114,7 +114,7 @@ def _request(
     global_admission_controller.reset()
     try:
         with _block_network_connections() as attempts:
-            monkeypatch.setattr(controller_module, "PersistentSearchEngine", lambda **_kwargs: object())
+            monkeypatch.setattr("src.gateway.controller_retrieval.PersistentSearchEngine", lambda **_kwargs: object())
             monkeypatch.setattr(controller_module, "HierarchicalRouter", lambda **_kwargs: None)
             controller = ProductionMultimodalController(
                 model_gateway=fake,

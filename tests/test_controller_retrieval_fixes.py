@@ -42,7 +42,7 @@ def test_controller_defers_qdrant_client_until_the_first_actual_query(monkeypatc
         def _build_filter(filters):
             return filters
 
-    monkeypatch.setattr(controller_module, "PersistentSearchEngine", FakeEngine)
+    monkeypatch.setattr("src.gateway.controller_retrieval.PersistentSearchEngine", FakeEngine)
     monkeypatch.setattr(controller_module, "HierarchicalRouter", lambda **_kwargs: None)
     controller = ProductionMultimodalController(
         model_gateway=SimpleNamespace(),
