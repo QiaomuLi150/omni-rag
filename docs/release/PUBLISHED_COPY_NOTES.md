@@ -1,6 +1,6 @@
 # How the published copy differs from the development records
 
-Written 2026-12-25.
+Written 2026-12-25; the directory comparison was corrected on 2026-12-28.
 
 ## A fresh history
 
@@ -8,7 +8,9 @@ The published repository starts from a new history. The development history is n
 in the documents (for example `a9b586b` for the qualified application code and `4373dc3` for the qualified release)
 do not resolve in it, and a step in a historical protocol that checks out such a commit cannot be run from it.
 
-These directories are, file for file, the ones at `a9b586b`. `git rev-parse HEAD:<directory>` prints the tree ID:
+**This table describes the first published commit, `223126a`, not the current code.** In that commit these directories
+were, file for file, the ones at `a9b586b`. The code has changed since, so only `config` and `bench` still match.
+`git rev-parse 223126a:<directory>` prints the tree ID:
 
 | Directory | Tree ID |
 |---|---|
@@ -21,8 +23,9 @@ These directories are, file for file, the ones at `a9b586b`. `git rev-parse HEAD
 | `deploy` | `98dbd237b2dc2cb748d559baafbf43bf633297a1` |
 | `bench` | `c4d4d47dd531a2cc3aa1a53947f98184026e2981` |
 
-`acceptance/` differs from `a9b586b` only in the server name inside its protocol files (next section). Documents have
-been added or updated since that commit.
+In that commit `acceptance/` differed from `a9b586b` only in the server name inside its protocol files (next section).
+What changed afterwards is in the commit history and in the [clean-room record](../../CLEAN_ROOM_VERIFICATION.md). Live
+results obtained on `a9b586b` describe that code, not the current code.
 
 ## Names and paths replaced
 
