@@ -205,7 +205,7 @@ For a pilot with other users (launch order, health and smoke checks, ingestion, 
 
 ---
 
-## 9. Running Automated Tests **[CPU-verified]**
+## 9. Running Automated Tests & Static Checks **[CPU-verified]**
 
 ```bash
 # Verify every test module is classified in release_suite.txt or release_suite_excluded.tsv
@@ -219,9 +219,18 @@ PYTHON_BIN=python SUITE_ORDER=reverse scripts/run_release_suite.sh
 
 # Acceptance tooling (recording proxy), outside tests/
 python -m pytest -q acceptance/tests
+
+# Optional local lint and incremental type checks (configured in pyproject.toml).
+# Run in a separate lightweight virtualenv so ruff/mypy stay decoupled from
+# locked runtime dependencies and mypy does not scan heavy third-party stubs.
+python -m pip install ruff==0.17.8 mypy==2.5.0
+ruff check api src ui acceptance scripts tests
+mypy
 ```
 
 Excluded modules and single tests are documented with category and reason in `tests/release_suite_excluded.tsv`.
+
+For containerized Qdrant plus the CPU-only gateway (clearly separated from stand-in smoke tests and external GPU model servers), see [docs/DOCKER_COMPOSE.md](docs/DOCKER_COMPOSE.md).
 
 ---
 
