@@ -1,9 +1,9 @@
-from scripts.m16v_acceptance import body
-from scripts.m16v_analysis import paired, flags
+from research.experiments.m16v_acceptance import body
+from research.experiments.m16v_analysis import paired, flags
 
 def test_preflight_rejects_support_previously_seen_as_distractor():
     import pytest
-    from scripts.m16v_acceptance import require_unseen_support
+    from research.experiments.m16v_acceptance import require_unseen_support
     gold={'q':{'supporting_context':[{'doc_part':'image','doc_id':'old'}]}}
     with pytest.raises(ValueError,match='prior corpus support exposure'):
         require_unseen_support(gold,{'image:old'})

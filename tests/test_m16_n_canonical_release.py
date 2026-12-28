@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from scripts.m16k_forensics import official_list_em, official_list_f1
-from scripts.m16n_offline_release import replay
+from research.experiments.m16k_forensics import official_list_em, official_list_f1
+from research.experiments.m16n_offline_release import replay
 from src.gateway.typed_answer_contract import (
     ANSWERED,
     CONTRACT_ANSWER_CITATIONS,

@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import json
 
-from scripts.post_m16p_aa import body as aa_body
-from scripts.post_m16p_aa import summarize_historical
-from scripts.post_m16p_diagnostic import old_scored_retrieved_ids, stage_ids
-from scripts.post_m16p_reader_diagnostic import body as reader_body
+from research.experiments.post_m16p_aa import body as aa_body
+from research.experiments.post_m16p_aa import summarize_historical
+from research.experiments.post_m16p_diagnostic import old_scored_retrieved_ids, stage_ids
+from research.experiments.post_m16p_reader_diagnostic import body as reader_body
 
 
 def _telemetry():

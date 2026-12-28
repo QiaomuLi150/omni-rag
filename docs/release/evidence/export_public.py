@@ -66,7 +66,7 @@ LEFT_OUT = [
      r"|ORACLE_DENOMINATOR_RECONCILIATION\.md|FINAL_(NUMERICAL_EVIDENCE_AUDIT|PUBLICATION_HANDOFF)\.md",
      "audit working reports over records that are not published"),
 ]
-ALLOWED = [r"\.github/.*", r"(acceptance|api|src|ui|config|deploy|scripts|tests)/.*", r"bench/.*\.py", r"bench/fixtures/.*",
+ALLOWED = [r"\.github/.*", r"(acceptance|api|src|ui|config|deploy|scripts|research|tests)/.*", r"bench/.*\.py", r"bench/fixtures/.*",
            r"docs/(release|acceptance|article)/.*", r"docs/PROTOTYPE_QUICKSTART\.md", r"sample_data/meeting_transcript\.txt",
            r"docs/(PROJECT_OVERVIEW|ARCHITECTURE_AND_TRADEOFFS|EVALUATION_SUMMARY)\.md"]
 UNRUNNABLE = "docs/release/evidence/export_excluded_tests.tsv"

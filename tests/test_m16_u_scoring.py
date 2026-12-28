@@ -1,5 +1,5 @@
-from scripts.m16t_live_reader_canary import score
-from scripts.m16u_audit import score as audit_score
+from research.experiments.m16t_live_reader_canary import score
+from research.experiments.m16u_audit import score as audit_score
 
 def test_list_answers_are_not_alternative_singletons():
     gold={'answers':[{'answer':'Alice'},{'answer':'Bob'}]}
@@ -14,7 +14,7 @@ def test_explanatory_answer_and_citations_are_not_gold_cleaned():
 
 def test_started_attempt_is_not_resent(tmp_path):
     import json
-    from scripts.m16t_live_reader_canary import run_case
+    from research.experiments.m16t_live_reader_canary import run_case
     path=tmp_path/'cases'/'vanilla'/'q.json'
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps({'state':'started','qid':'q'}))

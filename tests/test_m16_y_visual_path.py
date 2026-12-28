@@ -25,7 +25,7 @@ def test_original_sibling_root_does_not_implicitly_authorize_corpus(monkeypatch,
 def test_payload_reconciliation_rejects_changed_order_and_content(monkeypatch,tmp_path):
     import hashlib
     import pytest
-    from scripts import m16y_analysis as analysis
+    from research.experiments import m16y_analysis as analysis
     monkeypatch.setattr(analysis,'BASE',tmp_path/'m16y')
     root=tmp_path/'m16x/frozen_v1/images';root.mkdir(parents=True)
     manifest={};wire={'images':[]}

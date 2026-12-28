@@ -5,8 +5,8 @@ import os
 
 import pytest
 
-from scripts.m17b_contract_parity import CaptureProvider, check_pair, controller, evidence, invoke, signature
-from scripts.m16k_forensics import official_list_em, official_list_f1
+from research.experiments.m17b_contract_parity import CaptureProvider, check_pair, controller, evidence, invoke, signature
+from research.experiments.m16k_forensics import official_list_em, official_list_f1
 
 
 @pytest.fixture(autouse=True)
@@ -72,7 +72,7 @@ def test_official_list_boundary_does_not_accept_one_of_two_required_answers():
 
 def test_completion_length_repair_is_fenced_before_second_physical_post():
     from src.gateway.dispatch_fence import DispatchFenceError
-    from scripts.m17b_contract_continue import bounded_release_failure
+    from research.experiments.m17b_contract_continue import bounded_release_failure
     class LengthProvider(CaptureProvider):
         def _post_with_retry(self,url,payload,request_id,timeout=None):
             r=super()._post_with_retry(url,payload,request_id,timeout)

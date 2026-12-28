@@ -2,8 +2,8 @@
 import copy
 import inspect
 
-from scripts.m17a_diagnostic_audit import anchor_action,bridge_action,wilson,digest,verification_fields
-from scripts.m17a_live_preflight import CAPS
+from research.experiments.m17a_diagnostic_audit import anchor_action,bridge_action,wilson,digest,verification_fields
+from research.experiments.m17a_live_preflight import CAPS
 from src.gateway.production_controller import release_public_answer
 
 

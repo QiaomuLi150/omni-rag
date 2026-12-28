@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from bench.lecturebench.staging import CHANNEL_WEIGHTS, TEXT_KINDS, StagingIndex, rrf
+from src.lectures.staging_index import CHANNEL_WEIGHTS, TEXT_KINDS, StagingIndex, rrf
 from src.lectures.moments import AssembleConfig, Assembly, assemble
 from src.lectures.provenance import CorpusManifest
 from src.lectures.schema import Kind, Moment, Unit, moment_id

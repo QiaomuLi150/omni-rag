@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from scripts.m16i_run_joint_av_canary import _media_summary, _visual_payload
+from research.experiments.m16i_run_joint_av_canary import _media_summary, _visual_payload
 
 
 def test_visual_arm_preserves_exact_images_and_removes_audio():
