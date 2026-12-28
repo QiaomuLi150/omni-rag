@@ -113,11 +113,11 @@ Production-relevant mechanisms in place: API-key auth with loopback-only default
 
 ## 8. Limitations and Prioritized Next Steps
 
-**Key limitations:** Mixed-source answering is weak (3/25 correct-and-supported); file names in queries are ignored (3/10); multi-window video clips have no per-window boundary marker (wrong video citation in live demo); structural citation check ≠ semantic entailment; non-speech hums can hallucinate ASR words; no prompt-injection resistance, availability SLA, or `c=8` capacity claim; no project `LICENSE` selected (`PyMuPDF` is AGPL-3.0/commercial).
+**Key limitations:** Mixed-source answering is weak (3/25 correct-and-supported); file names in queries are ignored (3/10); multi-window video clips have no per-window boundary marker (wrong video citation in live demo); structural citation check ≠ semantic entailment; non-speech hums can hallucinate ASR words; no prompt-injection resistance, availability SLA, or `c=8` capacity claim; the `PyMuPDF` dependency is AGPL-3.0 or commercial, so distributing or hosting the system means meeting those terms (the project's own code is Apache-2.0).
 
 **Prioritized next steps:**
 1. **Dedicated GPU for `MiniCPM-o 4.5`** + allocation-sized VRAM floor (>8–10 GiB) — expected to reduce OOM restart risk and head-of-line queuing; requires validation under load.
 2. **Per-window visual/temporal markers (or one clip per label)** for multi-window video delivery so readers can cite the exact frames they used.
 3. **Named-source resolution & second audio window** for questions referencing a file or long spoken span.
 4. **Human-adjudicated fresh held-out set** (the current held-back set is used up) before any accuracy or qualification claim.
-5. **Select a project licence** and decide on `PyMuPDF` (AGPL-3.0 or commercial).
+5. **Replace `PyMuPDF`** (for example with pypdfium2 and pypdf) if a fully permissive dependency stack is needed.
