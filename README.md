@@ -10,22 +10,26 @@ model, or that the answer is supported by it.
 [Evaluation](docs/EVALUATION_SUMMARY.md) · [Demonstration](docs/DEMONSTRATION_GUIDE.md) ·
 [Engineering articles](#read) · [Project overview](docs/PROJECT_OVERVIEW.md)
 
-**Stack:** Python · FastAPI · Streamlit · Qdrant · vLLM · Qwen3-VL embedding and reranking · Qwen3.8-27B · MiniCPM-o 4.5 · CLAP
-
-| Correct media delivered | Correct and supported answers | Repeated reranker calls eliminated | CPU tests passed |
-| :---: | :---: | :---: | :---: |
-| **22/60 → 38/60** | **38/84 → 49/84** | **49/49**, opt-in cache | **2,842**, M53 release |
-
-The first two compare an earlier build with the final one on 90 held-back cases, with answers judged by an AI, not by
-people. The final build met **13 of 18 qualification thresholds, so it did not qualify**. [Builds and limits of each number](#selected-results).
+[![CPU release suite](https://github.com/QiaomuLi150/omni-rag/actions/workflows/cpu-regression.yml/badge.svg?branch=main)](https://github.com/QiaomuLi150/omni-rag/actions/workflows/cpu-regression.yml)
 
 ![Demonstration in seven steps: cited answers from stored text, a page image, an attached image with stored text, speech, sound and video, then a refusal when nothing relevant is stored. The video step is marked as a failure because it cites the wrong time range.](docs/demo/demo.gif)
 
-*Screenshots of the Streamlit page on real models, with waiting time cut and captions added above the page. The video
-answer cites the wrong time range and is marked as a failure. [How this was made](docs/demo/README.md).*
+*The Streamlit page answering with real models: screenshots, waiting time cut, captions added. The video answer cites
+the wrong time range and is marked as a failure. [How this was made](docs/demo/README.md).*
 
-> **Release status:** research prototype, not production-ready. Mixed-source answering, temporal citations and
-> GPU memory remain important limitations. See the [evaluation verdict](docs/EVALUATION_SUMMARY.md#verdict-first).
+**Stack:** Python · FastAPI · Streamlit · Qdrant · vLLM · Qwen3-VL embedding and reranking · Qwen3.8-27B · MiniCPM-o 4.5 · CLAP
+
+| Right image, audio or video reached the model | Answer correct and backed by what was sent | Repeat reranker calls removed by the cache |
+| :---: | :---: | :---: |
+| **22 → 38** of 60 | **38 → 49** of 84 | **49 of 49** |
+
+Earlier build against final build on 90 held-back cases, with answers judged by an AI, not by people. Eighteen pass/fail
+thresholds were set before the run; the final build met 13, and the five it missed are in the
+[evaluation](docs/EVALUATION_SUMMARY.md#q17-does-the-final-build-pass-on-cases-it-had-not-seen).
+[Builds and limits of each number](#selected-results).
+
+> **Status:** research prototype, not hardened for production. Mixed-source answers, video time citations and GPU
+> memory are the main open problems. See the [evaluation verdict](docs/EVALUATION_SUMMARY.md#verdict-first).
 
 ## The problem
 
@@ -80,7 +84,7 @@ Plain correctness moved from 46/85 to 49/85 (p = 0.55); mixed-source correct-and
 (3/25). [Full qualification results](docs/EVALUATION_SUMMARY.md#q17-does-the-final-build-pass-on-cases-it-had-not-seen).*
 
 **Which build each headline number describes.** Media delivery and supported answers: `37bf532` against `0ade356`, as
-above. Cache: `0ade356`, repeats within one process, off by default. CPU tests: the M53 release, commit `e7d19d0`, in each of two file orders
+above. Cache: `0ade356`, repeats within one process, off by default. CPU tests (under Reproduce): release commit `e7d19d0`, in each of two file orders
 ([CI run](https://github.com/QiaomuLi150/omni-rag/actions/runs/52203335081)). `main` has changed since, and the live
 measurements have not been repeated on it.
 
@@ -155,7 +159,8 @@ PYTHON_BIN=python bash docs/release/evidence/before_after.sh --current-only /tmp
 PYTHON_BIN=python scripts/run_release_suite.sh
 ```
 
-The M53 release recorded 71 boundary tests and 2,842 release-suite passes (69 skipped, 122 deselected).
+Release commit `e7d19d0` recorded 71 boundary tests and 2,842 release-suite passes (69 skipped, 122 deselected);
+current `main` runs 2,849.
 GitHub Actions runs the suite in both file orders. See [CI](https://github.com/QiaomuLi150/omni-rag/actions) and
 [clean-room verification](docs/release/CLEAN_ROOM_VERIFICATION.md).
 
