@@ -33,12 +33,9 @@ rather than hidden behind an answer-quality score.
 
 ## The system
 
-![System overview: ingestion segments and embeds text, pages, images, audio and video into Qdrant; a request is routed and retrieved, then authorized and reranked, given a delivery plan, read by a text or a media reader, and checked for citations.](docs/article/figures/system_overview.svg)
+![System overview: sources are segmented and embedded into Qdrant; a question is routed and retrieved, then authorized, reranked and selected, given an evidence delivery plan, read by a text or a multimodal reader, and checked for citations before a cited answer or refusal is returned.](docs/article/figures/system_overview.svg)
 
-*The corpus-retrieval path, numbered as in the architecture document. Blue stages carry the evidence-path
-mechanisms listed under [What was built](#what-was-built) (C1–C5); green locks mark the stages that check every media
-reference against the approved folders; orange exits return without calling a reader. The model services run as
-separate processes.* Some routes skip retrieval or the reader. The
+*Representative corpus-retrieval path, read from top to bottom. Blue boxes are the evidence path this project adds.* Some routes skip retrieval or the reader. The
 [full architecture](docs/ARCHITECTURE_AND_TRADEOFFS.md#3-the-request-path) details those paths and the authorization
 boundaries.
 

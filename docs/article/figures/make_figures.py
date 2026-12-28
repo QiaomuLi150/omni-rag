@@ -281,7 +281,7 @@ def canvas(height):
 def system_overview(out):
     import system_diagram
 
-    fig = plt.figure(figsize=(system_diagram.WIDTH, system_diagram.HEIGHT))
+    fig = plt.figure(figsize=(system_diagram.WIDTH, system_diagram.HEIGHT - system_diagram.FLOOR))
     system_diagram.draw(fig)
     return save(fig, "system_overview", out, png=True, tight=False)
 

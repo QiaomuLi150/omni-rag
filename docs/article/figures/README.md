@@ -13,7 +13,7 @@ print or a paper); the system figure also as a 300 dpi PNG for slides. `tests/te
 
 | Figure | Shows | Used in |
 |---|---|---|
-| `system_overview` | Ingestion, the seven-stage request path and the model services | README |
+| `system_overview` | Ingestion and the corpus-retrieval request path, top to bottom | README |
 | `evidence_loss_chain` | The four places an evidence item can be lost | Article §2 |
 | `reranking_representation` | Reranking with page images not sent and sent | Article §4, evaluation summary |
 | `same_reader_tradeoff` | Attaching the page image to the text reader | Article §6, evaluation summary |
