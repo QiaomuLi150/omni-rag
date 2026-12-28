@@ -1,0 +1,64 @@
+# Supporting infrastructure (Qdrant) + CPU-only Omni-RAG API gateway (api.main:app).
+#
+# IMPORTANT: This Compose file intentionally does NOT containerize GPU model servers
+# (vLLM embedding, reranker, Qwen3.8-27B text reader, or MiniCPM-o 4.5).
+# See docs/DOCKER_COMPOSE.md for the three supported modes:
+#   1. CPU-only infrastructure + gateway (this file as-is)
+#   2. Stand-in model smoke tests (external host stand-ins via host.docker.internal)
+#   3. Real-model GPU deployment (external vLLM / MiniCPM-o services on GPU hosts)
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.19.1
+    container_name: omnirag_qdrant
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+      QDRANT__SERVICE__MAX_WORKERS: "4"
+      QDRANT__STORAGE__PERFORMANCE__MAX_SEARCH_THREADS: "4"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/6333'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: omnirag-gateway-cpu:local
+    container_name: omnirag_gateway
+    restart: unless-stopped
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # Internal Compose service URL for Qdrant (overrides config/runtime.env).
+      QDRANT_URL: "http://qdrant:6333"
+      # External model services (run on host or remote GPU servers; override via --env-file).
+      EMBEDDING_SERVICE_URL: "${EMBEDDING_SERVICE_URL:-http://host.docker.internal:8001}"
+      RERANKER_SERVICE_URL: "${RERANKER_SERVICE_URL:-http://host.docker.internal:8002}"
+      GENERATION_SERVICE_URL: "${GENERATION_SERVICE_URL:-http://host.docker.internal:8003}"
+      GENERATION_VISION_URL: "${GENERATION_VISION_URL:-http://host.docker.internal:8004}"
+      MMR_MINICPMO_BASE_URL: "${MMR_MINICPMO_BASE_URL:-http://host.docker.internal:8004}"
+      # Security defaults are NOT weakened.
+      # Requests arriving over the Docker bridge require MMR_API_KEYS unless an authenticating
+      # proxy protects the port. Set MMR_API_KEYS in .env.compose (see .env.compose.example).
+      MMR_API_KEYS: "${MMR_API_KEYS:-}"
+      MMR_ALLOW_UNAUTHENTICATED_NETWORK: "${MMR_ALLOW_UNAUTHENTICATED_NETWORK:-0}"
+      # Leave empty to keep server-side media paths disabled; mount authorized folders if enabling.
+      MMR_MEDIA_ROOTS: "${MMR_MEDIA_ROOTS:-}"
+      MMR_CLAP_DEVICE: "cpu"
+
+volumes:
+  qdrant_storage:

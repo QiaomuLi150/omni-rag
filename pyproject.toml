@@ -1,0 +1,63 @@
+[project]
+name = "omni-rag"
+version = "0.1.0"
+description = "Self-hosted multimodal RAG research prototype with explicit evidence delivery and citation verification"
+requires-python = ">=3.12,<3.13"
+# Dependency pins remain authoritative in requirements*.txt and requirements-cpu.lock.
+# See QUICKSTART.md for CPU-only, optional docparse, and GPU serving installation profiles.
+#
+# Pytest configuration intentionally stays in pytest.ini (used as a repository-root marker
+# by scripts/_paths.py, tests/test_portable_paths.py, and tests/test_reproduction_script.py).
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = [
+    ".git",
+    ".venv",
+    ".venv-docparse",
+    "__pycache__",
+    "research",
+    "docs",
+]
+
+[tool.ruff.lint]
+# Narrowly scoped initial check: syntax errors, invalid comparisons/prints, and undefined names.
+# No mass formatting rules are enabled in M54-C.
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.ruff.lint.per-file-ignores]
+# Pre-existing baseline issues left untouched in M54-C (no runtime code changes).
+# Tracked explicitly so CI guards all remaining modules against new syntax/undefined-name bugs.
+"api/omni_app.py" = ["F821"]          # lines 89, 96, 101: missing `import asyncio`
+"src/agent/service.py" = ["F821"]     # lines 200, 418, 467: missing `Tuple`, `SubqueryBranch`, `SufficiencyAssessment`
+"src/agent/signals.py" = ["F821"]     # line 667: missing `Path`
+
+[tool.mypy]
+# Incremental baseline: 19 core API, runtime, and gateway modules that already type-check cleanly
+# without modifying application code. Expand this list as modules are cleaned up.
+python_version = "3.12"
+ignore_missing_imports = true
+follow_imports = "silent"
+warn_unused_configs = true
+files = [
+    "api/errors.py",
+    "api/middleware.py",
+    "api/observability.py",
+    "api/sanitize.py",
+    "api/schemas.py",
+    "api/security.py",
+    "api/routes/health.py",
+    "src/runtime_config.py",
+    "src/gateway/citation_handles.py",
+    "src/gateway/dispatch_fence.py",
+    "src/gateway/evidence_handles.py",
+    "src/gateway/outcomes.py",
+    "src/gateway/prompt_boundary.py",
+    "src/gateway/provider_attempt_receipts.py",
+    "src/gateway/query_language.py",
+    "src/gateway/reader_accounting.py",
+    "src/gateway/reader_delivery.py",
+    "src/gateway/request_limits.py",
+    "src/gateway/request_telemetry.py",
+]
