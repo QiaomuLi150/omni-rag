@@ -6,6 +6,7 @@ Sanitized Public Traces, Citation Preservation, and Typed Outcomes.
 
 import asyncio
 import contextlib
+import inspect
 import logging
 import time
 from typing import Any, Dict, List, Optional
@@ -313,23 +314,7 @@ def _execute_agent_sync(
     if not isinstance(agent, SearchAgent):
         if execution is not None:
             execution.stop("agent_dispatch")
-        try:
-            return agent.run(
-                query=search_req.query,
-                optional_filters=search_req.filters,
-                custom_deadline_seconds=deadline_sec,
-                reranker_bypass_mode=search_req.request_options.reranker_bypass_mode,
-            )
-        except TypeError:
-            try:
-                return agent.run(
-                    query=search_req.query,
-                    filters=search_req.filters,
-                    agent_run_id=request_id,
-                    deadline_sec=deadline_sec,
-                )
-            except TypeError:
-                return agent.run(query=search_req.query)
+        return _run_injected_agent(agent, search_req, request_id, deadline_sec)
 
     # In production, route all requests through the unified ProductionMultimodalController
     if execution is not None:
@@ -371,6 +356,37 @@ def _execute_agent_sync(
             exc.message,
             details={"error_code": exc.code, "corpus_scope": search_req.corpus_scope},
         ) from exc
+
+
+def _run_injected_agent(agent: Any, search_req: SearchRequest, request_id: str, deadline_sec: float) -> AgentResponse:
+    """Run an agent installed with ``set_search_agent()`` (test doubles only; production never takes this path).
+
+    Doubles written at different stages of the project accept one of three ``run()`` signatures. The first that the
+    double's signature accepts is called, once. The call form is chosen by binding the arguments to the signature,
+    not by calling and catching ``TypeError``: a ``TypeError`` raised inside ``run()`` would otherwise be taken for a
+    signature mismatch, and the same request run again with other arguments.
+    """
+    forms = (
+        {
+            "query": search_req.query,
+            "optional_filters": search_req.filters,
+            "custom_deadline_seconds": deadline_sec,
+            "reranker_bypass_mode": search_req.request_options.reranker_bypass_mode,
+        },
+        {"query": search_req.query, "filters": search_req.filters, "agent_run_id": request_id, "deadline_sec": deadline_sec},
+        {"query": search_req.query},
+    )
+    try:
+        signature = inspect.signature(agent.run)
+    except (TypeError, ValueError):  # no introspectable signature: keep the first form
+        return agent.run(**forms[0])
+    for kwargs in forms:
+        try:
+            signature.bind(**kwargs)
+        except TypeError:
+            continue
+        return agent.run(**kwargs)
+    raise TypeError(f"{type(agent).__name__}.run() accepts none of the supported call forms")
 
 
 def _authorize_corpora(agent: SearchAgent, search_req: SearchRequest, request: Request) -> List[str]:

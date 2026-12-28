@@ -267,3 +267,4 @@ tests/test_m49_access.py
 tests/test_m511_corrections.py
 tests/test_publication_guard.py
 tests/test_demo_script.py
+tests/test_search_route_injected_agent.py
