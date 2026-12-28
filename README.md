@@ -7,7 +7,7 @@
 
 <p>
   <a href="https://github.com/QiaomuLi150/omni-rag/actions/workflows/cpu-regression.yml"><img alt="CPU test suite" src="https://img.shields.io/github/actions/workflow/status/QiaomuLi150/omni-rag/cpu-regression.yml?branch=main&label=CPU%20tests&logo=githubactions&logoColor=white"></a>
-  <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white">
+  <a href="pyproject.toml"><img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white"></a>
   <a href="LICENSE"><img alt="Licence: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
   <a href="#quickstart"><img alt="Laptop demo with Docker Compose" src="https://img.shields.io/badge/demo-docker%20compose-2496ED?logo=docker&logoColor=white"></a>
   <a href="docs/EVALUATION_SUMMARY.md#verdict-first"><img alt="Status: research prototype" src="https://img.shields.io/badge/status-research%20prototype-orange"></a>
