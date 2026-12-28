@@ -1,6 +1,7 @@
 # Figures
 
-Every figure in the README, the article and its companions is drawn by [`make_figures.py`](make_figures.py):
+Every figure in the README, the article and its companions is drawn by [`make_figures.py`](make_figures.py); the
+system figure's layout is in [`system_diagram.py`](system_diagram.py), whose header names the code behind each box:
 
 ```bash
 python docs/article/figures/make_figures.py
@@ -8,11 +9,11 @@ python docs/article/figures/make_figures.py
 
 The charts read their numbers from [`../data/exhibits.json`](../data/exhibits.json), so a corrected number is fixed
 there and the figures are drawn again. Each figure is written as SVG (used by the Markdown pages) and PDF (for
-print or a paper). `tests/test_article_figures.py` checks that the committed files match what the script draws.
+print or a paper); the system figure also as a 300 dpi PNG for slides. `tests/test_article_figures.py` checks that the committed files match what the script draws.
 
 | Figure | Shows | Used in |
 |---|---|---|
-| `system_overview` | Ingestion and the corpus-retrieval request path | README |
+| `system_overview` | Ingestion, the seven-stage request path and the model services | README |
 | `evidence_loss_chain` | The four places an evidence item can be lost | Article §2 |
 | `reranking_representation` | Reranking with page images not sent and sent | Article §4, evaluation summary |
 | `same_reader_tradeoff` | Attaching the page image to the text reader | Article §6, evaluation summary |

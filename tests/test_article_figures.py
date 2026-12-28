@@ -15,7 +15,7 @@ def test_committed_figures_match_the_script(tmp_path):
     subprocess.run([sys.executable, str(FIGURES / "make_figures.py"), "--out", str(tmp_path)], check=True,
                    capture_output=True, timeout=300)
     drawn = sorted(p.name for p in tmp_path.iterdir())
-    committed = sorted(p.name for p in FIGURES.iterdir() if p.suffix in (".svg", ".pdf"))
+    committed = sorted(p.name for p in FIGURES.iterdir() if p.suffix in (".svg", ".pdf", ".png"))
     assert drawn == committed, "a figure is drawn but not committed, or committed but no longer drawn"
     stale = [name for name in drawn if (tmp_path / name).read_bytes() != (FIGURES / name).read_bytes()]
     assert not stale, f"run make_figures.py and commit the result: {stale}"

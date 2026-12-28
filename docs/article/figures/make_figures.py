@@ -86,13 +86,17 @@ def top_legend(ax, x=0.45):
               columnspacing=1.6)
 
 
-def save(fig, name, out):
+def save(fig, name, out, png=False, tight=True):
     out.mkdir(parents=True, exist_ok=True)
-    for suffix, metadata in ((".svg", {"Date": None, "Creator": None}),
-                             (".pdf", {"CreationDate": None, "ModDate": None, "Creator": None, "Producer": None})):
-        fig.savefig(out / f"{name}{suffix}", bbox_inches="tight", pad_inches=0.03, metadata=metadata)
+    formats = [(".svg", {"Date": None, "Creator": None}),
+               (".pdf", {"CreationDate": None, "ModDate": None, "Creator": None, "Producer": None})]
+    if png:
+        formats.append((".png", {"Software": None}))
+    extra = {"bbox_inches": "tight", "pad_inches": 0.03} if tight else {}
+    for suffix, metadata in formats:
+        fig.savefig(out / f"{name}{suffix}", metadata=metadata, dpi=300 if suffix == ".png" else None, **extra)
     plt.close(fig)
-    return [f"{name}.svg", f"{name}.pdf"]
+    return [f"{name}{suffix}" for suffix, _ in formats]
 
 
 # --------------------------------------------------------------------------------------------------- charts
@@ -275,45 +279,11 @@ def canvas(height):
 
 
 def system_overview(out):
-    fig, ax = canvas(2.6)
-    w, h, gap = 1.06, 0.56, 0.2
-    xs = [0.62 + (w + gap) * i for i in range(5)]
-    top, low = 2.08, 0.98
-    ax.text(0.09, top + h / 2 + 0.1, "Ingestion", fontsize=7, color=MUTED, fontstyle="italic")
-    ax.text(0.09, low + 0.66, "Request", fontsize=7, color=MUTED, fontstyle="italic")
-    box(ax, xs[0], top, w, h, "Sources", "text, pages, images,\naudio, video")
-    box(ax, xs[1], top, w, h, "Segment", "passages, pages,\ntimed media, speech")
-    box(ax, xs[2], top, w, h, "Embed", "Qwen3-VL embedder,\nCLAP for sound")
-    box(ax, xs[3], top, w, h, "Qdrant", "dense, keyword\nand media indexes", store=True)
-    for i in range(3):
-        arrow(ax, (xs[i] + w / 2, top), (xs[i + 1] - w / 2, top))
-    box(ax, xs[0], low, w, h, "Question", "and an optional\nattachment")
-    box(ax, xs[1], low, w, h, "Route, retrieve", "hybrid search,\nrank fusion")
-    box(ax, xs[2], low, w, h, "Authorize, rerank", "Qwen3-VL reranker,\nbounded place per kind",
-        accent=True)
-    box(ax, xs[3], low, w, h, "Delivery plan", "whole, in part, or\nwithheld with a reason", accent=True)
-    for i in range(3):
-        arrow(ax, (xs[i] + w / 2, low), (xs[i + 1] - w / 2, low))
-    mid = (top - h / 2 + low + h / 2) / 2
-    ax.plot([xs[3], xs[3], xs[1]], [top - h / 2, mid, mid], color=INK, linewidth=0.7)
-    arrow(ax, (xs[1], mid), (xs[1], low + h / 2))
-    ax.text((xs[1] + xs[3]) / 2, mid + 0.05, "search", ha="center", va="bottom", fontsize=6.3, color=MUTED)
-    reader_x, rh = xs[4], 0.42
-    box(ax, reader_x, low + 0.33, w, rh, "Text reader", "Qwen3.8-27B")
-    box(ax, reader_x, low - 0.33, w, rh, "Media reader", "MiniCPM-o 4.5")
-    arrow(ax, (xs[3] + w / 2, low + 0.06), (reader_x - w / 2, low + 0.28))
-    arrow(ax, (xs[3] + w / 2, low - 0.06), (reader_x - w / 2, low - 0.28))
-    check_x, cw = WIDTH - 0.42, 0.72
-    box(ax, check_x, low, cw, h, "Citation\ncheck", accent=True)
-    arrow(ax, (reader_x + w / 2, low + 0.28), (check_x - cw / 2, low + 0.08))
-    arrow(ax, (reader_x + w / 2, low - 0.28), (check_x - cw / 2, low - 0.08))
-    ax.text(check_x, low - h / 2 - 0.13, "cited answer\nor typed refusal", ha="center", va="top", fontsize=6.3,
-            color=MUTED, linespacing=1.1)
-    ax.add_patch(FancyBboxPatch((0.1, 0.1), 0.17, 0.12, boxstyle="round,pad=0,rounding_size=0.02",
-                                facecolor=ACCENT_FILL, edgecolor=BEFORE, linewidth=1.0))
-    ax.text(0.34, 0.16, "stages that record what happens to each evidence item", fontsize=6.6, color=MUTED,
-            va="center")
-    return save(fig, "system_overview", out)
+    import system_diagram
+
+    fig = plt.figure(figsize=(system_diagram.WIDTH, system_diagram.HEIGHT))
+    system_diagram.draw(fig)
+    return save(fig, "system_overview", out, png=True, tight=False)
 
 
 def evidence_loss_chain(out):
