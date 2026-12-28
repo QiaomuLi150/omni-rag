@@ -20,6 +20,8 @@ For each case, keep two bits: was the answer right, and did everything the datas
 
 ![Correct answers and correct answers with all support delivered, by dataset](figures/answers_vs_support.svg)
 
+*Vermilion marks answers that were correct although the supporting evidence never reached the model. It is largest on MultiModalQA, where 8 of 9 correct answers lacked their picture.*
+
 On text the two agree. On a mixed text-table-image set, 9 of 30 answers were correct and **1** was correct with its
 support delivered. The other eight came from text, tables or what the model already knew. An improvement in picture
 retrieval could leave accuracy flat and change everything about how much to trust it.

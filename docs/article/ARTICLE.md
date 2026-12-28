@@ -63,14 +63,7 @@ cafeteria's opening time from a steady tone.
 
 "The answer was wrong" covers at least four faults.
 
-```mermaid
-flowchart LR
-    C["Item in the<br/>corpus"] --> D["Candidate"] --> S["Selected"] --> B["In the reader's<br/>request"] --> A["Answer"]
-    C -. "retrieval failure" .-> x1((lost))
-    D -. "selection loss" .-> x2((lost))
-    S -. "physical delivery failure" .-> x3((lost))
-    B -. "reader failure" .-> x4((wrong))
-```
+![An item can be lost at four places: never retrieved, cut at selection, chosen but never delivered to the reader in a usable form, or delivered and still misread.](figures/evidence_loss_chain.svg)
 
 | Fault | Seen here as | What a running system can tell you |
 |---|---|---|
@@ -143,6 +136,8 @@ errors were not about evidence.
 ### The comparison that would not repeat
 
 ![Without images: 1,845 and 1,846 tied candidates, the same top five in 164 of 200 questions, P95 about 120 ms. With images: 31 tied, 193 the same, P95 430 to 510 ms.](figures/reranking_representation.svg)
+
+*Sending the page images collapses score ties (a) and raises repeat agreement (b); complete support in the top five (c) rises toward the ceiling of 85 that the candidate pools allow; the price is about four times the P95 latency (d).*
 
 *200 questions, frozen pools of 20 candidates, each arm run twice, no answers generated.*
 
@@ -284,6 +279,8 @@ together and had no irrelevant-image control, so even a good result would not ha
 
 ![Image-only answers gained and correct refusals lost when the image was attached](figures/same_reader_tradeoff.svg)
 
+*Attaching the page image gains 8 of 10 image-only answers (top) but loses 4 of 5 correct refusals (bottom); text answers do not change. Whiskers are 95% Wilson intervals.*
+
 It read the page. It also mostly stopped declining. Asked for a locker number, with a lunch menu as page 2, it answered
 "The locker number for Project Pine is LUNCH: MUSHROOM PIE". Asked for a departure time, with a blank form, it
 answered "14:30", which appears nowhere. All four wrong answers passed citation checks. The frozen rule required no
@@ -304,6 +301,8 @@ format before freezing it.**
 
 ![Correct answers and correct answers with all support delivered, by dataset](figures/answers_vs_support.svg)
 
+*Vermilion marks answers that were correct although the supporting evidence never reached the model. It is largest on MultiModalQA, where 8 of 9 correct answers lacked their picture.*
+
 *Earlier build `37bf532`, reranked configuration, 2026-12-26. Samples are small, tasks and exposure differ (two sets
 were development-exposed, one was adapted), and the sets must not be averaged.*
 
@@ -315,6 +314,8 @@ Ninety cases kept from the implementation work, run once on the earlier and the 
 
 ![Held-back run: earlier build against final build](figures/held_back_run.svg)
 
+*Each row compares the earlier build (blue) with the final build (vermilion) on one measure; lines are 95% Wilson intervals. The delivery measures move apart, while plain correctness overlaps.*
+
 Delivery improved by a wide margin and correctness *with support* followed. Plain correctness did not move clearly
 (+7, −4, p = 0.55), and the run **failed**: the named-file case, coverage of long passages, the choice of video, a
 same-evidence control and two speech losses. The cases are now spent; a further change needs new ones.
@@ -322,6 +323,8 @@ same-evidence control and two speech losses. The cases are now spent; a further 
 ### What it costs to run
 
 ![The same questions with the shared GPU busy and free](figures/latency_gpu_load.svg)
+
+*Each row is the same questions timed twice: the gap is the cost of sharing the GPU with another job (2.4 times overall, and none for text, whose reader ran on another card). Log scale.*
 
 The largest effect on latency in our measurement was not a code change: the same 34 questions took 2.4 times longer
 while another job kept the shared GPU busy (not a planned comparison). Generation dominates either way. A reranker cache removed every repeated

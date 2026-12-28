@@ -51,6 +51,8 @@ flight, until about 19:50. Some questions had been timed again after that:
 
 ![The same questions with the shared GPU busy and free](figures/latency_gpu_load.svg)
 
+*Each row is the same questions timed twice: the gap is the cost of sharing the GPU with another job (2.4 times overall, and none for text, whose reader ran on another card). Log scale.*
+
 Over 34 questions, 7.0 s busy against 2.9 s free. Media-model questions were 1.8 to 5.4 times faster; text, answered
 on the other card, did not move. A second sighting does not explain it (repeats under load were just as slow), nor does
 a freshly started server.
