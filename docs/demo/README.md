@@ -43,5 +43,5 @@ In the speech screenshot the transcript of `visitors.wav` reads "north desk", wh
 
 ## Rebuild
 
-`python docs/demo/make_demo.py` redraws `demo.gif` and `social_preview.png` from the screenshots. It needs Pillow and the
-DejaVu fonts.
+`python docs/demo/make_demo.py` redraws `demo.gif` from the screenshots. It needs Pillow, and the Inter or DejaVu fonts.
+The repository's social preview is drawn with the banner, by [`docs/assets/make_banner.py`](../assets/make_banner.py).

@@ -1,10 +1,12 @@
-"""Draw the README banner in a light and a dark variant.
+"""Draw the README banner (light and dark) and the repository's social preview.
 
     python docs/assets/make_banner.py
 
-Writes banner-light.svg and banner-dark.svg next to this file. Standard library only. The README picks the variant
-that matches the reader's GitHub theme with a <picture> element. Colours follow the figures in docs/article/figures
-(Okabe-Ito blue and vermilion) and GitHub's own light and dark greys.
+Writes banner-light.svg, banner-dark.svg and social-preview.svg next to this file, with the standard library only.
+If CairoSVG is installed it also writes social-preview.png (1280 x 640), the image to upload under the repository's
+Settings > Social preview. The README picks the banner that matches the reader's GitHub theme with a <picture>
+element. Colours follow the figures in docs/article/figures (Okabe-Ito blue and vermilion) and GitHub's own light
+and dark greys.
 """
 
 from pathlib import Path
@@ -95,10 +97,77 @@ def banner(t):
     return "\n".join(out) + "\n"
 
 
+def flow(t, cx, top, cw, ch, gap, hub, ans_w, scale=1.0):
+    """Five source chips feeding the evidence path, then the answer box."""
+    hub_x, hub_y, hub_w, hub_h = hub
+    hub_mid = hub_y + hub_h / 2
+    ans_x = hub_x + hub_w + 32 * scale
+    out = []
+    for i, name in enumerate(MODALITIES):
+        y = top + i * (ch + gap)
+        mid = y + ch / 2
+        out += [
+            f'<path d="M{cx+cw} {mid} C{cx+cw+40*scale} {mid} {hub_x-44*scale} {hub_mid} {hub_x} {hub_mid}" '
+            f'fill="none" stroke="{t["line"]}" stroke-width="{1.4*scale:g}" opacity="0.8"/>',
+            f'<rect x="{cx}" y="{y}" width="{cw}" height="{ch}" rx="{9*scale:g}" fill="{t["chip"]}" '
+            f'stroke="{t["chip_border"]}"/>',
+            f'<g transform="translate({cx+13*scale} {y+(ch-18*scale)/2}) scale({scale:g})">{icon(name, 0, 0, t["accent"])}</g>',
+            f'<text x="{cx+42*scale}" y="{mid+5.5*scale}" font-size="{16*scale:g}" fill="{t["text"]}">{name}</text>',
+        ]
+    out += [
+        f'<rect x="{hub_x}" y="{hub_y}" width="{hub_w}" height="{hub_h}" rx="{12*scale:g}" fill="{t["accent_soft"]}" '
+        f'stroke="{t["accent"]}" stroke-width="{1.6*scale:g}"/>',
+        f'<text x="{hub_x+hub_w/2}" y="{hub_y+hub_h*0.42}" font-size="{17*scale:g}" font-weight="600" '
+        f'fill="{t["text"]}" text-anchor="middle">Evidence path</text>',
+        f'<text x="{hub_x+hub_w/2}" y="{hub_y+hub_h*0.72}" font-size="{13*scale:g}" fill="{t["muted"]}" '
+        'text-anchor="middle">select · deliver · verify</text>',
+        f'<path d="M{hub_x+hub_w} {hub_mid}H{ans_x-8*scale}" stroke="{t["accent"]}" stroke-width="{1.8*scale:g}"/>',
+        f'<path d="M{ans_x-12*scale} {hub_mid-5*scale}l{7*scale:g} {5*scale:g}-{7*scale:g} {5*scale:g}z" '
+        f'fill="{t["accent"]}"/>',
+        f'<rect x="{ans_x}" y="{hub_y}" width="{ans_w}" height="{hub_h}" rx="{12*scale:g}" fill="{t["answer_soft"]}" '
+        f'stroke="{t["answer"]}" stroke-width="{1.6*scale:g}"/>',
+        f'<text x="{ans_x+ans_w/2}" y="{hub_y+hub_h*0.42}" font-size="{17*scale:g}" font-weight="600" '
+        f'fill="{t["text"]}" text-anchor="middle">Answer</text>',
+        f'<text x="{ans_x+ans_w/2}" y="{hub_y+hub_h*0.72}" font-size="{13*scale:g}" fill="{t["muted"]}" '
+        'text-anchor="middle">cited, or declined</text>',
+    ]
+    return out
+
+
+def social(t):
+    """1280 x 640 card for link previews: name and pitch on top, the evidence flow below."""
+    w, h = 1280, 640
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+           'role="img" aria-label="Omni-RAG: multimodal RAG that tracks evidence from retrieval to the model">',
+           f'<rect width="{w}" height="{h}" fill="{t["bg"]}"/>',
+           f'<rect x="0" y="0" width="{w}" height="8" fill="{t["accent"]}"/>',
+           f'<g font-family="Inter, {FONT}">',
+           f'<text x="80" y="150" font-size="96" font-weight="700" fill="{t["text"]}" letter-spacing="-2">'
+           f'Omni<tspan fill="{t["accent"]}">-</tspan>RAG</text>',
+           f'<text x="84" y="212" font-size="32" fill="{t["text"]}">Multimodal RAG that tracks evidence from retrieval</text>',
+           f'<text x="84" y="254" font-size="32" fill="{t["text"]}">to the model, and cites it.</text>']
+    out += flow(t, cx=200, top=312, cw=186, ch=40, gap=8, hub=(540, 386, 300, 96), ans_w=230, scale=1.3)
+    out += [f'<text x="84" y="606" font-size="18" fill="{t["muted"]}" letter-spacing="0.6">'
+            'SELF-HOSTED  ·  OPEN-WEIGHT MODELS  ·  RESEARCH PROTOTYPE</text>',
+            f'<text x="1196" y="606" font-size="18" fill="{t["muted"]}" text-anchor="end">'
+            'github.com/QiaomuLi150/omni-rag</text>',
+            "</g>", "</svg>"]
+    return "\n".join(out) + "\n"
+
+
 def main():
     here = Path(__file__).resolve().parent
     for name, theme in THEMES.items():
         (here / f"banner-{name}.svg").write_text(banner(theme), encoding="utf-8")
+    card = social(THEMES["light"])
+    (here / "social-preview.svg").write_text(card, encoding="utf-8")
+    try:
+        import cairosvg
+    except ImportError:
+        print("CairoSVG not installed: social-preview.png not redrawn")
+    else:
+        cairosvg.svg2png(bytestring=card.encode(), write_to=str(here / "social-preview.png"),
+                         output_width=1280, output_height=640)
 
 
 if __name__ == "__main__":
