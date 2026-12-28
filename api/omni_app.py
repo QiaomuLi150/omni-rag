@@ -12,6 +12,7 @@ Authentication is the gateway's: with no ``MMR_API_KEYS`` / ``MMR_API_KEYS_FILE`
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from contextlib import asynccontextmanager

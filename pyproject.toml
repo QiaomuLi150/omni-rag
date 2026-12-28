@@ -23,15 +23,8 @@ extend-exclude = [
 
 [tool.ruff.lint]
 # Narrowly scoped initial check: syntax errors, invalid comparisons/prints, and undefined names.
-# No mass formatting rules are enabled in M54-C.
+# No formatting rules are enabled yet.
 select = ["E9", "F63", "F7", "F82"]
-
-[tool.ruff.lint.per-file-ignores]
-# Pre-existing baseline issues left untouched in M54-C (no runtime code changes).
-# Tracked explicitly so CI guards all remaining modules against new syntax/undefined-name bugs.
-"api/omni_app.py" = ["F821"]          # lines 89, 96, 101: missing `import asyncio`
-"src/agent/service.py" = ["F821"]     # lines 200, 418, 467: missing `Tuple`, `SubqueryBranch`, `SufficiencyAssessment`
-"src/agent/signals.py" = ["F821"]     # line 667: missing `Path`
 
 [tool.mypy]
 # Incremental baseline: 19 core API, runtime, and gateway modules that already type-check cleanly
