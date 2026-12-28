@@ -2,10 +2,11 @@
 #
 # IMPORTANT: This Compose file intentionally does NOT containerize GPU model servers
 # (vLLM embedding, reranker, Qwen3.8-27B text reader, or MiniCPM-o 4.5).
-# See docs/DOCKER_COMPOSE.md for the three supported modes:
+# See docs/DOCKER_COMPOSE.md for the supported modes:
 #   1. CPU-only infrastructure + gateway (this file as-is)
 #   2. Stand-in model smoke tests (external host stand-ins via host.docker.internal)
 #   3. Real-model GPU deployment (external vLLM / MiniCPM-o services on GPU hosts)
+#   Demo profile: stand-in models + prototype API + Streamlit page in one container (--profile demo)
 
 services:
   qdrant:
@@ -59,6 +60,38 @@ services:
       # Leave empty to keep server-side media paths disabled; mount authorized folders if enabling.
       MMR_MEDIA_ROOTS: "${MMR_MEDIA_ROOTS:-}"
       MMR_CLAP_DEVICE: "cpu"
+
+  # CPU demonstration: `docker compose --profile demo up --build`, then open http://127.0.0.1:8501.
+  # Stand-in models (word hashing and extractive answers, no weights), the prototype API and the
+  # Streamlit page run in one container because the page and the API talk over loopback only.
+  # A sample handbook is indexed at start. It shows the request path, not model quality.
+  demo:
+    profiles: ["demo"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: omnirag-gateway-cpu:local
+    container_name: omnirag_demo
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      QDRANT_URL: "http://qdrant:6333"
+      # Left empty, a random key is generated at start.
+      MMR_PROTOTYPE_API_KEY: "${MMR_PROTOTYPE_API_KEY:-}"
+      MMR_CLAP_DEVICE: "cpu"
+      MMR_ENABLE_MINICPMO: "false"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    command: ["bash", "deploy/standins/run_demo.sh"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
 
 volumes:
   qdrant_storage:

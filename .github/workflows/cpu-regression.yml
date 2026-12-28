@@ -40,6 +40,33 @@ jobs:
       - name: Validate Docker Compose configuration syntax
         run: docker compose -f compose.yaml config -q
 
+  compose-demo:
+    name: Compose demo (stand-in models)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MMR_PROTOTYPE_API_KEY: ci-demo-key-0123456789abcdefghij
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker compose -f compose.yaml --profile demo build demo
+
+      - name: Start Qdrant and the demo container
+        run: docker compose -f compose.yaml --profile demo up -d --wait --wait-timeout 300 qdrant demo
+
+      - name: Ask one answerable and one unanswerable question
+        run: docker compose -f compose.yaml --profile demo exec -T demo python deploy/standins/smoke_demo.py
+
+      - name: Show demo logs on failure
+        if: failure()
+        run: docker compose -f compose.yaml --profile demo logs --tail 200 demo
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f compose.yaml --profile demo down -v
+
   portable-cpu:
     name: Portable suite (${{ matrix.order }})
     runs-on: ubuntu-24.04
