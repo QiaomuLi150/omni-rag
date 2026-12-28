@@ -73,19 +73,6 @@ def card(title, lines, footer):
 
 
 def frames():
-    yield card("Omni-RAG", [
-        ("Ask", "text, documents and images, audio, video"),
-        ("See", "what was retrieved, sent to the model, or withheld"),
-        ("Check", "citations to a passage, a page or a time range"),
-    ], "Screenshots of one run on real models, 2026-12-28, build be92964. Generated files and short recordings.\n"
-       "Not a screen recording: waiting time is cut."), 3500
-    yield card("Five corpora, ingested first", [
-        ("Text", "two short notes"),
-        ("Page images", "a two-page PDF with no text layer"),
-        ("Sound", "an alarm, a hum and a chime"),
-        ("Speech", "three spoken sentences"),
-        ("Video", "a 120 s clip of a changing sign"),
-    ], "Ingested by the demonstration script through the API, so there is no page to show here."), 3500
     for number, scene in enumerate(SCENES, 1):
         steps = scene[2]
         for i, (row, seconds, caption, failure) in enumerate(steps):
@@ -94,6 +81,14 @@ def frames():
                 for t in (0.15, 0.5, 0.85):
                     yield page(scene, round(start + (row - start) * t), steps[i - 1][2], False, number), 60
             yield page(scene, row, caption, failure, number), round(seconds * 1000)
+    yield card("The five stored corpora", [
+        ("Text", "two short notes"),
+        ("Page images", "a two-page PDF with no text layer"),
+        ("Sound", "an alarm, a hum and a chime"),
+        ("Speech", "three spoken sentences"),
+        ("Video", "a 120 s clip of a changing sign"),
+    ], "Generated files and short voice recordings, ingested first by a script through the API.\n"
+       "Screenshots of one run on real models, 2026-12-28, build be92964. Waiting time is cut."), 4500
     yield card("7 of 8 interface cases as expected", [
         ("Failed", "video: right words, wrong time range cited"),
         ("Not shown", "an invalid attachment, refused before any model call"),
