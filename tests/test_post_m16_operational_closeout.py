@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 
 from api.observability import MetricsRegistry
-from scripts.post_m16_operational_closeout import build_frame_inventory,validate_frame_payload,FrameObserver,configure_acceptance_ceiling
-from scripts.post_m16_corpus_transport import sha
+from research.experiments.post_m16_operational_closeout import build_frame_inventory,validate_frame_payload,FrameObserver,configure_acceptance_ceiling
+from research.experiments.post_m16_corpus_transport import sha
 
 
 @pytest.fixture

@@ -1,7 +1,7 @@
 import json
 from types import SimpleNamespace
-from scripts.m16x_metadata_audit import classify
-from scripts.m16x_acceptance import body,require_unseen_support
+from research.experiments.m16x_metadata_audit import classify
+from research.experiments.m16x_acceptance import body,require_unseen_support
 from src.gateway.source_binding import bind_native_sources
 
 def test_answer_title_diagnostic_is_descriptive():

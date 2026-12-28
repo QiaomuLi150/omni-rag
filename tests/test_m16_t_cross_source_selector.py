@@ -2,7 +2,7 @@
 
 from src.gateway.evidence_selectors import select_cross_source
 from src.gateway.production_controller import _m16t_cross_source_selector_flag
-from scripts import m16s_native_packaging_acceptance as m16s
+from research.experiments import m16s_native_packaging_acceptance as m16s
 
 
 def _candidate(candidate_id, source_name, modality, rank, image_path=None, content=""):

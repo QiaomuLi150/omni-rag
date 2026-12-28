@@ -1,5 +1,5 @@
 """Diagnostic construction only; no live inference or serving dependencies."""
-from scripts.m16_final_study import table_audit,CLOSED_PROTOCOL
+from research.experiments.m16_final_study import table_audit,CLOSED_PROTOCOL
 from src.gateway.typed_answer_contract import CONTRACT_ANSWER_ONLY,response_format,parse,canonical_answer_for_release
 
 
@@ -30,7 +30,7 @@ def test_closed_book_contract_requires_no_nonexistent_citation():
 
 
 def test_join_normalization_keeps_entity_qualifiers_and_uses_label_columns():
-    from scripts.m16_final_analysis import normalize,row_index
+    from research.experiments.m16_final_analysis import normalize,row_index
     assert normalize('  Film: Blue! ')==normalize('film blue')
     assert normalize('Mercury (planet)')!=normalize('Mercury (element)')
     manifest={'table:t':{'modality':'TABLE','table':{
@@ -42,7 +42,7 @@ def test_join_normalization_keeps_entity_qualifiers_and_uses_label_columns():
 
 
 def test_source_clusters_prevent_treating_shared_source_questions_as_independent():
-    from scripts.m16_final_analysis import source_clusters,intervals
+    from research.experiments.m16_final_analysis import source_clusters,intervals
     gold={q:{'supporting_context':[{'doc_id':source,'doc_part':'table'}]} for q,source in [('q1','a'),('q2','a'),('q3','b')]}
     clusters=source_clusters(gold,list(gold))
     assert sorted(map(len,clusters))==[1,2]
@@ -63,7 +63,7 @@ def test_citation_verifier_returns_objects_but_diagnostic_persists_boolean():
 
 
 def test_whitespace_audit_does_not_repair_or_reclassify_truncated_payloads(monkeypatch,tmp_path):
-    import scripts.m16_final_analysis as analysis
+    import research.experiments.m16_final_analysis as analysis
     monkeypatch.setattr(analysis,'ARCHIVE',tmp_path)
     manifest={'table:t':{'content':'Name | Value | Note\nAlice | 7 |',
                          'table':{'table_rows':[[{'text':'Alice'},{'text':'7'},{'text':''}]]}}}

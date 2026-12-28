@@ -188,7 +188,7 @@ def load_av_windows(root: Path) -> Dict[str, List[Any]]:
 
 class LectureService:
     def __init__(self, settings: LectureSettings, provider: Any = None, av_transport: Any = None):
-        from bench.lecturebench.staging import StagingIndex
+        from src.lectures.staging_index import StagingIndex
 
         self.settings = settings
         root = Path(settings.root)

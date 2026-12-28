@@ -1,6 +1,6 @@
 """CPU-only contracts for M16-K official scoring and stage attribution."""
 
-from scripts.m16k_forensics import (
+from research.experiments.m16k_forensics import (
     extract_leading_answer,
     official_list_em,
     official_list_f1,

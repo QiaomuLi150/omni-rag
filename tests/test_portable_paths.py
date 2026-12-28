@@ -27,10 +27,10 @@ from scripts import _paths
 REPO = Path(__file__).resolve().parents[1]
 
 PREVIOUSLY_FAILING_SCRIPTS = [
-    "scripts/m16t_cross_source_selection.py",
-    "scripts/m17a_diagnostic_audit.py",
-    "scripts/post_m16_operational_acceptance.py",
-    "scripts/post_m16p_diagnostic.py",
+    "research/experiments/m16t_cross_source_selection.py",
+    "research/experiments/m17a_diagnostic_audit.py",
+    "research/experiments/post_m16_operational_acceptance.py",
+    "research/experiments/post_m16p_diagnostic.py",
 ]
 
 

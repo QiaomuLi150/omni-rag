@@ -6,7 +6,7 @@ import threading
 import httpx
 import pytest
 from bench.omni_pilot import PilotProxy
-from scripts.post_m16_final_acceptance import observe_response_json
+from research.experiments.post_m16_final_acceptance import observe_response_json
 
 
 @pytest.mark.parametrize('compressed',[False,True])

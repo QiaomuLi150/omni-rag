@@ -13,7 +13,7 @@ import httpx
 import pytest
 from PIL import Image
 
-from scripts.post_m16_corpus_transport import CorpusObserver, point_summary, sha
+from research.experiments.post_m16_corpus_transport import CorpusObserver, point_summary, sha
 from src.gateway.native_audio import NativeAudioRetriever
 from src.gateway.production_controller import ProductionMultimodalController
 from src.search.corpus_registry import CorpusScopeError
@@ -63,7 +63,7 @@ def test_observer_inspection_and_disk_errors_do_not_replace_success(monkeypatch)
     body=gzip.compress(b'{"result":{"points":[]}}');headers={'Content-Encoding':'gzip'}
     monkeypatch.setattr(PilotProxy,'_forward',lambda *a:(200,body,headers))
     def fail(*a):raise RuntimeError('telemetry unavailable')
-    monkeypatch.setattr('scripts.post_m16_corpus_transport.point_summary',fail)
+    monkeypatch.setattr('research.experiments.post_m16_corpus_transport.point_summary',fail)
     proxy=CorpusObserver('qdrant',0,None,1,on_record=fail)
     got=proxy._forward('POST',SimpleNamespace(path='/collections/safe/points/query'),b'{}')
     assert got==(200,body,headers)
@@ -85,14 +85,14 @@ def test_observer_never_reads_media_outside_authorized_roots(tmp_path,monkeypatc
     approved=tmp_path/'approved';approved.mkdir()
     outside=tmp_path/'secret.png';outside.write_bytes(b'private')
     def fail(*a):pytest.fail('unauthorized source was read')
-    monkeypatch.setattr('scripts.post_m16_corpus_transport.sha',fail)
+    monkeypatch.setattr('research.experiments.post_m16_corpus_transport.sha',fail)
     rows=point_summary({'id':1,'payload':{'image_path':str(outside)}},[approved])
     assert rows[0]['media'][0]['authorized'] is False
     assert rows[0]['media'][0]['sha256'] is None
 
 
 def test_reranker_observation_omits_echoed_source_and_media():
-    from scripts.post_m16_corpus_transport import reranker_summary
+    from research.experiments.post_m16_corpus_transport import reranker_summary
     value={'model':'pinned','results':[{'index':0,'relevance_score':.8,'document':{'text':'sensitive','multi_modal':'data:image/png;base64,secret'}}]}
     assert reranker_summary(value)=={'model':'pinned','results':[{'index':0,'relevance_score':.8}]}
 

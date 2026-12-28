@@ -34,7 +34,7 @@ def test_repeated_request_ids_get_distinct_private_record_paths(tmp_path):
 
 
 def test_paired_harness_request_ids_are_case_indexed_on_recovery(tmp_path):
-    from scripts.m16g_run_paired_videoqa import _one_arm
+    from research.experiments.m16g_run_paired_videoqa import _one_arm
 
     row = {"qid": "8", "video_id": "video-8"}
     arm_path = tmp_path / "arm.json"

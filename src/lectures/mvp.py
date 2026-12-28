@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from bench.lecturebench.staging import StagingIndex  # noqa: E402
+from src.lectures.staging_index import StagingIndex  # noqa: E402
 from src.lectures import av_select, avsync, reader as rd, retriever as rt, synth_course as sc  # noqa: E402
 from src.lectures.moments import AssembleConfig  # noqa: E402
 from src.lectures.packer import PackConfig, pack  # noqa: E402
@@ -504,7 +504,7 @@ def build_real_omni(root: Path, e1_out: Path, index_dir: Path, authorized_by: st
     labels["lectures"] = ", ".join(pipe.lecture_ids) + " (individually cleared; others are not searched)"
 
     def embed(question: str) -> np.ndarray:
-        from bench.e1_embed import QUERY_INSTRUCTION
+        from src.lectures.staging_index import QUERY_INSTRUCTION
 
         return np.asarray(bp.embed_text([question], instruction=QUERY_INSTRUCTION).vectors[0], dtype=np.float64)
 

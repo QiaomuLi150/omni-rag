@@ -78,7 +78,7 @@ DIM = 2048
 MODEL = "Qwen/Qwen3-VL-Embedding-2B"
 ENDPOINT = "http://127.0.0.1:8001"
 DOC_INSTRUCTION = "Represent the user's input."                      # what the ingester uses for documents (scripts/ingest_corpus.py)
-QUERY_INSTRUCTION = "Find a lecture segment, board image or notes section that answers the given question."
+from src.lectures.staging_index import QUERY_INSTRUCTION  # noqa: E402,F401
 MAX_TOTAL_REQUESTS = 110
 EQUATION_MARKS = ("=", "≤", "≥", "O(", "Θ", "←", "→", "∈", "∑", "Σ")
 IMAGE_TOKENS = 230                                                   # 640 x 360 at 32 px patches plus special tokens (SDD 9.3)

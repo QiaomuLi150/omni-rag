@@ -53,17 +53,7 @@ UNIMODAL_ARMS = {"B0_lexical": ("transcript_window", "notes_section"), "B1_trans
                  "B3_transcript_notes": ("transcript_window", "notes_section")}
 
 
-@dataclass
-class Hit:
-    """One retrieved unit: a time span on a lecture, or a timeless notes section (``t0`` and ``t1`` None; its covered spans decide relevance)."""
-
-    unit_id: str
-    kind: str
-    lecture_id: str
-    t0: Optional[float] = None
-    t1: Optional[float] = None
-    covered_spans: Sequence[Tuple[float, float]] = ()
-    score: float = 0.0
+from src.lectures.staging_index import Hit  # noqa: E402,F401  (defined with the index that returns it)
 
 
 def overlap_s(a0: float, a1: float, b0: float, b1: float) -> float:
