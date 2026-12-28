@@ -33,7 +33,8 @@ HERE = Path(__file__).resolve().parent
 EXHIBITS = json.loads((HERE.parent / "data" / "exhibits.json").read_text(encoding="utf-8"))
 
 BEFORE, AFTER = "#0072B2", "#D55E00"          # Okabe-Ito blue and vermilion
-INK, MUTED, RULE, FILL = "#1a1a1a", "#5f5f5f", "#d0d0d0", "#f2f2f2"
+INK, MUTED, RULE, FILL = "#1f2328", "#59636e", "#d8dee4", "#f2f2f2"
+CONNECT = "#afb8c1"                             # the change between two conditions
 ACCENT_FILL = "#e6f0f7"                         # the stages whose evidence handling the project records
 WIDTH = 7.0
 
@@ -54,7 +55,7 @@ plt.rcParams.update({
     "xtick.major.width": 0.6,
     "ytick.major.width": 0.6,
     "xtick.major.size": 2.5,
-    "ytick.major.size": 2.5,
+    "ytick.major.size": 0,
     "legend.fontsize": 7.5,
     "legend.frameon": False,
     "svg.fonttype": "path",
@@ -92,7 +93,7 @@ def save(fig, name, out, png=False, tight=True):
                (".pdf", {"CreationDate": None, "ModDate": None, "Creator": None, "Producer": None})]
     if png:
         formats.append((".png", {"Software": None}))
-    extra = {"bbox_inches": "tight", "pad_inches": 0.03} if tight else {}
+    extra = {"bbox_inches": "tight", "pad_inches": 0.05} if tight else {}
     for suffix, metadata in formats:
         fig.savefig(out / f"{name}{suffix}", metadata=metadata, dpi=300 if suffix == ".png" else None, **extra)
     plt.close(fig)
@@ -108,15 +109,15 @@ def reranking(out):
     rows = questions * data["candidates_per_question"]
     panels = [
         ("a", "Score ties", off["candidates_in_score_ties"], on["candidates_in_score_ties"],
-         rows, f"candidates (of {rows:,})", lambda v: f"{v:,.0f}"),
+         rows, f"candidates, of {rows:,}", lambda v: f"{v:,.0f}"),
         ("b", "Same top 5 twice", [off["same_top5_between_runs"]], [on["same_top5_between_runs"]],
-         questions, f"questions (of {questions})", lambda v: f"{v:.0f}"),
-        ("c", "All support in top 5", off["top5_holds_all_support"], on["top5_holds_all_support"],
-         questions, f"questions (of {questions})", lambda v: f"{v:.0f}"),
+         questions, f"questions, of {questions}", lambda v: f"{v:.0f}"),
+        ("c", "Support in top 5", off["top5_holds_all_support"], on["top5_holds_all_support"],
+         questions, f"questions, of {questions}", lambda v: f"{v:.0f}"),
         ("d", "P95 latency", off["reranker_p95_ms"], on["reranker_p95_ms"],
-         None, "milliseconds", lambda v: f"{v:g}"),
+         None, "milliseconds", lambda v: f"{v:.0f}"),
     ]
-    fig, axes = plt.subplots(1, 4, figsize=(WIDTH, 2.0), gridspec_kw={"wspace": 0.62})
+    fig, axes = plt.subplots(1, 4, figsize=(WIDTH, 2.15), gridspec_kw={"wspace": 0.32})
     for ax, (letter, title, a, b, of, ylabel, fmt) in zip(axes, panels):
         for x, values, colour in ((0, a, BEFORE), (1, b, AFTER)):
             ax.bar(x, sum(values) / len(values), width=0.62, color=colour, linewidth=0)
@@ -126,21 +127,23 @@ def reranking(out):
                 shown = " / ".join(fmt(v) for v in values)
             else:
                 shown = fmt(values[0])
-            ax.annotate(shown, (x, max(values)), xytext=(0, 3), textcoords="offset points", ha="center",
-                        va="bottom", fontsize=6.8, color=INK)
-        ax.set_ylim(0, (of if of else max(a + b)) * 1.12)
+            ax.annotate(shown, (x, max(values)), xytext=(0, 5), textcoords="offset points", ha="center",
+                        va="bottom", fontsize=6.5, color=INK)
+        ax.set_ylim(0, (of if of else max(a + b)) * 1.18)
         ax.set_xticks([0, 1], ["not sent", "sent"])
-        ax.set_xlim(-0.75, 1.6)
-        ax.set_ylabel(ylabel)
+        ax.tick_params(axis="x", length=0)
+        ax.tick_params(axis="y", length=2.5)
+        ax.set_xlim(-0.6, 1.6)
         ax.yaxis.grid(True, color=RULE, linewidth=0.5)
         ax.set_axisbelow(True)
-        ax.set_title(f"({letter}) {title}", loc="left", pad=6, fontweight="bold")
+        ax.set_title(f"({letter}) {title}", loc="left", pad=15, fontweight="bold")
+        ax.text(0, 1.03, ylabel, transform=ax.transAxes, fontsize=6.8, color=MUTED, va="bottom")
         if letter == "c":
             ceiling = data["questions_with_all_support_among_candidates"]
             ax.axhline(ceiling, color=MUTED, linewidth=0.8, linestyle=(0, (3, 2)))
-            ax.annotate(f"ceiling {ceiling}", (1.6, ceiling), xytext=(-1, 2), textcoords="offset points",
-                        ha="right", va="bottom", fontsize=6.8, color=MUTED)
-    fig.text(0.5, -0.07, "Page images given to the reranker   (bars: mean of two runs; dots: each run)",
+            ax.annotate(f"ceiling {ceiling}", (-0.6, ceiling), xytext=(2, 2), textcoords="offset points",
+                        ha="left", va="bottom", fontsize=6.5, color=MUTED)
+    fig.text(0.5, -0.06, "Page images given to the reranker   (bars: mean of two runs; dots and labels: each run)",
              ha="center", fontsize=7.5, color=INK)
     return save(fig, "reranking_representation", out)
 
@@ -160,7 +163,7 @@ def same_reader(out):
             k = group[key]
             low, high = wilson(k, n)
             y = i + offset
-            ax.barh(y, k / n, height=height * 0.92, color=colour, linewidth=0, label=label if i == 0 else None)
+            ax.barh(y, k / n, height=height * 0.86, color=colour, linewidth=0, label=label if i == 0 else None)
             ax.errorbar(k / n, y, xerr=[[k / n - low], [high - k / n]], fmt="none", ecolor=INK, elinewidth=0.6,
                         capsize=1.8, capthick=0.6)
             ax.annotate(f"{k}/{n}", (high, y), xytext=(4, 0), textcoords="offset points", va="center",
@@ -176,12 +179,16 @@ def same_reader(out):
 def answers_vs_support(out):
     rows = EXHIBITS["public_datasets"]["rows"]
     fig, ax = plt.subplots(figsize=(WIDTH, 0.36 * len(rows) + 0.75))
+    missing_labelled = False
     for i, row in enumerate(rows):
         n, correct, supported = row["n"], row["correct"], row["correct_and_supported"]
         ax.barh(i, supported / n, height=0.58, color=BEFORE, linewidth=0,
                 label="Correct, all support delivered" if i == 0 else None)
-        ax.barh(i, (correct - supported) / n, left=supported / n, height=0.58, color=AFTER, linewidth=0,
-                label="Correct, support missing" if i == 0 else None)
+        if correct > supported:
+            ax.barh(i, (correct - supported) / n, left=supported / n, height=0.58, color=AFTER,
+                    edgecolor="white", linewidth=1.0,
+                    label=None if missing_labelled else "Correct, support missing")
+            missing_labelled = True
         low, high = wilson(correct, n)
         ax.errorbar(correct / n, i, xerr=[[correct / n - low], [high - correct / n]], fmt="none", ecolor=INK,
                     elinewidth=0.6, capsize=1.8, capthick=0.6)
@@ -197,8 +204,11 @@ def answers_vs_support(out):
 
 def dumbbell(ax, rows, first, second, value, interval=None):
     for i, row in enumerate(rows):
-        ax.plot([value(row, first), value(row, second)], [i, i], color=RULE, linewidth=2.2,
-                solid_capstyle="round", zorder=1)
+        a, b = value(row, first), value(row, second)
+        if abs(b - a) > 0.05 * max(abs(a), abs(b)):
+            ax.annotate("", xy=(b, i), xytext=(a, i), zorder=1,
+                        arrowprops={"arrowstyle": "-|>,head_length=0.35,head_width=0.18", "color": CONNECT,
+                                    "linewidth": 1.1, "shrinkA": 2.5, "shrinkB": 2.5})
         for key, colour, offset in ((first, BEFORE, -0.12), (second, AFTER, 0.12)):
             v = value(row, key)
             if interval:
