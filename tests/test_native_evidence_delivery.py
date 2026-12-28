@@ -72,7 +72,7 @@ def _default_video_settings(monkeypatch):
     def build_in_the_test_folder(evidence, *, workdir, **kwargs):
         return build(evidence, workdir=Path(kwargs["allowed_roots"][0]) / "excerpts", **kwargs)
 
-    monkeypatch.setattr(controller_module, "prepare_temporal_handoff_from_evidence", build_in_the_test_folder)
+    monkeypatch.setattr("src.gateway.controller_answering.prepare_temporal_handoff_from_evidence", build_in_the_test_folder)
 
 
 def _video(path: Path, seconds: int = 20) -> str:

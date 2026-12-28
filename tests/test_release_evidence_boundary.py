@@ -189,7 +189,7 @@ def env(monkeypatch, tmp_path):
     monkeypatch.setenv("MMR_ROUTE_BY_RELEVANCE", "0")
     monkeypatch.setenv("MMR_MEDIA_ROOTS", str(tmp_path / "approved"))
     monkeypatch.delenv("MMR_CORPUS_MEDIA_CHECK", raising=False)
-    monkeypatch.setattr(controller_module, "PersistentSearchEngine", lambda **_kwargs: SimpleNamespace(client=None))
+    monkeypatch.setattr("src.gateway.controller_retrieval.PersistentSearchEngine", lambda **_kwargs: SimpleNamespace(client=None))
     (tmp_path / "approved").mkdir()
     (tmp_path / "private").mkdir()
     return SimpleNamespace(approved=tmp_path / "approved", private=tmp_path / "private", tmp=tmp_path)

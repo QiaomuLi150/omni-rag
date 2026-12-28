@@ -166,7 +166,7 @@ def test_empty_query_is_a_zero_generation_fake_provider_control(monkeypatch):
 
     provider = NoDispatchProvider()
     from src.gateway import production_controller as controller_module
-    monkeypatch.setattr(controller_module, 'PersistentSearchEngine', lambda **_kwargs: object())
+    monkeypatch.setattr("src.gateway.controller_retrieval.PersistentSearchEngine", lambda **_kwargs: object())
     monkeypatch.setattr(controller_module, 'HierarchicalRouter', lambda **_kwargs: None)
     controller = ProductionMultimodalController(
         model_gateway=provider,

@@ -253,7 +253,7 @@ def test_internal_cache_fallbacks_do_not_bypass_configured_roots(tmp_path: Path,
     video = internal / "eval" / "benchmarks" / "msrvtt_video" / "videos" / "video-private.mp4"
     _png(image)
     video.parent.mkdir(parents=True, exist_ok=True); video.write_bytes(b"synthetic-video")
-    monkeypatch.setattr(controller_module, "ROOT", internal)
+    monkeypatch.setattr("src.gateway.controller_retrieval.ROOT", internal)  # _payload_to_candidate reads it there
     allowed = tmp_path / "allowed"; allowed.mkdir()
     controller = _controller([allowed])
 
