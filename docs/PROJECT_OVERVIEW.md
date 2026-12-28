@@ -5,7 +5,7 @@ an engineering project report on a research prototype. It has not been peer revi
 production system, and no new retrieval or ranking algorithm is claimed.
 
 [Repository home](../README.md) · [Architecture & trade-offs](ARCHITECTURE_AND_TRADEOFFS.md) ·
-[Evaluation](EVALUATION_SUMMARY.md) · [Live demonstration](DEMONSTRATION_GUIDE.md) · [Engineering articles](../README.md#read)
+[Evaluation](EVALUATION_SUMMARY.md) · [Live demonstration](DEMONSTRATION_GUIDE.md) · [Engineering articles](../README.md#documentation)
 
 ## Summary
 

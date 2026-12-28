@@ -105,7 +105,7 @@ Results span **different builds and evidence classes**—never pool them into on
 
 ## 7. Production-Oriented Mechanisms & Reproducibility
 
-Production-relevant mechanisms in place: API-key auth with loopback-only default, optional per-corpus principals (offline-verified), bounded admission queues/deadlines, body/media-duration limits, restricted attachment decoders, temporary-path sanitization, Prometheus `/metrics`, versioned ingestion, `pyproject.toml` + scoped Ruff/mypy CI (`static-checks`), forward/reverse portable suite (2,849 passing on CPU, zero GPUs/weights), and CPU-only Docker Compose (`qdrant:v1.19.1` + non-root `gateway`).
+Production-relevant mechanisms in place: API-key auth with loopback-only default, optional per-corpus principals (offline-verified), bounded admission queues/deadlines, body/media-duration limits, restricted attachment decoders, temporary-path sanitization, Prometheus `/metrics`, versioned ingestion, `pyproject.toml` + scoped Ruff/mypy CI (`static-checks`), forward/reverse portable suite (2,854 passing on CPU, zero GPUs/weights), and CPU-only Docker Compose (`qdrant:v1.19.1` + non-root `gateway`).
 
 **Reproducibility limits:** External engineers can reproduce CPU tests, static checks, boundary fault injection, and Compose Mode 1/2 wiring. Public-dataset, held-back, and GPU performance runs cannot be recomputed from the repo (mixed dataset licences, private traces, shared A100s).
 
