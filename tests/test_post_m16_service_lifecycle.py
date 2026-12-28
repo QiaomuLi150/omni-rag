@@ -6,6 +6,18 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
+
+
+def _comm_becomes(pid, name, timeout=5.0):
+    deadline = time.monotonic() + timeout
+    comm = Path(f'/proc/{pid}/comm')
+    while True:
+        if comm.exists() and comm.read_text().strip() == name:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.05)
 
 
 def test_launcher_records_detached_service_that_survives_launcher_exit(tmp_path):
@@ -32,7 +44,10 @@ def test_launcher_records_detached_service_that_survives_launcher_exit(tmp_path)
     pid=int(pidfile.read_text()) if pidfile.exists() else None
     try:
         assert result.returncode == 0, result.stdout+result.stderr
-        assert pid is not None and Path(f'/proc/{pid}/comm').read_text().strip()=='sleep'
+        assert pid is not None
+        # The stub `python` replaces itself with `sleep`; on a busy runner the pid can still
+        # show the stub's name for a moment after start.sh returns, so wait for the exec.
+        assert _comm_becomes(pid, 'sleep'), Path(f'/proc/{pid}/comm').read_text().strip()
         assert os.getsid(pid)==pid
         assert os.getpgid(pid)==pid
         assert 'minimum 28672 MiB' in result.stdout

@@ -7,7 +7,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
@@ -33,6 +33,8 @@ from .schemas import (
     RequirementStatus,
     SearchEvidence,
     StopReason,
+    SubqueryBranch,
+    SufficiencyAssessment,
     ToolCallRecord,
 )
 from .signals import (
