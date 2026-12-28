@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Omni-RAG: multimodal RAG that tracks evidence from retrieval to the model">
 <rect x="1" y="1" width="1278" height="318" rx="18" fill="#f6f8fa" stroke="#d0d7de"/>
 <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
-<text x="64" y="128" font-size="64" font-weight="700" fill="#1f2328" letter-spacing="-1">Omni<tspan fill="#0072b2">-</tspan>RAG</text>
-<text x="66" y="178" font-size="23" fill="#1f2328">Multimodal RAG that tracks evidence</text>
-<text x="66" y="208" font-size="23" fill="#1f2328">from retrieval to the model, and cites it.</text>
-<text x="66" y="262" font-size="15" fill="#59636e" letter-spacing="0.4">SELF-HOSTED  ·  OPEN-WEIGHT MODELS  ·  RESEARCH PROTOTYPE</text>
+<text x="62" y="130" font-size="72" font-weight="700" fill="#1f2328" letter-spacing="-1">Omni<tspan fill="#0072b2">-</tspan>RAG</text>
+<text x="66" y="182" font-size="26" fill="#1f2328">Multimodal RAG that tracks evidence</text>
+<text x="66" y="216" font-size="26" fill="#1f2328">from retrieval to the model, and cites it.</text>
+<text x="66" y="266" font-size="16" fill="#59636e" letter-spacing="0.4">SELF-HOSTED  ·  OPEN-WEIGHT MODELS  ·  RESEARCH PROTOTYPE</text>
 <path d="M850 65.0 C890 65.0 870 160.0 914 160.0" fill="none" stroke="#8c959f" stroke-width="1.4" opacity="0.8"/>
 <rect x="700" y="46" width="150" height="38" rx="9" fill="#ffffff" stroke="#d0d7de"/>
 <path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M715 60h14M715 65h14M715 70h9"/>

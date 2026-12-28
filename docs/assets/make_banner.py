@@ -52,11 +52,11 @@ def banner(t):
 
     # Left: name, pitch, stack.
     out += [
-        f'<text x="64" y="128" font-size="64" font-weight="700" fill="{t["text"]}" letter-spacing="-1">'
+        f'<text x="62" y="130" font-size="72" font-weight="700" fill="{t["text"]}" letter-spacing="-1">'
         f'Omni<tspan fill="{t["accent"]}">-</tspan>RAG</text>',
-        f'<text x="66" y="178" font-size="23" fill="{t["text"]}">Multimodal RAG that tracks evidence</text>',
-        f'<text x="66" y="208" font-size="23" fill="{t["text"]}">from retrieval to the model, and cites it.</text>',
-        f'<text x="66" y="262" font-size="15" fill="{t["muted"]}" letter-spacing="0.4">'
+        f'<text x="66" y="182" font-size="26" fill="{t["text"]}">Multimodal RAG that tracks evidence</text>',
+        f'<text x="66" y="216" font-size="26" fill="{t["text"]}">from retrieval to the model, and cites it.</text>',
+        f'<text x="66" y="266" font-size="16" fill="{t["muted"]}" letter-spacing="0.4">'
         'SELF-HOSTED  ·  OPEN-WEIGHT MODELS  ·  RESEARCH PROTOTYPE</text>',
     ]
 
