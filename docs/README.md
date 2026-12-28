@@ -10,9 +10,9 @@ the [evaluation summary](EVALUATION_SUMMARY.md). Everything else is a record tha
 | [Project overview](PROJECT_OVERVIEW.md) | Motivation, the system, results, trade-offs and limits |
 | [Architecture and trade-offs](ARCHITECTURE_AND_TRADEOFFS.md) | Components, ingestion, the request path, authorization, design decisions, contributions C1–C5 |
 | [Evaluation summary](EVALUATION_SUMMARY.md) | Each engineering question with its build, denominator and caveats |
-| [Article](article/ARTICLE.md) | Why retrieval success is not enough: how each evidence loss was found and fixed |
-| [Evaluating beyond accuracy](article/EVALUATING_BEYOND_ACCURACY.md) | Scoring support delivered, not only correct answers |
-| [Speed, caching and GPU memory](article/PERFORMANCE_AND_CACHING.md) | Where time and memory go, and what a cache does not buy |
+| [Why Retrieval Success Is Not Enough](article/ARTICLE.md) | How each evidence loss was found and fixed |
+| [Evaluating Multimodal RAG Beyond Answer Accuracy](article/EVALUATING_BEYOND_ACCURACY.md) | Scoring support delivered, not only correct answers |
+| [Speed, Caching and GPU Memory](article/PERFORMANCE_AND_CACHING.md) | Where time and memory go, and what a cache does not buy |
 | [Figures](article/figures/) | The figures and the script that draws them from the repository's data |
 
 ## Run
@@ -22,6 +22,7 @@ the [evaluation summary](EVALUATION_SUMMARY.md). Everything else is a record tha
 | [Quickstart](../QUICKSTART.md) | Configuration, model serving, ingestion, APIs and tests |
 | [Prototype API and Streamlit page](PROTOTYPE_QUICKSTART.md) | Uploading a corpus and asking through the page |
 | [Demonstration guide](DEMONSTRATION_GUIDE.md) | Nine requests over text, pages, sound, speech and video |
+| [Demonstration recording](demo/README.md) | The animation and screenshots of the page, and where they come from |
 | [Operator runbook](RUNBOOK.md) | How a request is handled, services, settings, the API, health and metrics, exposing the API |
 | [Pilot operations](release/PILOT_OPERATIONS.md) | Profiles, measured GPU memory, health and limits |
 | [Deployment profile](release/DEPLOYMENT_PROFILE.md) and [reference reader](release/REFERENCE_READER.md) | The configured reference and what the live runs used |
