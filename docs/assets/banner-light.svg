@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Omni-RAG: multimodal RAG that tracks evidence from retrieval to the model">
+<rect x="1" y="1" width="1278" height="318" rx="18" fill="#f6f8fa" stroke="#d0d7de"/>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<text x="62" y="130" font-size="72" font-weight="700" fill="#1f2328" letter-spacing="-1">Omni<tspan fill="#0072b2">-</tspan>RAG</text>
+<text x="66" y="182" font-size="26" fill="#1f2328">Multimodal RAG that tracks evidence</text>
+<text x="66" y="216" font-size="26" fill="#1f2328">from retrieval to the model, and cites it.</text>
+<text x="66" y="266" font-size="16" fill="#59636e" letter-spacing="0.4">SELF-HOSTED  ·  OPEN-WEIGHT MODELS  ·  RESEARCH PROTOTYPE</text>
+<path d="M850 65.0 C890 65.0 870 160.0 914 160.0" fill="none" stroke="#8c959f" stroke-width="1.4" opacity="0.8"/>
+<rect x="700" y="46" width="150" height="38" rx="9" fill="#ffffff" stroke="#d0d7de"/>
+<path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M715 60h14M715 65h14M715 70h9"/>
+<text x="742" y="70.5" font-size="16" fill="#1f2328">Text</text>
+<path d="M850 113.0 C890 113.0 870 160.0 914 160.0" fill="none" stroke="#8c959f" stroke-width="1.4" opacity="0.8"/>
+<rect x="700" y="94" width="150" height="38" rx="9" fill="#ffffff" stroke="#d0d7de"/>
+<path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M717 105h7l5 5v11h-12z M724 105v5h5 M720 114h6 M720 117.5h6"/>
+<text x="742" y="118.5" font-size="16" fill="#1f2328">Documents</text>
+<path d="M850 161.0 C890 161.0 870 160.0 914 160.0" fill="none" stroke="#8c959f" stroke-width="1.4" opacity="0.8"/>
+<rect x="700" y="142" width="150" height="38" rx="9" fill="#ffffff" stroke="#d0d7de"/>
+<rect fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" x="714" y="154" width="16" height="14" rx="2"/><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M715 166l4.5-5 4 4 2.5-2.5 3.5 3.5"/><circle cx="725.5" cy="158.5" r="1.6" fill="#0072b2"/>
+<text x="742" y="166.5" font-size="16" fill="#1f2328">Images</text>
+<path d="M850 209.0 C890 209.0 870 160.0 914 160.0" fill="none" stroke="#8c959f" stroke-width="1.4" opacity="0.8"/>
+<rect x="700" y="190" width="150" height="38" rx="9" fill="#ffffff" stroke="#d0d7de"/>
+<path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M714 207V211"/><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M718 203V215"/><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M722 206V212"/><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M726 202V216"/><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M730 207V211"/>
+<text x="742" y="214.5" font-size="16" fill="#1f2328">Audio</text>
+<path d="M850 257.0 C890 257.0 870 160.0 914 160.0" fill="none" stroke="#8c959f" stroke-width="1.4" opacity="0.8"/>
+<rect x="700" y="238" width="150" height="38" rx="9" fill="#ffffff" stroke="#d0d7de"/>
+<rect fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" x="714" y="251" width="16" height="12" rx="2"/><path d="M720.5 254v6l5-3z" fill="#0072b2"/>
+<text x="742" y="262.5" font-size="16" fill="#1f2328">Video</text>
+<rect x="914" y="118" width="158" height="84" rx="12" fill="#e3f1fa" stroke="#0072b2" stroke-width="1.6"/>
+<text x="993.0" y="152" font-size="17" font-weight="600" fill="#1f2328" text-anchor="middle">Evidence path</text>
+<text x="993.0" y="178" font-size="13" fill="#59636e" text-anchor="middle">select · deliver · verify</text>
+<path d="M1072 160.0H1096" stroke="#0072b2" stroke-width="1.8"/>
+<path d="M1092 155.0l7 5-7 5z" fill="#0072b2"/>
+<rect x="1104" y="118" width="132" height="84" rx="12" fill="#fcebe0" stroke="#d55e00" stroke-width="1.6"/>
+<text x="1170.0" y="152" font-size="17" font-weight="600" fill="#1f2328" text-anchor="middle">Answer</text>
+<text x="1170.0" y="178" font-size="13" fill="#59636e" text-anchor="middle">cited, or declined</text>
+</g>
+</svg>

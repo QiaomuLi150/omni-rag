@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you refer to this project, please cite it as below."
+type: software
+title: "Omni-RAG: Self-Hosted Multimodal RAG with Evidence-Delivery Accounting"
+abstract: >-
+  Self-hosted multimodal retrieval-augmented generation over text, documents, images, audio and video that records
+  which evidence reached the model and verifies citations against delivered evidence. Research prototype.
+authors:
+  - alias: QiaomuLi150
+repository-code: "https://github.com/QiaomuLi150/omni-rag"
+url: "https://github.com/QiaomuLi150/omni-rag"
+license: Apache-2.0
+keywords:
+  - retrieval-augmented generation
+  - multimodal
+  - evidence delivery
+  - citation verification
+  - document QA
+  - audio retrieval
+  - video QA
