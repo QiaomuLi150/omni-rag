@@ -457,7 +457,8 @@ run" means cases that had already exposed the defect; "held-back run" means case
 - **Costs and limits.** One window or one video per request, so a long passage is only partly played: median coverage
   of the reference span was 0.33 on held-back cases, below the 0.50 required. A file named in the question is ignored
   (the named recording was played in 3 of 10). Video carries no sound, and events between sampled frames can be
-  missed. Real video has been checked on very few cases.
+  missed. Real video has been checked on very few cases. Several windows of one video go out as a single clip, so the
+  model cannot tell them apart: in the demonstration a right answer cited the window that did not show it.
 - **Reproduce.** `tests/test_m477_evidence_handoff.py`, `tests/test_m511_corrections.py`,
   `tests/test_m16_e_temporal_handoff.py`, `tests/test_av_speech_and_retrieval.py`; the demonstration's video has a
   marked interval the excerpt must overlap ([guide](../DEMONSTRATION_GUIDE.md)).

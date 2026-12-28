@@ -2,10 +2,32 @@
 
 One script, nine requests, media generated on your machine: [scripts/demo.py](scripts/demo.py).
 
-**What has been run.** On 2026-12-27 the script, and the same cases driven through the page, ran against the real
-prototype API, ingestion, a temporary Qdrant and the CLAP sound encoder on CPU, with **stand-ins for every other
-model**. All nine replies had the expected shape. That shows the plumbing and the page; it shows nothing about any
-model's answers. This script has not been run against the real models.
+**What has been run.** The script and the page were first rehearsed with stand-in models. On 2026-12-28 the script ran
+once against the real models on commit `be92964`, with generated files and three short recordings of the author:
+**8 of 9 cases had the expected shape; video did not.**
+
+| Case | Evidence came from | What went to the reader | Result |
+|---|---|---|---|
+| text | stored text corpus | two passages, text reader | 90 days; cites the right note |
+| page | stored page corpus | one page image, vision model | below 4 degrees; cites page 1 |
+| sound | stored audio corpus | 6 s of `alarm.wav` | "has an alarm beeping"; cites it, 0.0–6.0 s |
+| speech | stored audio corpus | 6 s of `dock.wav` and two transcript passages | "six in the evening"; cites 2.4–5.2 s |
+| video | stored video corpus | 16 frames from 0–10 s and 72–106 s | **"GATE CLOSED" is right; the citation is wrong** |
+| text + image | attached image and stored text | the label image and passages, vision model | 90 days; cites the note |
+| no evidence | stored page corpus | nothing: no model answered | `INSUFFICIENT_EVIDENCE`, nothing cited |
+| invalid attachment | attachment only | nothing | `REQUEST_FAILED` before any model call |
+| unsupported | attachments only | nothing reached a model | `REQUEST_FAILED`, nothing cited |
+
+- **The video citation failed.** The red sign was in the excerpt, but the reply cited the 0–10 s window, which shows
+  only the green sign. The two windows go out as one clip with nothing to tell the model which frame belongs to which
+  label. The label was valid, so the citation check passed.
+- The recogniser turned the generated hum into the word "And" at indexing, and that passage reached the reader of the
+  sound question.
+- **Through the page, on real models, only the invalid attachment was asked.** The other page questions were not run:
+  free GPU memory had fallen below the run's own guard.
+- 28 embedding, 7 reranker, 9 media-model (4 of them transcriptions) and 1 text-reader requests; no retries. Each case
+  ran once, and the answers were read by an AI assistant, not by a person. It is a demonstration, not an accuracy
+  measurement.
 
 ## Which combinations are supported
 

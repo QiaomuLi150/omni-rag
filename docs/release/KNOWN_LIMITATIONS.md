@@ -102,6 +102,15 @@ the dataset, regression, held-back and performance runs; those runs did not chec
 - **Attaching audio and video together** is refused with a message that wrongly says the inference budget was reached.
 - **A reply can be cut at the model's length limit** (`ANSWER_INCOMPLETE`).
 - **One image per reader request** by default.
+- **A video citation can name the wrong window.** Several retrieved windows of one video are sent as one clip, and
+  the model cannot tell which frames belong to which label. In a demonstration the answer was right and cited the
+  window that did not show it; the citation check cannot see this.
+- **The reranker does not repeat exactly.** Without its cache (off by default) the same question can get different
+  evidence on another run.
+- **A refused audio-with-video request still reports one model call** in its telemetry, although no request reaches a
+  model server.
+- **Route names are historical:** with `GENERATION_VISION_URL` set, a `QWEN_IMAGE` request is answered by the vision
+  model.
 
 - **The outcome class is read from codes, not from the answer's meaning.** A partial answer that opens like a refusal
   is classed `MODEL_ABSTAINED`; an unsupported or wrong answer that cites a delivered item is classed `ANSWERED`.
@@ -149,7 +158,8 @@ the dataset, regression, held-back and performance runs; those runs did not chec
 
 - Answer quality of this build on public datasets, and answer quality judged by people.
 - Capacity, scaling without other load, or an availability level.
-- The demonstration script has been run with stand-in models only.
+- The demonstration script has been run once with real models; through the page, on real models, only the invalid
+  attachment was asked.
 - GitHub Actions runs the CPU tests only: no model is served there, and the rehearsal is not part of the workflow.
 - The repository's model-serving profiles have not all been launched as written; see
   [REFERENCE_READER.md](REFERENCE_READER.md).

@@ -259,8 +259,11 @@ is marked when evidence is returned. In the withheld arm 19 of 20 cases withheld
 - **Four modalities on this release:** the [demonstration script](../DEMONSTRATION_GUIDE.md) (nine requests over
   text, pages, sound, speech and video, with two refusals) has been run end to end with **stand-in models only**: it
   shows the requests, routing, delivery and page work together, and nothing about any model.
+- **Then once with real models, on `be92964`:** 8 of 9 cases had the expected shape. The video case answered rightly
+  and cited the wrong window. Only the invalid attachment was asked through the page
+  ([results](../DEMONSTRATION_GUIDE.md)).
 - **Uncertainty:** functional checks on invented content, each run once; not accuracy, latency or load.
-- **Evidence:** C-ACC-1, C-ACC-2, C-REQ-1; [v4 record](acceptance/ACCEPTANCE_V4_RESULT.md).
+- **Evidence:** C-ACC-1, C-ACC-2, C-REQ-1, C-DEMO-2; [v4 record](acceptance/ACCEPTANCE_V4_RESULT.md).
 
 ## Q11. Does the page tell the user what happened?
 

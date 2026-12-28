@@ -214,6 +214,13 @@ On the cases that exposed the defect, at least half of the leading passage was t
 before). On held-back cases the limits showed: the one 8 s window covered a median third of the longer spoken spans,
 and a file *named in the question* is ignored, so the named recording was played in 3 of 10.
 
+**The last demonstration found the next gap.** A synthetic video shows a green sign, then a red one reading *GATE
+CLOSED*. Retrieval returned two stretches, 0–10 s and 72–106 s, offered as `[E1]` and `[E2]`, and both went out as one
+16-frame clip. The model answered *GATE CLOSED*, correctly, and cited `[E1]`, the stretch that shows only the green
+sign. Every check passed: the label exists, and its stretch was delivered. Nothing in the clip tells the model where
+one stretch ends and the next begins. Delivering the right frames is not the same as letting the reader say which ones
+it used; a marker per stretch, or one clip per label, would be the next thing to try.
+
 **Alternatives:** send whole files (cost and reader limits), or cut exact excerpts from the source (better coverage, a
 new media pipeline we did not build).
 
