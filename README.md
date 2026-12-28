@@ -125,6 +125,21 @@ The demonstration is not an accuracy benchmark. Joint audio-and-video attachment
 2. [Speed, Caching and GPU Memory](docs/article/PERFORMANCE_AND_CACHING.md) — profiling reveals the real bottlenecks and why caching saved little latency.
 3. [Evaluating Multimodal RAG Beyond Answer Accuracy](docs/article/EVALUATING_BEYOND_ACCURACY.md) — separating correctness, evidence support, refusals and evaluator defects.
 
+## Repository layout
+
+| Folder | What is in it |
+|---|---|
+| [`api/`](api/) | FastAPI gateway (`api.main`), the loopback prototype API, access control and admission |
+| [`src/`](src/) | The system: `gateway/` (request path and controller), `search/` (Qdrant, BM25, corpus registry), `omni/` and `lectures/` (the multi-channel and lecture pipelines), `serving/`, `security/`, `documents/`, `prototype/` |
+| [`ui/`](ui/) | Streamlit pages: search, and upload and ask |
+| [`scripts/`](scripts/) | Ingestion, index building, the demonstration, service management and the test runner |
+| [`config/`](config/) | Runtime settings, model services and the corpus registry |
+| [`deploy/`](deploy/) | The MiniCPM-o 4.5 server |
+| [`tests/`](tests/), [`acceptance/`](acceptance/) | The CPU test suite; the live acceptance protocols and their tooling |
+| [`bench/`](bench/) | Evaluation harness: stand-in models, page and lecture benchmarks, scoring and replay |
+| [`research/`](research/) | The numbered development studies, kept for the records that cite them |
+| [`docs/`](docs/) | Overview, architecture, evaluation, articles, and release and acceptance records ([index](docs/README.md)) |
+
 ## Reproduce the CPU results
 
 Python 3.12; no GPU, model weights or services needed.
@@ -158,7 +173,7 @@ pinned revisions.
 
 [Deployment profile](docs/release/DEPLOYMENT_PROFILE.md) · [Reference reader](docs/release/REFERENCE_READER.md) ·
 [Published copy notes](docs/release/PUBLISHED_COPY_NOTES.md) · [Test coverage](docs/release/PUBLIC_TEST_COVERAGE_REPORT.md) ·
-[Third-party notices](docs/release/THIRD_PARTY_NOTICES.md) · [Live run records](docs/acceptance/)
+[Third-party notices](docs/release/THIRD_PARTY_NOTICES.md) · [Live run records](docs/acceptance/) · [All documents](docs/README.md)
 
 There is no formal independent human review, security audit or certification. This project does not establish
 production security, injection resistance, availability, representative final-build accuracy or that the model

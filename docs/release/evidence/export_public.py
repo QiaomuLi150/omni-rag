@@ -61,7 +61,7 @@ LEFT_OUT = [
 ]
 ALLOWED = [r"\.github/.*", r"(acceptance|api|src|ui|config|deploy|scripts|research|tests)/.*", r"bench/.*\.py", r"bench/fixtures/.*",
            r"docs/(release|acceptance|article)/.*", r"docs/(PROTOTYPE_QUICKSTART|RUNBOOK|DEMONSTRATION_GUIDE)\.md", r"sample_data/meeting_transcript\.txt",
-           r"docs/(PROJECT_OVERVIEW|ARCHITECTURE_AND_TRADEOFFS|EVALUATION_SUMMARY)\.md"]
+           r"docs/(README|PROJECT_OVERVIEW|ARCHITECTURE_AND_TRADEOFFS|EVALUATION_SUMMARY)\.md"]
 UNRUNNABLE = "docs/release/evidence/export_excluded_tests.tsv"
 
 
