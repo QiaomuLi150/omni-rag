@@ -6,7 +6,7 @@ import threading
 
 import pytest
 
-from bench import omni_m15_g3 as g3
+from research.experiments import omni_m15_g3 as g3
 from src.agent.schemas import SearchEvidence
 from src.gateway.base import GenerationResult
 from src.gateway.dispatch_fence import DispatchFenceError, DispatchLedger, DispatchState

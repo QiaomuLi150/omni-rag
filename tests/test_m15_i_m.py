@@ -1,6 +1,6 @@
 """Deterministic single-generation parity checks for M15-I-M."""
 
-from bench.omni_m15_i_m import _baseline_and_candidate, _metrics
+from research.experiments.omni_m15_i_m import _baseline_and_candidate, _metrics
 
 
 def _body(*, answer: str, citations: list[str], evidence: list[dict[str, str]]):

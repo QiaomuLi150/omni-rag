@@ -4,7 +4,7 @@ from pathlib import Path
 R=Path(__file__).resolve().parents[2];sys.path.insert(0,str(R))
 from research.experiments.m17a_diagnostic_audit import EVAL,read,filehash,write
 from research.experiments.m16k_forensics import official_list_em,official_list_f1
-from bench.omni_m15_i_b import _strip_known_citations
+from research.experiments.omni_m15_i_b import _strip_known_citations
 O=R/'docs/sdd/omni/m17_c_adjudication'
 
 def main():

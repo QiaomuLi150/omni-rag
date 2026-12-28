@@ -17,7 +17,7 @@ def main():
  for folder in ['msrvtt_p7_9','msrvtt_p7_10']:
   for r in rows(R.parent/'eval/benchmarks'/folder/'corpus.jsonl'):ms[r['video_id']]=r
  from src.audio import _decode_audio,_speech_spans,AsrSettings,SAMPLE_RATE
- from bench.omni_m14_x import AUDIO_ARCHIVE
+ from research.experiments.omni_m14_x import AUDIO_ARCHIVE
  # Reuse only exact body and effective route settings, never merely matching question IDs.
  prior=[]
  for path,root in [(R/'docs/sdd/omni/m17_a/live_results.json',EVAL/'m17a'),(R/'docs/sdd/omni/m17_a/mmqa_readiness/live_results.json',EVAL/'m17a/mmqa_readiness')]:

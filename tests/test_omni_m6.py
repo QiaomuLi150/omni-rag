@@ -12,10 +12,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from bench import omni_m6_eval as E
-from bench import omni_m6_manifest as MF
-from bench import omni_m6_relevance as RL
-from bench import omni_m12_exposure_integrity as EI
+from research.experiments import omni_m6_eval as E
+from research.experiments import omni_m6_manifest as MF
+from research.experiments import omni_m6_relevance as RL
+from research.experiments import omni_m12_exposure_integrity as EI
 from src.omni import funnel as FN
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -571,7 +571,7 @@ def test_a_non_evaluable_case_makes_no_request_and_no_model_call(manifest):
 
 
 def test_the_approved_window_rule_is_computed_from_the_window_file_not_from_a_list_of_names(manifest):
-    from bench import omni_m6_eligibility as EL
+    from research.experiments import omni_m6_eligibility as EL
 
     wins = EL.approved_windows()
     assert wins == [(875.0, 942.0), (946.0, 1000.0)]
@@ -595,7 +595,7 @@ def test_every_negative_carries_a_screen_for_independent_support_and_is_never_ca
 
 @needs_data
 def test_the_eligibility_recomputed_from_the_sources_equals_the_recorded_one():
-    from bench import omni_m6_eligibility as EL
+    from research.experiments import omni_m6_eligibility as EL
 
     ok, msg = EL.check()
     assert ok, msg

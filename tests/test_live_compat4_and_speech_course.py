@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from bench import live_compat4 as lc4
+from research.experiments import live_compat4 as lc4
 from src.lectures import avsync, synth_speech_course as sp
 
 

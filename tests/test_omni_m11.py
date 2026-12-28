@@ -9,9 +9,9 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from bench import omni_m11_event_feasibility as EF
-from bench import omni_m11_native_reads as NR
-from bench import omni_m11_window_eval as WE
+from research.experiments import omni_m11_event_feasibility as EF
+from research.experiments import omni_m11_native_reads as NR
+from research.experiments import omni_m11_window_eval as WE
 
 ROOT = Path(__file__).resolve().parents[1]
 HAVE = (ROOT / "docs/sdd/omni/m10/run/unseen_results.json").exists()
@@ -72,7 +72,7 @@ def test_the_plan_counts_the_exact_missing_budget_and_finds_too_few_existing_win
 def test_the_window_embedding_run_is_gated_and_ledgered(tmp_path, monkeypatch):
     assert WE.main(["run", "--authorized-by", "x", "--plan-sha", "0" * 64]) == 2
     assert WE.main(["run", "--authorized-by", "x", "--plan-sha", "0" * 64, "--confirm-ceilings"]) == 2
-    from bench.omni_m10_caption_run import ItemLedger
+    from research.experiments.omni_m10_caption_run import ItemLedger
 
     L = ItemLedger(tmp_path / "l.json", {"clap_audio_items": 2013, "clap_text_items": 0, "clap_items_total": 2013})
     L.spend("clap_audio_items", 2013)
@@ -84,7 +84,7 @@ def test_the_window_embedding_run_is_gated_and_ledgered(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(not HAVE, reason="no M10 data")
 def test_the_window_run_with_a_stand_in_clap_embeds_each_window_once_and_the_evaluation_runs_end_to_end(tmp_path, monkeypatch):
-    from bench import omni_m10_caption_run as R10
+    from research.experiments import omni_m10_caption_run as R10
 
     monkeypatch.setattr(WE, "OUT", tmp_path)
     monkeypatch.setattr(R10, "load_waveform", lambda p: np.zeros(480000, np.float32))
@@ -95,7 +95,7 @@ def test_the_window_run_with_a_stand_in_clap_embeds_each_window_once_and_the_eva
     L = WE.ItemLedger(tmp_path / "l.json", {"clap_audio_items": 2013, "clap_text_items": 0, "clap_items_total": 2013})
     # the stand-in decodes 12 s for every recording, so its window count differs from the plan; we only check the one-embedding-per-window accounting and the cache
     r = WE.run(tmp_path / "run", R10.FakeClap(), L, False)
-    assert r["windows"] == len(WE.window_table(names, Path(__import__("bench.omni_m5a_accept", fromlist=["A"]).CLOTHO))) == 2013 and L.counts["clap_audio_items"] == 2013
+    assert r["windows"] == len(WE.window_table(names, Path(__import__("research.experiments.omni_m5a_accept", fromlist=["A"]).CLOTHO))) == 2013 and L.counts["clap_audio_items"] == 2013
     assert WE.run(tmp_path / "run", R10.FakeClap(), L, False)["cached"] is True and L.counts["clap_audio_items"] == 2013, "cached windows are never recounted"
 
 
@@ -168,7 +168,7 @@ def test_the_window_count_strata_and_hubness_report_where_gains_land():
 
 @pytest.mark.skipif(not HAVE, reason="no M10 data")
 def test_the_full_analysis_runs_on_stand_in_window_vectors_and_accounts_for_every_caption(tmp_path):
-    from bench import omni_m5a_accept as A
+    from research.experiments import omni_m5a_accept as A
 
     names = WE.pool_files(WE.load_partition())
     table = WE.window_table(names, Path(A.CLOTHO))
@@ -202,7 +202,7 @@ def test_the_saved_window_run_used_exactly_the_authorised_items_the_frozen_confi
     assert WE.fcfg_sha(WE.frozen_config()) == (ROOT / "docs/sdd/omni/m11/FROZEN_WINDOW_CONFIG.sha256").read_text().strip(), "the code and configuration are those that were frozen before the run"
     z = np.load(run / "window_vectors.npz", allow_pickle=False)
     names = WE.pool_files(WE.load_partition())
-    from bench import omni_m5a_accept as A
+    from research.experiments import omni_m5a_accept as A
 
     table = WE.window_table(names, Path(A.CLOTHO))
     assert z["v"].shape == (2013, 512) and [str(f) for f in z["files"]] == [r["file"] for r in table] and np.allclose(np.linalg.norm(z["v"], axis=1), 1.0, atol=1e-4)

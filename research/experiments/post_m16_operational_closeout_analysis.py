@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 REPO=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(REPO))
 from research.experiments.post_m16_operational_closeout import OUT,DATA,CAPS,sha,write
-from bench.omni_m15_i_a import hotpot_grade
+from research.experiments.omni_m15_i_a import hotpot_grade
 from bench.omni_smoke import strip_citation_tags
 
 
@@ -66,7 +66,7 @@ def analyze():
     qa_review={'case_id':gold['case_id'],'public_answer':qa['answer'],'gold_aliases':gold['gold_aliases'],
                'public_answer_grade':hotpot_grade(qa['answer'],gold['gold_aliases']),
                'citation_stripped_grade':hotpot_grade(strip_citation_tags(qa['answer']),gold['gold_aliases']),
-               'grade_provenance':'Unmodified bench.omni_m15_i_a.hotpot_grade; repository diagnostic, not a fresh official benchmark run.',
+               'grade_provenance':'Unmodified research.experiments.omni_m15_i_a.hotpot_grade; repository diagnostic, not a fresh official benchmark run.',
                'manual_factual_review':'Answer identifies the Yoruba and the Ida as a sword; both facts and the geographic context match the two cited, delivered sources and authentic gold. Structural citation verification alone is not entailment.',
                'cited_sources':sources,'complete_support_delivered':True,'reader_usage':qa['usage']}
     # Validate actual live exporter, without inferring population percentiles.

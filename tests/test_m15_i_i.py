@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from bench import omni_m15_i_i as ii
+from research.experiments import omni_m15_i_i as ii
 
 
 def _body(dispatch_count=1, typed=False):

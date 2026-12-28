@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 import json
 
-from bench import omni_m15_i_c as m
+from research.experiments import omni_m15_i_c as m
 from src.agent.schemas import SearchEvidence
 from src.gateway.production_controller import ProductionMultimodalController, ProductionRoute
 

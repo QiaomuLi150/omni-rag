@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from bench.omni_m15_g0 import (
+from research.experiments.omni_m15_g0 import (
     alias_containment_diagnostic,
     alias_exact_match,
     exact_mcnemar,

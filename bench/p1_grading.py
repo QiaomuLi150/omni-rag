@@ -72,8 +72,8 @@ def _chain(q: Dict[str, Any], gold: Dict[str, List[str]], res: Any, packed: Any,
 
 
 def extract(set_path: Path, vectors: Path, report: Path, out: Path, drop: Sequence[str] = (), root: Optional[Path] = None) -> Dict[str, Any]:
-    from bench.build_l15_v2_grading_package import reference_passages
-    from bench.l15_replay import CORPUS, load_inputs
+    from research.experiments.build_l15_v2_grading_package import reference_passages
+    from research.experiments.l15_replay import CORPUS, load_inputs
     from src.lectures import mvp
     from src.lectures.reader import ABSTAIN, CITE_RE, clock
 

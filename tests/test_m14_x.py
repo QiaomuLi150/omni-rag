@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from bench.m14_u_checkpoint import CheckpointStore
-from bench.omni_m14_x import (
+from research.experiments.m14_u_checkpoint import CheckpointStore
+from research.experiments.omni_m14_x import (
     LOCKED_MANIFEST,
     RIGHTS_AUDIT,
     SCHEDULE,

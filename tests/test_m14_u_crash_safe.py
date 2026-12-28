@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from bench.m14_u_checkpoint import (
+from research.experiments.m14_u_checkpoint import (
     CheckpointError,
     CheckpointStore,
     CorruptCheckpoint,
@@ -15,7 +15,7 @@ from bench.m14_u_checkpoint import (
     STAGES,
     atomic_write_json,
 )
-from bench.omni_m14_u import _manifest_checksum_path
+from research.experiments.omni_m14_u import _manifest_checksum_path
 
 
 MANIFEST = "m14-u-test-manifest"

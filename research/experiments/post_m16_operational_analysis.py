@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 REPO=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(REPO))
 from research.experiments.post_m16_operational_acceptance import DATA,OUT,write,sha
-from bench import omni_smoke as sm,dev_bench as db
+from bench import omni_smoke as sm, dev_bench as db
 from research.experiments.m16g_score_videoqa import _answer_grade
 from bench.omni_pilot import QDRANT_READ_SUFFIXES
 

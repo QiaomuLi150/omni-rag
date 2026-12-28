@@ -10,9 +10,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from bench import omni_m7_clotho as CL
-from bench import omni_m7_guard_replay as GR
-from bench import omni_m7_qwen35_smoke as SM
+from research.experiments import omni_m7_clotho as CL
+from research.experiments import omni_m7_guard_replay as GR
+from research.experiments import omni_m7_qwen35_smoke as SM
 from src.omni import derived as D
 from src.omni.grounding import ground_answer
 from src.omni.qwen_reader import AuditedQwenReader, extract_answer
@@ -75,7 +75,7 @@ def test_the_m6_closed_book_calls_lacked_a_model_and_the_audit_says_so():
 
 
 def test_closed_book_now_records_the_model_that_answered():
-    from bench import omni_m6_eval as E
+    from research.experiments import omni_m6_eval as E
 
     class P:
         def generate(self, prompt, media=None, max_tokens=512, temperature=0.0):

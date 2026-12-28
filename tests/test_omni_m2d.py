@@ -6,7 +6,7 @@ from collections import Counter
 import pytest
 
 from bench import dev_bench as db
-from bench import omni_m2d as m2d
+from research.experiments import omni_m2d as m2d
 from bench import omni_smoke as sm
 
 pytestmark = pytest.mark.skipif(not (db.BENCH_DIR / "dev_cases.jsonl").is_file(), reason="DEV-UNIFIED-v2 not present")
@@ -46,7 +46,7 @@ def test_the_vidore_answer_labels_come_from_the_source_dataset_and_never_appear_
 def test_text_datasets_have_no_answer_check_and_the_blocker_is_stated():
     c = m2d.pools()["FiQA"][0]
     tr_ac = None
-    from bench.omni_m2d import build_trace
+    from research.experiments.omni_m2d import build_trace
 
     class D(dict):
         pass

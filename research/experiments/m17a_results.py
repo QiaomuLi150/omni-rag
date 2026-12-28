@@ -22,8 +22,8 @@ def native_response(raw):
 
 
 def main():
-    from bench.omni_m15_i_a import hotpot_grade
-    from bench.omni_m15_i_b import _strip_known_citations
+    from research.experiments.omni_m15_i_a import hotpot_grade
+    from research.experiments.omni_m15_i_b import _strip_known_citations
     from bench.omni_smoke import yes_no_correct
     from research.experiments.m16g_score_videoqa import _answer_grade
     from research.experiments.m16k_forensics import official_list_em,official_list_f1

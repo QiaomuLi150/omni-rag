@@ -1,6 +1,6 @@
 """Deterministic M15-H eligibility, funnel, grading, and metric tests."""
 
-from bench import omni_m15_h as h
+from research.experiments import omni_m15_h as h
 
 
 def test_m15h_current_audit_has_no_eligible_cases_without_local_payload():

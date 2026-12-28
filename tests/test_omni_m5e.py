@@ -484,7 +484,7 @@ def test_D_a_revoked_alternative_is_not_delivered(env):
 
 # ================================================================================================ the prepared diagnosis (not run)
 def test_the_prepared_joint_av_diagnosis_is_three_audio_video_requests_and_nothing_else():
-    from bench import omni_m5e_ab as AB
+    from research.experiments import omni_m5e_ab as AB
 
     b = AB.budget()
     assert b["ceilings"] == {"minicpmo": 3, "embedding": 0, "qwen": 0, "reranker": 0, "shared_qdrant": 0} and [c["id"] for c in b["cases"]] == ["X1", "X2", "X3"] and b["automatic_retries"] == 0

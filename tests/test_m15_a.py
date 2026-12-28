@@ -1,6 +1,6 @@
 """Offline contract tests for the M15-A bounded baseline runner."""
 
-from bench.omni_m15_a import CAPS, CLIENT_CAP, COMBINED_READER_CAP, _planned_calls, first_loss, request_for
+from research.experiments.omni_m15_a import CAPS, CLIENT_CAP, COMBINED_READER_CAP, _planned_calls, first_loss, request_for
 
 
 def test_retrieval_request_has_no_gold_or_source_context():

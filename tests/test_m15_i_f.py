@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from bench import omni_m15_i_f as mf
+from research.experiments import omni_m15_i_f as mf
 
 
 def test_minimal_prompt_has_no_gold_or_evaluator_labels():

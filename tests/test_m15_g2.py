@@ -5,8 +5,8 @@ from __future__ import annotations
 import base64
 import json
 
-from bench import omni_m15_g1 as g1
-from bench import omni_m15_g2 as g2
+from research.experiments import omni_m15_g1 as g1
+from research.experiments import omni_m15_g2 as g2
 from src.gateway.base import encode_image_to_data_uri
 
 

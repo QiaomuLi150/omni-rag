@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from bench import omni_m41_accept as acc
+from research.experiments import omni_m41_accept as acc
 from src.omni.fixture_lecture import FixtureLectureService
 
 CASES = {c["id"]: c for c in acc.fixture_cases()}

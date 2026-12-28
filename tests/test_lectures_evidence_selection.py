@@ -138,7 +138,7 @@ L15 = Path(__file__).resolve().parents[1] / "data/lectures/ocw_6006_s2020"
 @pytest.mark.skipif(not (L15 / "_eval_l15_v1/question_vectors.npz").exists(), reason="needs the saved L15 question vectors")
 def test_saved_vector_mechanics_standalone_notes_reach_the_reader_and_the_speech_moment_is_not_crowded_out(tmp_path):
     """A mechanics check, not an accuracy claim: the frozen evaluation's own saved vectors, old against new configuration."""
-    from bench.l15_eval_offline_mechanics import main
+    from research.experiments.l15_eval_offline_mechanics import main
 
     out = tmp_path / "m.json"
     assert main(["--out", str(out)]) == 0

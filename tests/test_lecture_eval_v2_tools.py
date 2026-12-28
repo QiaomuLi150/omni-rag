@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 
 from bench import embed_questions as eq
-from bench import l15_eval_ab_offline as ab
-from bench import lecture_eval_l15 as ev
+from research.experiments import l15_eval_ab_offline as ab
+from research.experiments import lecture_eval_l15 as ev
 from src.lectures import retriever as rt
 from src.lectures.moments import AssembleConfig
 from src.lectures.packer import PackConfig, pack

@@ -50,7 +50,7 @@ def test_the_manifests_of_candidates_1_and_2_keep_describing_their_own_stacks():
 
 @pytest.mark.skipif(not _git_has("qwen35-migration"), reason="the migration tag is not in this repository")
 def test_the_migration_commit_equals_the_recorded_patch_and_touches_no_prompt_grounding_or_preprocessing_file():
-    from bench import omni_m7_migration as MG
+    from research.experiments import omni_m7_migration as MG
 
     assert MG.check()
     files = subprocess.run(["git", "diff", "--name-only", "qwen35-migration^", "qwen35-migration"], cwd=ROOT, capture_output=True, text=True).stdout.split()
@@ -172,7 +172,7 @@ def test_experimental_guards_are_off_by_default():
 # ---- the smoke
 @pytest.mark.skipif(not (ROOT / "docs/sdd/omni/m6/real/records").exists(), reason="the saved M6 records are not present")
 def test_the_smoke_inventory_equals_the_approved_one_and_the_plan_hash_is_the_authorised_one():
-    from bench import omni_m7_qwen35_smoke as SM
+    from research.experiments import omni_m7_qwen35_smoke as SM
 
     assert SM.plan_hash() == "8123be1046da6e181e13af5bd835538eeb291fb3a1e17806afcc89d06bc1f28e"
     v = SM.verify_inventory()
@@ -183,7 +183,7 @@ def test_the_smoke_inventory_equals_the_approved_one_and_the_plan_hash_is_the_au
 
 @pytest.mark.skipif(not (ROOT / "docs/sdd/omni/m6/real/records").exists(), reason="the saved M6 records are not present")
 def test_a_changed_input_stops_the_run_before_any_call(tmp_path, monkeypatch):
-    from bench import omni_m7_qwen35_smoke as SM
+    from research.experiments import omni_m7_qwen35_smoke as SM
 
     bad = json.loads(SM.INVENTORY.read_text())
     bad["inputs"][3]["prompt_sha256"] = "0" * 64
@@ -198,7 +198,7 @@ def test_a_changed_input_stops_the_run_before_any_call(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(not (ROOT / "docs/sdd/omni/m6/real/records").exists(), reason="the saved M6 records are not present")
 def test_the_first_service_error_stops_the_run_and_nothing_is_resent(tmp_path):
-    from bench import omni_m7_qwen35_smoke as SM
+    from research.experiments import omni_m7_qwen35_smoke as SM
 
     class Dies:
         calls = 0
@@ -215,7 +215,7 @@ def test_the_first_service_error_stops_the_run_and_nothing_is_resent(tmp_path):
 
 
 def test_the_run_command_refuses_without_confirmation_or_with_another_plan():
-    from bench import omni_m7_qwen35_smoke as SM
+    from research.experiments import omni_m7_qwen35_smoke as SM
 
     assert SM.main(["run", "--authorized-by", "x", "--plan-sha", SM.plan_hash()]) == 2
     assert SM.main(["run", "--authorized-by", "x", "--plan-sha", "1" * 64, "--confirm-ceilings"]) == 2

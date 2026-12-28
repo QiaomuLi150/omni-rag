@@ -4,7 +4,7 @@ from pathlib import Path
 from collections import Counter
 R=Path(__file__).resolve().parents[2];sys.path.insert(0,str(R))
 from research.experiments.m17a_diagnostic_audit import EVAL,read,rows,filehash,write,digest
-from bench.omni_m15_i_b import _strip_known_citations
+from research.experiments.omni_m15_i_b import _strip_known_citations
 from research.experiments.m16k_forensics import official_list_em,official_list_f1
 O=R/'docs/sdd/omni/m17_c_adjudication';D=EVAL/'m17c';S=EVAL/'m16s/frozen_v1'
 RULES={

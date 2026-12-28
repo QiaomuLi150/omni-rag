@@ -3,7 +3,7 @@
 import json
 from types import SimpleNamespace
 
-from bench.omni_m15_e import CAPS, _cohorts, _manifest_check, _oracle_row, _target_match, digest, offline
+from research.experiments.omni_m15_e import CAPS, _cohorts, _manifest_check, _oracle_row, _target_match, digest, offline
 
 
 def test_m15d_manifest_and_index_are_immutable_and_valid():

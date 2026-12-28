@@ -12,8 +12,8 @@ REPO=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(REPO))
 from research.experiments.m17b_contract_offline import DATA,OUT,HP,read,rows,write,filehash,digest
 from research.experiments.m17b_contract_parity import check_pair
-from bench.omni_m15_i_a import hotpot_grade
-from bench.omni_m15_i_b import _strip_known_citations
+from research.experiments.omni_m15_i_a import hotpot_grade
+from research.experiments.omni_m15_i_b import _strip_known_citations
 from research.experiments.m16k_forensics import official_list_em,official_list_f1
 
 

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from bench import omni_m16_b_audio_retrieval as m16b
+from research.experiments import omni_m16_b_audio_retrieval as m16b
 from src.gateway.native_audio import NativeAudioRetriever
 from src.gateway.production_controller import ProductionMultimodalController
 from src.search.corpus_registry import CorpusRegistry, CorpusScopeError

@@ -45,7 +45,7 @@ def prepare():
     # One already-consumed, rights-cleared AQA waveform from the local archive.
     aq=read(REPO/'docs/sdd/omni/m14/m14_x/execution_manifest.json')['cases'][0]
     assert aq['rights_eligible'] and 'model_processing' in aq['rights']['allowed_uses']
-    from bench.omni_m14_x import AUDIO_ARCHIVE
+    from research.experiments.omni_m14_x import AUDIO_ARCHIVE
     audio=DATA/'media'/aq['source_filename'];audio.parent.mkdir(parents=True,exist_ok=True)
     with zipfile.ZipFile(AUDIO_ARCHIVE) as z:
         members=[n for n in z.namelist() if Path(n).name==aq['archive_member']];assert len(members)==1
