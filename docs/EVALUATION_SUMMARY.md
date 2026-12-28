@@ -1,7 +1,7 @@
 # Evaluation summary
 
 What was asked, how it was tested, what came out, and what it cost. Claim IDs refer to the
-[claims ledger](../PUBLIC_CLAIMS_LEDGER.md), which gives the permitted wording and scope of each number.
+[claims ledger](release/PUBLIC_CLAIMS_LEDGER.md), which gives the permitted wording and scope of each number.
 
 [Project overview](PROJECT_OVERVIEW.md) · [Architecture and trade-offs](ARCHITECTURE_AND_TRADEOFFS.md) ·
 [Article](article/ARTICLE.md) · [Repository home](../README.md)
@@ -260,12 +260,12 @@ is marked when evidence is returned. In the withheld arm 19 of 20 cases withheld
 
 - **The failure** (v4, run 1): on a question whose other half lay outside the request's own `filters`, the reader
   answered the half it had instead of declining. The excluded value was never sent. The cause is unknown.
-- **Four modalities on this release:** the [demonstration script](../DEMONSTRATION_GUIDE.md) (nine requests over
+- **Four modalities on this release:** the [demonstration script](DEMONSTRATION_GUIDE.md) (nine requests over
   text, pages, sound, speech and video, with two refusals) has been run end to end with **stand-in models only**: it
   shows the requests, routing, delivery and page work together, and nothing about any model.
 - **Then once with real models, on `be92964`:** 8 of 9 cases had the expected shape. The video case answered rightly
   and cited the wrong window, in the script run and again through the page
-  ([results](../DEMONSTRATION_GUIDE.md)).
+  ([results](DEMONSTRATION_GUIDE.md)).
 - **Uncertainty:** functional checks on invented content, each run once; not accuracy, latency or load.
 - **Evidence:** C-ACC-1, C-ACC-2, C-REQ-1, C-DEMO-2; [v4 record](acceptance/ACCEPTANCE_V4_RESULT.md).
 
@@ -538,8 +538,8 @@ median. All questions together: 7.0 s median, 20.8 s P95. Over the 34 questions 
 
 | Result | Reproducible from this repository? |
 |---|---|
-| Delivery, authorization, citation and refusal behaviour | **Yes.** Release suite on CPU, forward and reverse file order, plus acceptance tooling tests and a boundary check ([test suites](release/TEST_SUITES.md), [clean-room record](../CLEAN_ROOM_VERIFICATION.md)) |
-| The four-modality demonstration | **Yes, with your own model servers** ([guide](../DEMONSTRATION_GUIDE.md)) |
+| Delivery, authorization, citation and refusal behaviour | **Yes.** Release suite on CPU, forward and reverse file order, plus acceptance tooling tests and a boundary check ([test suites](release/TEST_SUITES.md), [clean-room record](release/CLEAN_ROOM_VERIFICATION.md)) |
+| The four-modality demonstration | **Yes, with your own model servers** ([guide](DEMONSTRATION_GUIDE.md)) |
 | Public-dataset, regression, held-back and performance numbers (Q12 to Q22) | **No.** The datasets have mixed or unstated licences, replies contain their content, and the harnesses depend on a private cluster. The numbers are recorded here with their denominators and conditions, and cannot be recomputed |
 | Historical results (Q1 to Q4) | **No.** Development code and private records |
 

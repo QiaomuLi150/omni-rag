@@ -381,14 +381,14 @@ python docs/release/evidence/overhead_microbench.py /tmp/omnirag-bench
 python docs/article/figures/make_figures.py
 ```
 
-With your own model servers, the [demonstration guide](../../DEMONSTRATION_GUIDE.md) runs nine requests over text,
+With your own model servers, the [demonstration guide](../DEMONSTRATION_GUIDE.md) runs nine requests over text,
 pages, sound, speech and video, including three that must be refused. The dataset, held-back and performance numbers
 **cannot** be recomputed from this repository: they need data with mixed or unstated licences and private run records.
 
 ---
 
 *Figure data: [exhibits.json](data/exhibits.json). Claim wording and scope:
-[claims ledger](../../PUBLIC_CLAIMS_LEDGER.md). Every experiment with its denominator:
+[claims ledger](../release/PUBLIC_CLAIMS_LEDGER.md). Every experiment with its denominator:
 [evaluation summary](../EVALUATION_SUMMARY.md). Design:
 [architecture and trade-offs](../ARCHITECTURE_AND_TRADEOFFS.md). Companion:
 [evaluating beyond answer accuracy](EVALUATING_BEYOND_ACCURACY.md).*

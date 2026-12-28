@@ -20,7 +20,7 @@ Every external software package, model, and dataset must be categorized by **wha
 **Zero model weights, zero third-party dataset archives, zero copyrighted media files, and zero container images are distributed in T4.**
 
 One file is copied from another project, `config/qwen3_vl_reranker_template.jinja` (Apache-2.0): see
-[third-party notices](docs/release/THIRD_PARTY_NOTICES.md).
+[third-party notices](THIRD_PARTY_NOTICES.md).
 
 ---
 
@@ -28,7 +28,7 @@ One file is copied from another project, `config/qwen3_vl_reranker_template.jinj
 
 ### 2.1 Core CPU Environment (`requirements-cpu.lock` — 104 packages, plus `torch` from the PyTorch index; T3)
 
-Full declared licence metadata: [docs/release/evidence/dependency_licences.tsv](docs/release/evidence/dependency_licences.tsv).
+Full declared licence metadata: [docs/release/evidence/dependency_licences.tsv](evidence/dependency_licences.tsv).
 Checked on 2026-12-25 against the installed packages' own metadata; three rows the table had missed
 (`faster-whisper`, `sentence-transformers`, `streamlit`) were added. The table also lists `pip`, not counted here.
 - **102 permissive** (MIT, BSD-3-Clause/BSD, Apache-2.0, PSF, ISC, `MIT-CMU`, permissive composites including `torch`, `numpy`, `packaging`, `regex`, `sniffio`).
@@ -119,7 +119,7 @@ under its own terms (MultimodalQA, used by the historical oracle comparison: <ht
 | Model weights, dataset archives, container images, wheels | Never included |
 
 In the exported files, host path prefixes and account names are replaced by placeholders, and an internal server name
-by an alias ([how the published copy differs](docs/release/PUBLISHED_COPY_NOTES.md)).
+by an alias ([how the published copy differs](PUBLISHED_COPY_NOTES.md)).
 
 **Still in the public copy, by choice:** scripts for earlier experiments (`scripts/m16*`, `m17*`, `post_m16*`, parts of
 `bench/`). They import and their tests run, but running the experiments needs data that is not published.

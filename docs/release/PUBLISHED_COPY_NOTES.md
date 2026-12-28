@@ -24,7 +24,7 @@ were, file for file, the ones at `a9b586b`. The code has changed since, so only 
 | `bench` | `c4d4d47dd531a2cc3aa1a53947f98184026e2981` |
 
 In that commit `acceptance/` differed from `a9b586b` only in the server name inside its protocol files (next section).
-What changed afterwards is in the commit history and in the [clean-room record](../../CLEAN_ROOM_VERIFICATION.md). Live
+What changed afterwards is in the commit history and in the [clean-room record](CLEAN_ROOM_VERIFICATION.md). Live
 results obtained on `a9b586b` describe that code, not the current code.
 
 ## Names and paths replaced

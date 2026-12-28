@@ -257,7 +257,7 @@ Details: [deployment profile](release/DEPLOYMENT_PROFILE.md) and [reference read
 ## 8. Design decisions
 
 "Compared" says whether the alternatives were measured against each other. Claim IDs refer to the
-[claims ledger](../PUBLIC_CLAIMS_LEDGER.md). Historical results came from earlier code and readers and do not
+[claims ledger](release/PUBLIC_CLAIMS_LEDGER.md). Historical results came from earlier code and readers and do not
 measure the released system.
 
 | # | Decision | Chosen | Compared |
@@ -466,7 +466,7 @@ run" means cases that had already exposed the defect; "held-back run" means case
   model cannot tell them apart: in the demonstration a right answer cited the window that did not show it.
 - **Reproduce.** `tests/test_m477_evidence_handoff.py`, `tests/test_m511_corrections.py`,
   `tests/test_m16_e_temporal_handoff.py`, `tests/test_av_speech_and_retrieval.py`; the demonstration's video has a
-  marked interval the excerpt must overlap ([guide](../DEMONSTRATION_GUIDE.md)).
+  marked interval the excerpt must overlap ([guide](DEMONSTRATION_GUIDE.md)).
 
 ### C3. Request-local citation labels with strict verification
 

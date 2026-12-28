@@ -26,15 +26,8 @@ from pathlib import Path
 
 ROOT_FILES = {
     ".gitignore",
-    "CLEAN_ROOM_VERIFICATION.md",
-    "DATA_RIGHTS_INVENTORY.md",
-    "DEMONSTRATION_GUIDE.md",
-    "ENVIRONMENT.md",
-    "PUBLIC_CLAIMS_LEDGER.md",
-    "PUBLIC_TEST_COVERAGE_REPORT.md",
     "QUICKSTART.md",
     "README.md",
-    "README_RUNBOOK.md",
     "pytest.ini",
     "requirements.txt",
     "requirements-cpu.lock",
@@ -67,7 +60,7 @@ LEFT_OUT = [
      "audit working reports over records that are not published"),
 ]
 ALLOWED = [r"\.github/.*", r"(acceptance|api|src|ui|config|deploy|scripts|research|tests)/.*", r"bench/.*\.py", r"bench/fixtures/.*",
-           r"docs/(release|acceptance|article)/.*", r"docs/PROTOTYPE_QUICKSTART\.md", r"sample_data/meeting_transcript\.txt",
+           r"docs/(release|acceptance|article)/.*", r"docs/(PROTOTYPE_QUICKSTART|RUNBOOK|DEMONSTRATION_GUIDE)\.md", r"sample_data/meeting_transcript\.txt",
            r"docs/(PROJECT_OVERVIEW|ARCHITECTURE_AND_TRADEOFFS|EVALUATION_SUMMARY)\.md"]
 UNRUNNABLE = "docs/release/evidence/export_excluded_tests.tsv"
 

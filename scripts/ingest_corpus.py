@@ -967,7 +967,7 @@ def add(args: argparse.Namespace, client: Any = None, gateway: Any = None, regis
             raise SystemExit("--parser docling applies to the text and pages kinds")
         if parser == "docling" and not external.available():
             raise SystemExit("--parser docling needs the document-parsing environment (.venv-docparse, or MMR_DOCPARSE_PYTHON); "
-                             "see README_RUNBOOK.md")
+                             "see docs/RUNBOOK.md")
         ocr_on = ocr_mode == "auto" and kind != "images" and external.available()
         if ocr_mode == "auto" and not ocr_on and kind != "images":
             progress("  OCR is not available (no document-parsing environment); pages without a text layer are searched by their image only")
