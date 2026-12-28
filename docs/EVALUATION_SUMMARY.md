@@ -4,7 +4,11 @@ What was asked, how it was tested, what came out, and what it cost. Claim IDs re
 [claims ledger](../PUBLIC_CLAIMS_LEDGER.md), which gives the permitted wording and scope of each number.
 
 [Project overview](PROJECT_OVERVIEW.md) · [Architecture and trade-offs](ARCHITECTURE_AND_TRADEOFFS.md) ·
-[Article](article/ARTICLE.md)
+[Article](article/ARTICLE.md) · [Repository home](../README.md)
+
+**Reading map:** [Experiment map](#the-questions) · [Public datasets](#q12-how-often-is-a-question-on-public-data-answered-correctly) ·
+[Qualification](#q17-does-the-final-build-pass-on-cases-it-had-not-seen) · [Performance](#q19-where-does-the-time-go) ·
+[Caching](#q20-what-do-the-caches-save) · [Reproduction](#q23-what-can-someone-else-reproduce)
 
 ## Verdict first
 
@@ -46,7 +50,7 @@ not recomputed.
 | Development-exposed | Cases seen or used while building. Says nothing about unseen cases |
 | First use | Public cases not used in this project before. Model pretraining overlap cannot be excluded |
 | Adapted | A public dataset converted to fit the system's inputs. Not comparable with published scores |
-| Held back | Kept from the implementation work and scored after the run |
+| Held back | Scored after the run; not a guarantee of complete independence from development exposure. See the specific exposure disclosure in Q17 |
 
 ## The questions
 

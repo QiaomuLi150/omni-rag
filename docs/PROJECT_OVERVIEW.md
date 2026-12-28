@@ -4,6 +4,9 @@ A project overview: the problem, the system, what was done, what the evidence sh
 an engineering project report on a research prototype. It has not been peer reviewed, it is not a qualified
 production system, and no new retrieval or ranking algorithm is claimed.
 
+[Repository home](../README.md) · [Architecture & trade-offs](ARCHITECTURE_AND_TRADEOFFS.md) ·
+[Evaluation](EVALUATION_SUMMARY.md) · [Live demonstration](../DEMONSTRATION_GUIDE.md) · [Engineering articles](../README.md#read)
+
 ## Summary
 
 Omni-RAG answers questions over text, tables, scanned pages, images, audio and video, with citations, on

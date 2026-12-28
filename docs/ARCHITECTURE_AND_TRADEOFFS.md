@@ -8,7 +8,12 @@ The [five engineering contributions](#9-engineering-contributions), each with it
 and how to reproduce them, are in section 9.
 
 [Project overview](PROJECT_OVERVIEW.md) · [Evaluation summary](EVALUATION_SUMMARY.md) ·
-[Article](article/ARTICLE.md)
+[Article](article/ARTICLE.md) · [Repository home](../README.md)
+
+**Reading map:** [Components](#1-components) · [Ingestion](#2-ingestion-what-each-kind-of-material-becomes) ·
+[Request path](#3-the-request-path) · [Authorization](#4-authorization-boundaries) ·
+[Evidence budgets](#5-representation-budgets-and-omission) · [Deployment](#7-configured-reference-and-tested-deployment) ·
+[Design decisions](#8-design-decisions) · [Engineering contributions](#9-engineering-contributions)
 
 ## 1. Components
 

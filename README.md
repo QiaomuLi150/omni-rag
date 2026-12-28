@@ -1,127 +1,168 @@
 # Omni-RAG
 
-**A research prototype for multimodal question answering with citations on self-hosted models, built around one
-question: does the evidence that was retrieved actually reach the model?**
+**Self-hosted multimodal RAG with evidence-aware retrieval, delivery and citations.**
 
-Omni-RAG answers questions over text, tables, scanned pages, images, audio and video. It returns an answer that cites
-its sources, or says that the evidence is not enough. Retrieval and serving use standard parts (Qdrant, rank fusion, a
-reranker, vLLM, FastAPI, Streamlit). The engineering here is about what happens to evidence between retrieval and the
-model, and about measuring it.
+Omni-RAG brings **text, documents and images, audio, and video** into an end-to-end retrieval-augmented generation
+pipeline. It addresses a practical failure mode in multimodal AI systems: retrieving the right source does not
+guarantee that the right evidence reaches the model, or that the answer is supported by it.
 
-> **Status: research prototype, not a qualified production system.** The final build failed its qualification on
-> held-back cases (13 of 18 preset thresholds passed). Questions that need several kinds of source are weak, GPU
-> memory is a real operating limit, and no security or availability claim is made.
-> [What that means](docs/EVALUATION_SUMMARY.md#verdict-first).
+[Project overview](docs/PROJECT_OVERVIEW.md) · [Architecture & trade-offs](docs/ARCHITECTURE_AND_TRADEOFFS.md) ·
+[Evaluation](docs/EVALUATION_SUMMARY.md) · [Live demonstration](DEMONSTRATION_GUIDE.md) · [Engineering article](docs/article/ARTICLE.md)
+
+| Correct media delivered | Correct with required support delivered | CPU release suite |
+| :---: | :---: | :---: |
+| **22/60 → 38/60** | **38/84 → 49/84** | **2,842 passed** |
+
+The first two results compare the benchmark and final builds on a 90-case qualification cohort; answer judgments
+are AI-assisted, not human-reviewed. The final build passed **13/18 qualification thresholds and did not qualify**.
+The CPU count is from the [published release CI run](https://github.com/QiaomuLi150/omni-rag/actions/runs/52203335081)
+in each of two file orders.
+
+> **Release status:** research prototype, not production-ready. Mixed-source answering, temporal citations and
+> GPU memory remain important limitations. See the [evaluation verdict](docs/EVALUATION_SUMMARY.md#verdict-first).
 
 ## The problem
 
-Evidence can be found, ranked and selected, and still never reach a model in a usable form, while every service
-reports success. Cases that turned up in this project:
+A RAG pipeline can retrieve the right item, rank it and select it, yet send an empty block, omit its image or play
+the wrong part of a recording. Every service can report success while the reader lacks the evidence it needs.
 
-- a reranker scored **blank documents** in place of images while its status said `APPLIED`;
-- a folder allow-list **silently removed** legitimate images, and let unapproved files in by other routes;
-- a scanned page reached the text reader as an **empty block that could be cited**;
-- the audio that was played usually **did not contain the sentence** shown beside it (3 of 25 replies did);
-- **8 of 9 correct answers** on a public mixed-modality set came without the supporting picture.
-
-[*Why Retrieval Success Is Not Enough*](docs/article/ARTICLE.md) tells how each was found and what changed.
+In our experiments, images arrived at a reranker as blank documents; selected scans reached a text reader as
+empty, citable blocks; and 8 of 9 correct answers on a mixed-modality dataset lacked the supporting picture.
+Omni-RAG separates **retrieval, selection, physical delivery and generation** so these failures can be diagnosed
+rather than hidden behind an answer-quality score.
 
 ## The system
 
 ```mermaid
-flowchart LR
-    I["Ingest: passages, pages,<br/>sound and video windows,<br/>speech passages"] --> V[("Qdrant")]
-    Q["Question,<br/>attachments"] --> R["Route and<br/>hybrid retrieval"]
+flowchart TD
+    I["Text · page images · audio · video"] --> S["Ingest and segment<br/>Passages, pages, timed media and speech"]
+    S --> V[("Qdrant indexes")]
+    Q["Question and optional attachment"] --> R["Route and retrieve"]
     V --> R
-    R --> K["Authorize, rerank,<br/>bounded place per modality"]
-    K --> P["Delivery plan: whole, in part,<br/>or withheld with a reason"]
-    P --> T["Qwen3.8-27B<br/>text"]
-    P --> O["MiniCPM-o 4.5<br/>images, audio, video"]
-    T --> C["Strict citation check<br/>or abstention"]
+    R --> K["Authorize, rerank and select<br/>Bounded places for modalities"]
+    K --> P["Evidence delivery plan<br/>Delivered · partial · withheld"]
+    P --> T["Qwen3.8-27B<br/>Text reader"]
+    P --> O["MiniCPM-o 4.5<br/>Multimodal reader"]
+    T --> C["Strict citation validation"]
     O --> C
+    C --> A["Cited answer or refusal<br/>Delivery record and telemetry"]
 ```
 
-Embedding and reranking use `Qwen3-VL` 2B models; sound is searched with CLAP. Some requests skip retrieval or never
-reach a reader; all paths are in [architecture and trade-offs](docs/ARCHITECTURE_AND_TRADEOFFS.md).
+*Representative corpus-retrieval path.* Some routes skip retrieval or the reader. The
+[full architecture](docs/ARCHITECTURE_AND_TRADEOFFS.md#3-the-request-path) details those paths and the authorization
+boundaries.
+
+| Layer | Stack |
+|---|---|
+| API and interface | FastAPI, Streamlit |
+| Search | Qdrant, dense retrieval, BM25 and rank fusion where applicable |
+| Embedding and ranking | Qwen3-VL-Embedding-2B, Qwen3-VL-Reranker-2B, CLAP for sound |
+| Generation and serving | Qwen3.8-27B via vLLM; MiniCPM-o 4.5 for images, audio, video and speech |
+| Operations | Versioned corpus ingestion, health checks, request limits and telemetry |
 
 ## What was built
 
-Each links to its problem, earlier failure, alternatives, measurements, costs and reproduction steps.
+The contribution is in the engineering of the evidence path, not a new foundation model or ranking algorithm.
+Each mechanism has a documented failure case, implementation, alternatives and measured trade-offs.
 
-1. [Modality-aware retrieval and physical delivery](docs/ARCHITECTURE_AND_TRADEOFFS.md#c1-modality-aware-retrieval-and-physical-delivery-of-evidence):
-   nothing is citable that was not sent.
-2. [Temporal alignment of audio and video](docs/ARCHITECTURE_AND_TRADEOFFS.md#c2-temporal-alignment-of-audio-and-video):
-   play the window that holds the words; cite the stretches of video shown.
-3. [Citation labels with strict verification](docs/ARCHITECTURE_AND_TRADEOFFS.md#c3-request-local-citation-labels-with-strict-verification):
-   short labels for the model, exact IDs for the check.
-4. [Task-aware model orchestration](docs/ARCHITECTURE_AND_TRADEOFFS.md#c4-task-aware-model-orchestration): two readers,
-   and no call to a model that could only invent.
-5. [Resource-aware profiling and caching](docs/ARCHITECTURE_AND_TRADEOFFS.md#c5-resource-aware-profiling-and-cache-design):
-   where time and memory go, and what a cache does not buy.
+| Engineering contribution | Why it matters |
+|---|---|
+| [Modality-aware retrieval and delivery](docs/ARCHITECTURE_AND_TRADEOFFS.md#c1-modality-aware-retrieval-and-physical-delivery-of-evidence) | Give relevant images and speech a bounded place in the selected evidence; record what is delivered, partial or withheld. |
+| [Temporal media alignment](docs/ARCHITECTURE_AND_TRADEOFFS.md#c2-temporal-alignment-of-audio-and-video) | Align a played audio window with retrieved speech, and track the video stretches sent to the reader; exact event localization remains unresolved. |
+| [Request-local citation labels](docs/ARCHITECTURE_AND_TRADEOFFS.md#c3-request-local-citation-labels-with-strict-verification) | Let a reader cite short labels, map them to canonical IDs, and verify citations against authorized, delivered evidence. This is not a semantic grounding check. |
+| [Task-aware model orchestration](docs/ARCHITECTURE_AND_TRADEOFFS.md#c4-task-aware-model-orchestration) | Route between text and multimodal readers and avoid some reader calls when the required representation is absent. |
+| [Resource-aware profiling and caching](docs/ARCHITECTURE_AND_TRADEOFFS.md#c5-resource-aware-profiling-and-cache-design) | Measure stage-level costs; skip redundant embedding and reranking work without claiming that fewer calls guarantee faster answers. |
 
 ## Selected results
 
-Three different builds and several kinds of evidence; do not combine rows.
+The project evaluated the evidence path, answer quality, failure handling and system performance separately.
 
-| Question | Result | Build and evidence |
-|---|---|---|
-| Can unapproved files reach a model? | 7 of 7 reproduced leaks closed; 11 of 11 approved deliveries kept | earlier build, offline fault injection |
-| Did the fixes change delivery on unseen cases? | complete support 52 → 58 of 69; correct media sent 22 → 38 of 60; plain correctness 46 → 49 of 85 (no clear change) | final build, 90 held-back cases, AI-judged |
-| Did the final build qualify? | **No**, 13 of 18 thresholds | the same run |
-| How often are public-data questions answered? | text 47/50, page images 15/25, lectures 28/40, video 19/35, mixed 9/30 | earlier build, AI-judged, not human review |
-| Where does the time go? | generation; median 7.0 s on a busy shared GPU, 2.9 s on 34 questions with it free | final build, one evening |
-| What does the reranker cache buy? | 55.6% fewer calls in a replay, 4.0% lower median | final build |
+![Paired qualification results: correct media delivery and supported correctness improved, but ordinary correctness did not clearly change; qualification failed.](docs/article/figures/held_back_run.svg)
 
-**Not established:** accuracy judged by people, accuracy of this build on public datasets, an availability or
-concurrency level, resistance to prompt injection, production security, or whether a model used what it was sent.
-There has been no formal independent review, security audit or certification.
+*90 paired cases, benchmark build `37bf532` vs final build `0ade356`; one reply per arm per case.
+The implementer had seen the wording of 13 questions. Answer judgments were blinded to the arm and made by an AI.
+Plain correctness moved from 46/85 to 49/85 (p = 0.55); mixed-source correct-and-supported answers remained weak
+(3/25). [Full qualification results](docs/EVALUATION_SUMMARY.md#q17-does-the-final-build-pass-on-cases-it-had-not-seen).*
+
+| Evaluation area | What the evidence shows |
+|---|---|
+| Retrieval and authorization | On an earlier build, all 7 reproduced unauthorized media paths were blocked and all 11 approved deliveries retained in offline fault-injection tests. |
+| Public-dataset QA | Earlier benchmark build: HotpotQA 47/50, DocVQA 15/25, ViDoRe 12/25, adapted MIT OCW speech 28/40, NExT-GQA 19/35, MultiModalQA 9/30. These are small, AI-judged samples, not scores for the final build. |
+| Acoustic retrieval | On 124 locally unused Clotho caption queries over 661 recordings, source-deduplicated window retrieval achieved Hit@10 = 58.9%; first-10-second and recording-mean alternatives were not worse on this sample. Earlier build, CPU only. |
+| Caching | On repeated questions, the final build's opt-in reranker cache eliminated 49/49 reranker calls, retaining the same evidence in 69/69 pairs. A separate replay saved 55.6% of calls but only 4.0% of median latency. |
+| Performance | Generation dominated latency in the measured shared-GPU deployment. Four concurrent requests raised throughput by 24% but tripled median latency; eight-request capacity was not established. |
+
+[Full evaluation, including failed experiments and denominators](docs/EVALUATION_SUMMARY.md) ·
+[Public claims ledger](PUBLIC_CLAIMS_LEDGER.md) · [Known limitations](docs/release/KNOWN_LIMITATIONS.md)
+
+## Demonstration
+
+The [real-model demonstration](DEMONSTRATION_GUIDE.md) uses generated files and short spoken recordings:
+**8/9 script cases and 7/8 Streamlit cases** had the expected reply shape. Answers were inspected by an AI assistant.
+
+| Workflow | Demonstrated behaviour |
+|---|---|
+| Stored text and page images | Answer with document or page citation |
+| Stored audio | Sound retrieval and spoken-content retrieval with time ranges |
+| Stored video | Correct sign text, **incorrect cited time window** in both runs |
+| Attached image + stored text | Combined context with a cited answer |
+| Unanswerable or invalid requests | Decline missing evidence; reject an invalid attachment before a model call |
+
+The demonstration is not an accuracy benchmark. Joint audio-and-video attachments are unsupported.
+[Run the demonstration](DEMONSTRATION_GUIDE.md#run-it) or [open the Streamlit instructions](DEMONSTRATION_GUIDE.md#in-the-page).
 
 ## Read
 
-1. [Project overview](docs/PROJECT_OVERVIEW.md): motivation, system, results, trade-offs and limits
-2. [Article](docs/article/ARTICLE.md): why retrieval success is not enough
-3. [Architecture and trade-offs](docs/ARCHITECTURE_AND_TRADEOFFS.md): request paths, design decisions, contributions
-4. [Evaluation summary](docs/EVALUATION_SUMMARY.md): each engineering question with its build, denominator and caveats
-5. Shorter pieces: [speed, caching and GPU memory](docs/article/PERFORMANCE_AND_CACHING.md) and
-   [evaluating beyond answer accuracy](docs/article/EVALUATING_BEYOND_ACCURACY.md)
-6. [Claims ledger](PUBLIC_CLAIMS_LEDGER.md) and [known limitations](docs/release/KNOWN_LIMITATIONS.md)
+| Start here | What you will find |
+|---|---|
+| [Project overview](docs/PROJECT_OVERVIEW.md) | Paper-style motivation, problem formulation, architecture, results and limitations |
+| [Architecture & trade-offs](docs/ARCHITECTURE_AND_TRADEOFFS.md) | Component choices, data representations, request paths, eleven design decisions and five engineering contributions |
+| [Evaluation summary](docs/EVALUATION_SUMMARY.md) | Twenty-three engineering questions, experiment designs, results, confounds and reproduction scope |
+
+**Engineering articles**
+
+1. [Why Retrieval Success Is Not Enough](docs/article/ARTICLE.md) — debugging the gap between retrieved and delivered evidence.
+2. [Speed, Caching and GPU Memory](docs/article/PERFORMANCE_AND_CACHING.md) — profiling reveals the real bottlenecks and why caching saved little latency.
+3. [Evaluating Multimodal RAG Beyond Answer Accuracy](docs/article/EVALUATING_BEYOND_ACCURACY.md) — separating correctness, evidence support, refusals and evaluator defects.
 
 ## Reproduce the CPU results
 
-Python 3.12; no GPU, model weights or services.
+Python 3.12; no GPU, model weights or services needed.
 
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0
 python -m pip install -r requirements-cpu.lock
-PYTHON_BIN=python bash docs/release/evidence/before_after.sh --current-only /tmp/omnirag-boundary  # 71 boundary tests
-PYTHON_BIN=python scripts/run_release_suite.sh                     # 2,842 passed, 69 skipped, 122 deselected
+PYTHON_BIN=python bash docs/release/evidence/before_after.sh --current-only /tmp/omnirag-boundary
+PYTHON_BIN=python scripts/run_release_suite.sh
 ```
 
-GitHub Actions runs the suite in both file orders. Environment and counts:
+The published release recorded 71 boundary tests and 2,842 release-suite passes (69 skipped, 122 deselected).
+GitHub Actions runs the suite in both file orders. See [CI](https://github.com/QiaomuLi150/omni-rag/actions) and
 [clean-room verification](CLEAN_ROOM_VERIFICATION.md).
 
-This reproduces delivery, authorization, citation and refusal behaviour. The dataset and performance numbers need data
-and hardware that are not in this repository.
+The CPU suite reproduces tested delivery, authorization, citation and refusal behaviour. The dataset and performance
+numbers need data and hardware not included in the repository; GPU serving has not been reproduced on a clean machine.
 
 ## Run it
 
-Serving needs GPUs for the model services, and Qdrant. Model weights are not distributed; the quickstart gives the
+Serving needs GPU-backed model services and Qdrant. Model weights are not distributed; the quickstart gives the
 pinned revisions.
 
-- [Quickstart](QUICKSTART.md): configuration, model serving, ingestion, APIs, example requests, tests
-- [Prototype API and Streamlit page](docs/PROTOTYPE_QUICKSTART.md)
-- [Demonstration guide](DEMONSTRATION_GUIDE.md): nine requests over text, pages, sound, speech and video, including
-  three that must be refused
-- [Operations](docs/release/PILOT_OPERATIONS.md): profiles, measured GPU memory, health, limits
-- [What the live runs used](docs/ARCHITECTURE_AND_TRADEOFFS.md#7-configured-reference-and-tested-deployment), where it
-  differs from the reference configuration
+- [Quickstart](QUICKSTART.md) — configuration, serving, ingestion, APIs and examples
+- [Prototype API and Streamlit](docs/PROTOTYPE_QUICKSTART.md)
+- [Operations guide](docs/release/PILOT_OPERATIONS.md) — profiles, measured GPU memory, health and limits
+- [Configured vs tested deployment](docs/ARCHITECTURE_AND_TRADEOFFS.md#7-configured-reference-and-tested-deployment)
 
 ## Other records
 
 [Deployment profile](docs/release/DEPLOYMENT_PROFILE.md) · [Reference reader](docs/release/REFERENCE_READER.md) ·
 [Published copy notes](docs/release/PUBLISHED_COPY_NOTES.md) · [Test coverage](PUBLIC_TEST_COVERAGE_REPORT.md) ·
 [Third-party notices](docs/release/THIRD_PARTY_NOTICES.md) · [Live run records](docs/acceptance/)
+
+There is no formal independent human review, security audit or certification. This project does not establish
+production security, injection resistance, availability, representative final-build accuracy or that the model
+actually used delivered evidence.
 
 ## Licence
 

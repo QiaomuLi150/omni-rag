@@ -12,6 +12,15 @@ what the changes bought, and what they did not.
 [how the published copy differs](../release/PUBLISHED_COPY_NOTES.md). Numbers come from three different builds; each
 section says which. Answers on public datasets and held-back cases were judged by an AI, not by people.*
 
+[Repository home](../../README.md) · [Architecture](../ARCHITECTURE_AND_TRADEOFFS.md) · [Evaluation](../EVALUATION_SUMMARY.md)
+
+**Engineering series:** Evidence delivery (this article) · [Performance and caching](PERFORMANCE_AND_CACHING.md) ·
+[Evaluation beyond accuracy](EVALUATING_BEYOND_ACCURACY.md)
+
+**In this article:** [Failure cases](#1-four-failures-that-look-like-success) · [System](#3-the-system-and-its-constraints) ·
+[Mechanisms](#5-engineering-evidence-delivery) · [Results](#7-measuring-it) · [Trade-offs](#8-the-trade-offs-in-one-table) ·
+[Reproduce](#11-reproducing-it)
+
 ## The short version
 
 - **The problem is delivery, not only retrieval.** Between a candidate and an answer lie authorization, rank cuts,

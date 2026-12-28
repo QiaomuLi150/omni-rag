@@ -9,6 +9,12 @@ whether a request runs at all.
 service level, and the build measured did not pass its qualification. Commit IDs belong to the unpublished development
 history.*
 
+[Repository home](../../README.md) · [Evidence delivery](ARTICLE.md) ·
+[Evaluation beyond accuracy](EVALUATING_BEYOND_ACCURACY.md) · [Full evaluation](../EVALUATION_SUMMARY.md#q19-where-does-the-time-go)
+
+**In this article:** [Latency breakdown](#1-where-a-requests-time-goes) · [GPU contention](#2-the-shared-gpu-mattered-more-than-the-code) ·
+[Caching](#3-what-the-caches-buy) · [Concurrency](#4-concurrency) · [Memory](#5-memory)
+
 ## The set-up
 
 Five servers: a text reader (`Qwen3.8-27B`, on its own card, shared with another application), and on a second card an

@@ -8,6 +8,12 @@ failed for reasons that had nothing to do with the change under test.
 Correctness in them was judged by an AI that did not know which build or configuration produced an answer; no person
 reviewed them, which is itself one of the limits below. Commit IDs belong to the unpublished development history.*
 
+[Repository home](../../README.md) · [Evidence delivery](ARTICLE.md) ·
+[Performance and caching](PERFORMANCE_AND_CACHING.md) · [Full evaluation](../EVALUATION_SUMMARY.md)
+
+**In this article:** [Support](#1-score-support-beside-correctness) · [Citation checks](#2-a-citation-check-is-not-a-grounding-check) ·
+[Scorer defects](#4-the-scorer-is-software-test-it) · [Exposure](#7-name-the-exposure-of-every-number) · [Checklist](#a-checklist)
+
 ## 1. Score support beside correctness
 
 For each case, keep two bits: was the answer right, and did everything the dataset marks as needed reach the model.
