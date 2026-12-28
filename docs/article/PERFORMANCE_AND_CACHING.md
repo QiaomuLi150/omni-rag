@@ -1,4 +1,4 @@
-# Speed, caching and GPU memory in a self-hosted multimodal RAG prototype
+# Speed, Caching and GPU Memory in a Self-Hosted Multimodal RAG Prototype
 
 We expected to speed up a multimodal RAG system by caching its reranker. What we learned instead is that the reranker
 was never the problem, that another user's job on a GPU mattered more than any code change, and that memory decides

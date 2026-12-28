@@ -1,4 +1,4 @@
-# Evaluating multimodal RAG beyond answer accuracy
+# Evaluating Multimodal RAG Beyond Answer Accuracy
 
 A single accuracy number told us almost nothing about a system that answers over text, pictures, sound and video. It
 hid answers with no support, refusals counted as answers, a scorer that was wrong by a factor of ten, and gates that

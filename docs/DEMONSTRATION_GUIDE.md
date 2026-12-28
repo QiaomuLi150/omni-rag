@@ -1,6 +1,10 @@
 # Demonstration guide
 
 One script, nine requests, media generated on your machine: [scripts/demo.py](../scripts/demo.py).
+To see it without running it, open the [animation and screenshots](demo/README.md).
+
+[Repository home](../README.md) · [Quickstart](../QUICKSTART.md) · [Architecture](ARCHITECTURE_AND_TRADEOFFS.md) ·
+[Evaluation](EVALUATION_SUMMARY.md)
 
 **What has been run.** The script and the page were first rehearsed with stand-in models. On 2026-12-28 the script ran
 once against the real models on commit `be92964`, with generated files and three short recordings of the author:

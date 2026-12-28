@@ -1,22 +1,28 @@
 # Omni-RAG
 
-**Self-hosted multimodal RAG with evidence-aware retrieval, delivery and citations.**
+**Self-hosted multimodal RAG that tracks evidence from retrieval to the model, and cites it.**
 
-Omni-RAG brings **text, documents and images, audio, and video** into an end-to-end retrieval-augmented generation
-pipeline. It addresses a practical failure mode in multimodal AI systems: retrieving the right source does not
-guarantee that the right evidence reaches the model, or that the answer is supported by it.
+Omni-RAG answers questions over **text, documents and images, audio, and video**. It addresses a practical failure
+mode in multimodal AI systems: retrieving the right source does not guarantee that the right evidence reaches the
+model, or that the answer is supported by it.
 
-[Project overview](docs/PROJECT_OVERVIEW.md) · [Architecture & trade-offs](docs/ARCHITECTURE_AND_TRADEOFFS.md) ·
-[Evaluation](docs/EVALUATION_SUMMARY.md) · [Live demonstration](docs/DEMONSTRATION_GUIDE.md) · [Engineering article](docs/article/ARTICLE.md)
+[Quickstart](QUICKSTART.md) · [Architecture](docs/ARCHITECTURE_AND_TRADEOFFS.md) ·
+[Evaluation](docs/EVALUATION_SUMMARY.md) · [Demonstration](docs/DEMONSTRATION_GUIDE.md) ·
+[Engineering articles](#read) · [Project overview](docs/PROJECT_OVERVIEW.md)
 
-| Correct media delivered | Correct with required support delivered | CPU release suite |
-| :---: | :---: | :---: |
-| **22/60 → 38/60** | **38/84 → 49/84** | **2,842 passed** |
+**Stack:** Python · FastAPI · Streamlit · Qdrant · vLLM · Qwen3-VL embedding and reranking · Qwen3.8-27B · MiniCPM-o 4.5 · CLAP
 
-The first two results compare the benchmark and final builds on a 90-case qualification cohort; answer judgments
-are AI-assisted, not human-reviewed. The final build passed **13/18 qualification thresholds and did not qualify**.
-The CPU count is from the [published release CI run](https://github.com/QiaomuLi150/omni-rag/actions/runs/52203335081)
-in each of two file orders.
+| Correct media delivered | Correct and supported answers | Repeated reranker calls eliminated | CPU tests passed |
+| :---: | :---: | :---: | :---: |
+| **22/60 → 38/60** | **38/84 → 49/84** | **49/49**, opt-in cache | **2,842**, M53 release |
+
+The first two compare an earlier build with the final one on 90 held-back cases, with answers judged by an AI, not by
+people. The final build met **13 of 18 qualification thresholds, so it did not qualify**. [Builds and limits of each number](#selected-results).
+
+![Demonstration in seven steps: cited answers from stored text, a page image, an attached image with stored text, speech, sound and video, then a refusal when nothing relevant is stored. The video step is marked as a failure because it cites the wrong time range.](docs/demo/demo.gif)
+
+*Screenshots of the Streamlit page on real models, with waiting time cut and captions added above the page. The video
+answer cites the wrong time range and is marked as a failure. [How this was made](docs/demo/README.md).*
 
 > **Release status:** research prototype, not production-ready. Mixed-source answering, temporal citations and
 > GPU memory remain important limitations. See the [evaluation verdict](docs/EVALUATION_SUMMARY.md#verdict-first).
@@ -73,6 +79,11 @@ The implementer had seen the wording of 13 questions. Answer judgments were blin
 Plain correctness moved from 46/85 to 49/85 (p = 0.55); mixed-source correct-and-supported answers remained weak
 (3/25). [Full qualification results](docs/EVALUATION_SUMMARY.md#q17-does-the-final-build-pass-on-cases-it-had-not-seen).*
 
+**Which build each headline number describes.** Media delivery and supported answers: `37bf532` against `0ade356`, as
+above. Cache: `0ade356`, repeats within one process, off by default. CPU tests: the M53 release, commit `e7d19d0`, in each of two file orders
+([CI run](https://github.com/QiaomuLi150/omni-rag/actions/runs/52203335081)). `main` has changed since, and the live
+measurements have not been repeated on it.
+
 | Evaluation area | What the evidence shows |
 |---|---|
 | Retrieval and authorization | On an earlier build, all 7 reproduced unauthorized media paths were blocked and all 11 approved deliveries retained in offline fault-injection tests. |
@@ -89,13 +100,16 @@ Plain correctness moved from 46/85 to 49/85 (p = 0.55); mixed-source correct-and
 The [real-model demonstration](docs/DEMONSTRATION_GUIDE.md) uses generated files and short spoken recordings:
 **8/9 script cases and 7/8 Streamlit cases** had the expected reply shape. Answers were inspected by an AI assistant.
 
-| Workflow | Demonstrated behaviour |
-|---|---|
-| Stored text and page images | Answer with document or page citation |
-| Stored audio | Sound retrieval and spoken-content retrieval with time ranges |
-| Stored video | Correct sign text, **incorrect cited time window** in both runs |
-| Attached image + stored text | Combined context with a cited answer |
-| Unanswerable or invalid requests | Decline missing evidence; reject an invalid attachment before a model call |
+Most cases are **corpus RAG**: files are ingested first and the question is answered from what is retrieved. In
+**supplied-media QA** the file comes with the question; the demonstration covers this together with a stored text corpus.
+
+| Workflow | Evidence | Demonstrated behaviour |
+|---|---|---|
+| Text and page images | Stored corpus | Answer with document or page citation |
+| Audio | Stored corpus | Sound retrieval and spoken-content retrieval with time ranges |
+| Video | Stored corpus | Correct sign text, **incorrect cited time window** in both runs |
+| Image + text | Supplied image and stored corpus | Combined context with a cited answer |
+| Unanswerable or invalid requests | Stored corpus; supplied file | Decline missing evidence; reject an invalid attachment before a model call |
 
 The demonstration is not an accuracy benchmark. Joint audio-and-video attachments are unsupported.
 [Run the demonstration](docs/DEMONSTRATION_GUIDE.md#run-it) or [open the Streamlit instructions](docs/DEMONSTRATION_GUIDE.md#in-the-page).
@@ -141,7 +155,7 @@ PYTHON_BIN=python bash docs/release/evidence/before_after.sh --current-only /tmp
 PYTHON_BIN=python scripts/run_release_suite.sh
 ```
 
-The published release recorded 71 boundary tests and 2,842 release-suite passes (69 skipped, 122 deselected).
+The M53 release recorded 71 boundary tests and 2,842 release-suite passes (69 skipped, 122 deselected).
 GitHub Actions runs the suite in both file orders. See [CI](https://github.com/QiaomuLi150/omni-rag/actions) and
 [clean-room verification](docs/release/CLEAN_ROOM_VERIFICATION.md).
 
