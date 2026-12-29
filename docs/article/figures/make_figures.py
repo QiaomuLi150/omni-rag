@@ -74,6 +74,16 @@ def wilson(k: int, n: int, z: float = 1.959964) -> tuple[float, float]:
     return max(0.0, centre - half), min(1.0, centre + half)
 
 
+def pct(share: float) -> str:
+    """A share as a percentage: whole numbers, one decimal below 10% or where it is exact to one."""
+    value = 100 * share
+    if abs(value - round(value)) < 1e-9:
+        return f"{value:.0f}%"
+    if value < 10 or abs(value * 10 - round(value * 10)) < 1e-9:
+        return f"{value:.1f}%"
+    return f"{value:.0f}%"
+
+
 def percent_axis(ax, limit=1.0):
     ax.set_xlim(0, limit)
     ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ["0%", "25%", "50%", "75%", "100%"])
@@ -107,29 +117,40 @@ def reranking(out):
     off, on = data["images_not_sent_A1_A2"], data["images_sent_B1_B2"]
     questions = data["questions"]
     rows = questions * data["candidates_per_question"]
+    share_of = lambda total: (lambda v: v / total)                                     # noqa: E731
     panels = [
         ("a", "Score ties", off["candidates_in_score_ties"], on["candidates_in_score_ties"],
-         rows, f"candidates, of {rows:,}", lambda v: f"{v:,.0f}"),
+         share_of(rows), "share of candidates", pct),
         ("b", "Same top 5 twice", [off["same_top5_between_runs"]], [on["same_top5_between_runs"]],
-         questions, f"questions, of {questions}", lambda v: f"{v:.0f}"),
+         share_of(questions), "share of questions", pct),
         ("c", "Support in top 5", off["top5_holds_all_support"], on["top5_holds_all_support"],
-         questions, f"questions, of {questions}", lambda v: f"{v:.0f}"),
+         share_of(questions), "share of questions", pct),
         ("d", "P95 latency", off["reranker_p95_ms"], on["reranker_p95_ms"],
          None, "milliseconds", lambda v: f"{v:.0f}"),
     ]
     fig, axes = plt.subplots(1, 4, figsize=(WIDTH, 2.15), gridspec_kw={"wspace": 0.32})
-    for ax, (letter, title, a, b, of, ylabel, fmt) in zip(axes, panels):
+    for ax, (letter, title, a, b, scale, ylabel, fmt) in zip(axes, panels):
+        if scale:
+            a, b = [scale(v) for v in a], [scale(v) for v in b]
         for x, values, colour in ((0, a, BEFORE), (1, b, AFTER)):
             ax.bar(x, sum(values) / len(values), width=0.62, color=colour, linewidth=0)
             if len(values) > 1:
                 ax.scatter([x - 0.13, x + 0.13], values, s=9, color="white", edgecolor=INK, linewidth=0.6,
                            zorder=3)
-                shown = " / ".join(fmt(v) for v in values)
+                labels = [fmt(v) for v in values]
+                shown = labels[0] if len(set(labels)) == 1 else " / ".join(labels)
             else:
                 shown = fmt(values[0])
-            ax.annotate(shown, (x, max(values)), xytext=(0, 5), textcoords="offset points", ha="center",
-                        va="bottom", fontsize=6.5, color=INK)
-        ax.set_ylim(0, (of if of else max(a + b)) * 1.18)
+            mean = sum(values) / len(values)
+            if letter == "c" and mean > 0.2:          # above the bar the label would cross the ceiling line
+                ax.annotate(shown, (x, min(values)), xytext=(0, -5), textcoords="offset points", ha="center",
+                            va="top", fontsize=6.5, color="white", fontweight="bold")
+            else:
+                ax.annotate(shown, (x, max(values)), xytext=(0, 5), textcoords="offset points", ha="center",
+                            va="bottom", fontsize=6.5, color=INK)
+        ax.set_ylim(0, (1.0 if scale else max(a + b)) * 1.18)
+        if scale:
+            ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0], ["0%", "25%", "50%", "75%", "100%"])
         ax.set_xticks([0, 1], ["not sent", "sent"])
         ax.tick_params(axis="x", length=0)
         ax.tick_params(axis="y", length=2.5)
@@ -139,11 +160,11 @@ def reranking(out):
         ax.set_title(f"({letter}) {title}", loc="left", pad=15, fontweight="bold")
         ax.text(0, 1.03, ylabel, transform=ax.transAxes, fontsize=6.8, color=MUTED, va="bottom")
         if letter == "c":
-            ceiling = data["questions_with_all_support_among_candidates"]
+            ceiling = data["questions_with_all_support_among_candidates"] / questions
             ax.axhline(ceiling, color=MUTED, linewidth=0.8, linestyle=(0, (3, 2)))
-            ax.annotate(f"ceiling {ceiling}", (-0.6, ceiling), xytext=(2, 2), textcoords="offset points",
+            ax.annotate(f"ceiling {pct(ceiling)}", (-0.6, ceiling), xytext=(2, 2), textcoords="offset points",
                         ha="left", va="bottom", fontsize=6.5, color=MUTED)
-    fig.text(0.5, -0.06, "Page images given to the reranker   (bars: mean of two runs; dots and labels: each run)",
+    fig.text(0.5, -0.06, "Page images given to the reranker   (bars: mean of two runs; dots: each run)",
              ha="center", fontsize=7.5, color=INK)
     return save(fig, "reranking_representation", out)
 
@@ -166,9 +187,9 @@ def same_reader(out):
             ax.barh(y, k / n, height=height * 0.86, color=colour, linewidth=0, label=label if i == 0 else None)
             ax.errorbar(k / n, y, xerr=[[k / n - low], [high - k / n]], fmt="none", ecolor=INK, elinewidth=0.6,
                         capsize=1.8, capthick=0.6)
-            ax.annotate(f"{k}/{n}", (high, y), xytext=(4, 0), textcoords="offset points", va="center",
+            ax.annotate(pct(k / n), (high, y), xytext=(4, 0), textcoords="offset points", va="center",
                         fontsize=6.8, color=INK)
-    ax.set_yticks(range(len(groups)), [f"{name} (n={g['cases']})" for name, g in groups])
+    ax.set_yticks(range(len(groups)), [name for name, _ in groups])
     ax.invert_yaxis()
     percent_axis(ax, 1.1)
     ax.set_xlabel("share of cases, with 95% Wilson interval")
@@ -192,9 +213,10 @@ def answers_vs_support(out):
         low, high = wilson(correct, n)
         ax.errorbar(correct / n, i, xerr=[[correct / n - low], [high - correct / n]], fmt="none", ecolor=INK,
                     elinewidth=0.6, capsize=1.8, capthick=0.6)
-        note = f"{correct}/{n} correct, " + ("all supported" if supported == correct else f"{supported} supported")
+        note = f"{pct(correct / n)} correct, " + ("all supported" if supported == correct
+                                                 else f"{pct(supported / n)} supported")
         ax.annotate(note, (high, i), xytext=(4, 0), textcoords="offset points", va="center", fontsize=6.8)
-    ax.set_yticks(range(len(rows)), [f"{r['name']}, n={r['n']}" for r in rows])
+    ax.set_yticks(range(len(rows)), [r["name"] for r in rows])
     ax.invert_yaxis()
     percent_axis(ax, 1.32)
     ax.set_xlabel("share of questions; whisker: 95% Wilson interval on all correct answers")
@@ -223,13 +245,17 @@ def held_back_run(out):
     fig, ax = plt.subplots(figsize=(WIDTH, 0.36 * len(rows) + 0.8))
     dumbbell(ax, rows, "baseline", "final", lambda r, k: r[k] / r["n"], lambda r, k: wilson(r[k], r["n"]))
     for i, row in enumerate(rows):
-        ax.annotate(f"{row['baseline']} → {row['final']} of {row['n']}", (1.0, i), xytext=(6, 0),
-                    textcoords="offset points", va="center", fontsize=6.8, annotation_clip=False)
+        before, after = row["baseline"] / row["n"], row["final"] / row["n"]
+        gain = round(100 * (after - before))
+        ax.annotate(f"{pct(before)} → {pct(after)}", (1.0, i), xytext=(6, 0), textcoords="offset points",
+                    va="center", fontsize=6.8, annotation_clip=False)
+        ax.annotate(f"+{gain} pts" if gain > 0 else f"{gain} pts", (1.0, i), xytext=(58, 0),
+                    textcoords="offset points", va="center", fontsize=6.8, fontweight="bold",
+                    color=AFTER if gain > 0 else MUTED, annotation_clip=False)
     ax.set_yticks(range(len(rows)), [r["name"] for r in rows])
     ax.invert_yaxis()
     percent_axis(ax)
-    ax.set_xlabel("share of the cases each measure applies to, with 95% Wilson interval "
-                  f"({data['cases_per_build']} cases per build)")
+    ax.set_xlabel("share of the cases each measure applies to, with 95% Wilson interval")
     ax.scatter([], [], s=20, color=BEFORE, label="Earlier build")
     ax.scatter([], [], s=20, color=AFTER, label="Final build")
     top_legend(ax)
@@ -249,7 +275,7 @@ def latency_gpu_load(out):
     ax.minorticks_off()
     ax.xaxis.grid(True, color=RULE, linewidth=0.5)
     ax.set_axisbelow(True)
-    ax.set_yticks(range(len(rows)), [f"{r['name']} (n={r['n']})" for r in rows])
+    ax.set_yticks(range(len(rows)), [r["name"] for r in rows])
     ax.invert_yaxis()
     ax.set_xlabel("median seconds per request (log scale)")
     ax.scatter([], [], s=20, color=BEFORE, label="Another job on the GPU")
