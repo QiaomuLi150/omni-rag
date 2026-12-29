@@ -10,9 +10,9 @@
   <a href="pyproject.toml"><img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white"></a>
   <a href="LICENSE"><img alt="Licence: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
   <a href="#quickstart"><img alt="Laptop demo with Docker Compose" src="https://img.shields.io/badge/demo-docker%20compose-2496ED?logo=docker&logoColor=white"></a>
-  <a href="#how-it-works"><img alt="Serving: vLLM" src="https://img.shields.io/badge/serving-vLLM-30A2FF"></a>
-  <a href="#how-it-works"><img alt="Vector search: Qdrant" src="https://img.shields.io/badge/vector%20search-Qdrant-DC244C"></a>
-  <a href="#how-it-works"><img alt="API: FastAPI" src="https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white"></a>
+  <a href="#how-it-works"><img alt="Serving: vLLM" src="https://img.shields.io/badge/vLLM-30A2FF"></a>
+  <a href="#how-it-works"><img alt="Vector search: Qdrant" src="https://img.shields.io/badge/Qdrant-DC244C"></a>
+  <a href="#how-it-works"><img alt="API: FastAPI" src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white"></a>
 </p>
 
 <p>
@@ -46,8 +46,9 @@ LLM-as-a-judge evaluation · FastAPI microservices · Docker Compose · GitHub A
 
 </div>
 
-<sub>Earlier build against final build on 90 held-back cases, answers graded by an AI judge that did not know which
-build wrote them. Authorization figures come from offline fault-injection tests on an earlier build.
+<sub>First two: earlier build against final build on 90 held-back cases, answers graded by an AI judge that did not
+know which build wrote them. Cache: 69 questions asked twice on the final build. Authorization: offline
+fault-injection tests on an earlier build.
 <a href="#results">Builds and conditions for each number</a>.</sub>
 
 <p align="center">
