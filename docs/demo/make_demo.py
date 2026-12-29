@@ -1,6 +1,6 @@
-"""Draw demo.gif and social_preview.png from the page screenshots in stills/.
+"""Draw demo.gif from the page screenshots in stills/.
 
-    python docs/demo/make_demo.py        # needs Pillow and the DejaVu fonts
+    python docs/demo/make_demo.py        # needs Pillow, and Inter or the DejaVu fonts
 
 A still is shown as it is: the script only chooses which part is in view and pans between two parts.  Every word
 it adds is in the dark caption bar above the page, or on a full card that shows no page.
@@ -11,9 +11,12 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
-FONTS = Path("/usr/share/fonts/truetype/dejavu")
+# Inter matches the banner and the social preview; DejaVu Sans is the fallback where Inter is not installed.
+INTER = Path("/usr/share/fonts/opentype/inter")
+DEJAVU = Path("/usr/share/fonts/truetype/dejavu")
 WIDTH, BAR, VIEW = 1010, 96, 600
-INK, MUTED, PAPER, BLUE, RED = "#14213d", "#5b6475", "#ffffff", "#8ecae6", "#b3261e"
+# caption bar in GitHub's dark grey; Okabe-Ito sky blue and vermilion, as in the figures and the banner
+INK, MUTED, PAPER, BLUE, RED = "#1f2328", "#9198a1", "#ffffff", "#56b4e9", "#d55e00"
 TOP = 60  # rows cut from the top of each screenshot
 
 # still, source of the evidence, [(first row in view, seconds, caption, is it a failure)]
@@ -42,7 +45,9 @@ SCENES = [
 
 
 def font(size, bold=False):
-    return ImageFont.truetype(str(FONTS / ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")), size)
+    if INTER.is_dir():
+        return ImageFont.truetype(str(INTER / ("Inter-SemiBold.otf" if bold else "Inter-Regular.otf")), size)
+    return ImageFont.truetype(str(DEJAVU / ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")), size)
 
 
 def page(scene, row, caption, failure, number):
@@ -52,23 +57,25 @@ def page(scene, row, caption, failure, number):
     frame.paste(still.crop((0, row - TOP, WIDTH, row - TOP + VIEW)), (0, BAR))
     draw = ImageDraw.Draw(frame)
     draw.rectangle((0, 0, WIDTH, BAR - 1), fill=RED if failure else INK)
-    draw.text((24, 15), source, font=font(16, True), fill="#ffffff" if failure else BLUE)
-    draw.text((WIDTH - 24, 15), f"{number} / {len(SCENES)}", font=font(16), fill="#ffffff", anchor="ra")
-    draw.text((24, 45), caption, font=font(25, True), fill="#ffffff")
-    assert draw.textlength(caption, font=font(25, True)) <= WIDTH - 48, caption
+    draw.text((24, 16), source, font=font(15, True), fill="#ffffff" if failure else BLUE)
+    draw.text((WIDTH - 24, 16), f"{number} / {len(SCENES)}", font=font(15), fill="#ffffff" if failure else MUTED,
+              anchor="ra")
+    draw.text((24, 44), caption, font=font(27, True), fill="#ffffff")
+    assert draw.textlength(caption, font=font(27, True)) <= WIDTH - 48, caption
     return frame
 
 
 def card(title, lines, footer):
     frame = Image.new("RGB", (WIDTH, BAR + VIEW), INK)
     draw = ImageDraw.Draw(frame)
-    draw.text((60, 90), title, font=font(38, True), fill="#ffffff")
+    draw.rectangle((0, 0, WIDTH, 6), fill=BLUE)
+    draw.text((60, 90), title, font=font(40, True), fill="#ffffff")
     for i, (left, right) in enumerate(lines):
         y = 200 + 62 * i
         draw.text((60, y), left, font=font(22, True), fill=BLUE)
         draw.text((300, y), right, font=font(22), fill="#ffffff")
         assert 300 + draw.textlength(right, font=font(22)) <= WIDTH - 30, right
-    draw.text((60, BAR + VIEW - 78), footer, font=font(17), fill="#c9d3e3", spacing=8)
+    draw.text((60, BAR + VIEW - 78), footer, font=font(17), fill=MUTED, spacing=8)
     return frame
 
 
@@ -96,20 +103,6 @@ def frames():
     ], "A demonstration, not an accuracy measurement. Replies were read by an AI assistant, not a person."), 4000
 
 
-def social_preview():
-    image = Image.new("RGB", (1280, 640), INK)
-    draw = ImageDraw.Draw(image)
-    draw.text((80, 90), "Omni-RAG", font=font(84, True), fill="#ffffff")
-    draw.text((80, 215), "Multimodal RAG that shows what evidence\nreached the model, and what did not",
-              font=font(36), fill="#ffffff", spacing=14)
-    draw.text((80, 350), "Text  ·  Documents & images  ·  Audio  ·  Video", font=font(32, True), fill=BLUE)
-    draw.line((80, 430, 1200, 430), fill="#3b4a6b", width=2)
-    draw.text((80, 460), "Correct media delivered  22/60 → 38/60", font=font(30, True), fill="#ffffff")
-    draw.text((80, 515), "90 held-back cases, two builds. Research prototype: 13 of 18 thresholds, not qualified.",
-              font=font(22), fill="#c9d3e3")
-    image.save(HERE / "social_preview.png", optimize=True)
-
-
 def main():
     images, times = zip(*frames())
     # one palette for the whole file, taken from the frames that stay on screen
@@ -117,10 +110,9 @@ def main():
     sheet = Image.new("RGB", (held[0].width, held[0].height * len(held)))
     for i, im in enumerate(held):
         sheet.paste(im, (0, i * im.height))
-    palette = sheet.quantize(128, method=Image.Quantize.MEDIANCUT)
+    palette = sheet.quantize(256, method=Image.Quantize.MEDIANCUT)
     flat = [im.quantize(palette=palette, dither=Image.Dither.NONE) for im in images]
     flat[0].save(HERE / "demo.gif", save_all=True, append_images=flat[1:], duration=list(times), loop=0, optimize=True)
-    social_preview()
     print(f"{len(images)} frames, {sum(times) / 1000:.1f} s, {(HERE / 'demo.gif').stat().st_size / 1e6:.2f} MB")
 
 

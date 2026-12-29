@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="Omni-RAG: multimodal RAG that tracks evidence from retrieval to the model">
+<rect width="1280" height="640" fill="#f6f8fa"/>
+<rect x="0" y="0" width="1280" height="8" fill="#0072b2"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<text x="80" y="150" font-size="96" font-weight="700" fill="#1f2328" letter-spacing="-2">Omni<tspan fill="#0072b2">-</tspan>RAG</text>
+<text x="84" y="212" font-size="32" fill="#1f2328">Multimodal RAG that tracks evidence from retrieval</text>
+<text x="84" y="254" font-size="32" fill="#1f2328">to the model, and cites it.</text>
+<path d="M386 332.0 C438.0 332.0 482.8 434.0 540 434.0" fill="none" stroke="#8c959f" stroke-width="1.82" opacity="0.8"/>
+<rect x="200" y="312" width="186" height="40" rx="11.7" fill="#ffffff" stroke="#d0d7de"/>
+<g transform="translate(216.9 320.3) scale(1.3)"><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M2 4h14M2 9h14M2 14h9"/></g>
+<text x="254.6" y="339.15" font-size="20.8" fill="#1f2328">Text</text>
+<path d="M386 380.0 C438.0 380.0 482.8 434.0 540 434.0" fill="none" stroke="#8c959f" stroke-width="1.82" opacity="0.8"/>
+<rect x="200" y="360" width="186" height="40" rx="11.7" fill="#ffffff" stroke="#d0d7de"/>
+<g transform="translate(216.9 368.3) scale(1.3)"><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 1h7l5 5v11h-12z M11 1v5h5 M7 10h6 M7 13.5h6"/></g>
+<text x="254.6" y="387.15" font-size="20.8" fill="#1f2328">Documents</text>
+<path d="M386 428.0 C438.0 428.0 482.8 434.0 540 434.0" fill="none" stroke="#8c959f" stroke-width="1.82" opacity="0.8"/>
+<rect x="200" y="408" width="186" height="40" rx="11.7" fill="#ffffff" stroke="#d0d7de"/>
+<g transform="translate(216.9 416.3) scale(1.3)"><rect fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" x="1" y="2" width="16" height="14" rx="2"/><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M2 14l4.5-5 4 4 2.5-2.5 3.5 3.5"/><circle cx="12.5" cy="6.5" r="1.6" fill="#0072b2"/></g>
+<text x="254.6" y="435.15" font-size="20.8" fill="#1f2328">Images</text>
+<path d="M386 476.0 C438.0 476.0 482.8 434.0 540 434.0" fill="none" stroke="#8c959f" stroke-width="1.82" opacity="0.8"/>
+<rect x="200" y="456" width="186" height="40" rx="11.7" fill="#ffffff" stroke="#d0d7de"/>
+<g transform="translate(216.9 464.3) scale(1.3)"><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M1 7V11"/><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 3V15"/><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 6V12"/><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M13 2V16"/><path fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M17 7V11"/></g>
+<text x="254.6" y="483.15" font-size="20.8" fill="#1f2328">Audio</text>
+<path d="M386 524.0 C438.0 524.0 482.8 434.0 540 434.0" fill="none" stroke="#8c959f" stroke-width="1.82" opacity="0.8"/>
+<rect x="200" y="504" width="186" height="40" rx="11.7" fill="#ffffff" stroke="#d0d7de"/>
+<g transform="translate(216.9 512.3) scale(1.3)"><rect fill="none" stroke="#0072b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" x="1" y="3" width="16" height="12" rx="2"/><path d="M7.5 6v6l5-3z" fill="#0072b2"/></g>
+<text x="254.6" y="531.15" font-size="20.8" fill="#1f2328">Video</text>
+<rect x="540" y="386" width="300" height="96" rx="15.6" fill="#e3f1fa" stroke="#0072b2" stroke-width="2.08"/>
+<text x="690.0" y="426.32" font-size="22.1" font-weight="600" fill="#1f2328" text-anchor="middle">Evidence path</text>
+<text x="690.0" y="455.12" font-size="16.9" fill="#59636e" text-anchor="middle">select · deliver · verify</text>
+<path d="M840 434.0H871.2" stroke="#0072b2" stroke-width="2.34"/>
+<path d="M866.0 427.5l9.1 6.5-9.1 6.5z" fill="#0072b2"/>
+<rect x="881.6" y="386" width="230" height="96" rx="15.6" fill="#fcebe0" stroke="#d55e00" stroke-width="2.08"/>
+<text x="996.6" y="426.32" font-size="22.1" font-weight="600" fill="#1f2328" text-anchor="middle">Answer</text>
+<text x="996.6" y="455.12" font-size="16.9" fill="#59636e" text-anchor="middle">cited, or declined</text>
+<text x="84" y="606" font-size="18" fill="#59636e" letter-spacing="0.6">SELF-HOSTED  ·  OPEN-WEIGHT MODELS  ·  RESEARCH PROTOTYPE</text>
+<text x="1196" y="606" font-size="18" fill="#59636e" text-anchor="end">github.com/QiaomuLi150/omni-rag</text>
+</g>
+</svg>

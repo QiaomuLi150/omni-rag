@@ -22,4 +22,7 @@ print or a paper); the system figure also as a 300 dpi PNG for slides. `tests/te
 | `latency_gpu_load` | The same questions with the shared GPU busy and free | Article §7, performance and caching |
 
 Style: 7 in wide, 8 pt DejaVu Sans drawn as outlines, Okabe and Ito's colour-blind-safe blue and vermilion for the
-two conditions, 95% Wilson intervals on every share. Titles are left to the captions in the Markdown.
+two conditions (the same pair as the banner and social preview in `docs/assets/`), GitHub's greys for text and rules,
+95% Wilson intervals on every share, a grey arrow from the first condition to the second, and each panel's unit
+under its heading instead of on a rotated axis label. Titles are left to the captions in the Markdown. The figures
+must be drawn with the matplotlib that `requirements-cpu.lock` pins, or the test above finds them changed.

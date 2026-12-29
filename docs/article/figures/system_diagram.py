@@ -20,7 +20,7 @@ from matplotlib.patches import Ellipse, FancyArrowPatch, FancyBboxPatch, Rectang
 
 WIDTH, HEIGHT, FLOOR = 5.6, 7.95, 0.3
 
-INK, MUTED, RULE = "#1a1a1a", "#5f5f5f", "#c8c8c8"
+INK, MUTED, RULE = "#1f2328", "#59636e", "#d0d7de"
 BLUE = "#0072B2"
 PLAIN, OURS, BAND = "#f4f4f4", "#e3eef7", "#fafafa"
 
@@ -66,7 +66,8 @@ def _arrow(ax, start, end, label=None, side="right", offset=0.06):
     if label:
         mx, my = (start[0] + end[0]) / 2, (start[1] + end[1]) / 2
         if start[1] == end[1]:                                   # horizontal: the label sits above the line
-            ax.text(mx, my + offset, label, ha="center", va="bottom", fontsize=6.3, color=MUTED, zorder=3)
+            ax.text(mx, my + offset, label, ha="center", va="bottom", fontsize=6.3, color=MUTED, fontstyle="italic",
+                    zorder=3)
         else:
             ha = "left" if side == "right" else "right"
             ax.text(mx + (offset if side == "right" else -offset), my, label, ha=ha, va="center", fontsize=6.3,
@@ -118,8 +119,8 @@ def draw(fig):
     _box(ax, RIGHT, rows[7], RW, "Cited answer or refusal", "with its delivery record and telemetry")
     _arrow(ax, (RIGHT, rows[6] - H / 2), (RIGHT, rows[7] + H / 2))
 
-    # legend, in the empty lower left
-    ly = 2.2
+    # legend, just under the ingestion band
+    ly = rows[2] - H / 2 - 0.42
     ax.add_patch(FancyBboxPatch((0.26, ly - 0.06), 0.2, 0.12, boxstyle="round,pad=0,rounding_size=0.02",
                                 facecolor=OURS, edgecolor=BLUE, linewidth=0.9))
     ax.text(0.54, ly, "the evidence path\nthis project adds", fontsize=6.4, color=MUTED, va="center",
