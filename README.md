@@ -42,7 +42,8 @@ is supported by it.
 
 | Right image, audio or video reached the model | Answer correct and backed by what was sent | Repeat reranker calls removed by the cache |
 | :---: | :---: | :---: |
-| **22 → 38** of 60 | **38 → 49** of 84 | **49 of 49** |
+| **37% → 63%** | **45% → 58%** | **100%** |
+| <sub>+27 pts · 22 → 38 of 60 cases</sub> | <sub>+13 pts · 38 → 49 of 84 cases</sub> | <sub>49 of 49 calls</sub> |
 
 </div>
 

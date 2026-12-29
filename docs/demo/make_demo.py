@@ -96,11 +96,13 @@ def frames():
         ("Video", "a 120 s clip of a changing sign"),
     ], "Generated files and short voice recordings, ingested first by a script through the API.\n"
        "Screenshots of one run on real models, 2026-12-28, build be92964. Waiting time is cut."), 4500
-    yield card("7 of 8 interface cases as expected", [
+    yield card("What the run showed", [
+        ("Worked", "text, page images, an attached image, speech, sound"),
+        ("Declined", "a question the stored files cannot answer"),
         ("Failed", "video: right words, wrong time range cited"),
-        ("Not shown", "an invalid attachment, refused before any model call"),
-        ("Status", "research prototype; 13 of 18 thresholds, not qualified"),
-    ], "A demonstration, not an accuracy measurement. Replies were read by an AI assistant, not a person."), 4000
+        ("Status", "research prototype; it missed some pre-set thresholds"),
+    ], "A demonstration, not an accuracy measurement. Replies were read by an AI assistant, not a person.\n"
+       "The counts behind every result are in the evaluation summary."), 4000
 
 
 def main():
