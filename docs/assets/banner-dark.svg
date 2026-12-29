@@ -4,7 +4,7 @@
 <text x="62" y="130" font-size="72" font-weight="700" fill="#e6edf3" letter-spacing="-1">Omni<tspan fill="#56b4e9">-</tspan>RAG</text>
 <text x="66" y="182" font-size="26" fill="#e6edf3">Multimodal RAG that tracks evidence</text>
 <text x="66" y="216" font-size="26" fill="#e6edf3">from retrieval to the model, and cites it.</text>
-<text x="66" y="266" font-size="16" fill="#9198a1" letter-spacing="0.4">SELF-HOSTED  ·  OPEN-WEIGHT MODELS  ·  RESEARCH PROTOTYPE</text>
+<text x="66" y="266" font-size="16" fill="#9198a1" letter-spacing="0.4">SELF-HOSTED  ·  OPEN-WEIGHT MODELS  ·  CITED ANSWERS</text>
 <path d="M850 65.0 C890 65.0 870 160.0 914 160.0" fill="none" stroke="#6e7681" stroke-width="1.4" opacity="0.8"/>
 <rect x="700" y="46" width="150" height="38" rx="9" fill="#0d1117" stroke="#3d444d"/>
 <path fill="none" stroke="#56b4e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M715 60h14M715 65h14M715 70h9"/>
