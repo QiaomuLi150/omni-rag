@@ -59,7 +59,7 @@ def banner(t):
         f'<text x="66" y="182" font-size="26" fill="{t["text"]}">Multimodal RAG that tracks evidence</text>',
         f'<text x="66" y="216" font-size="26" fill="{t["text"]}">from retrieval to the model, and cites it.</text>',
         f'<text x="66" y="266" font-size="16" fill="{t["muted"]}" letter-spacing="0.4">'
-        'SELF-HOSTED  ·  OPEN-WEIGHT MODELS  ·  RESEARCH PROTOTYPE</text>',
+        'SELF-HOSTED  ·  OPEN-WEIGHT MODELS  ·  CITED ANSWERS</text>',
     ]
 
     # Right: five sources -> evidence path -> cited answer.
