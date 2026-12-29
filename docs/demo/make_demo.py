@@ -17,30 +17,30 @@ DEJAVU = Path("/usr/share/fonts/truetype/dejavu")
 WIDTH, BAR, VIEW = 1010, 96, 600
 # caption bar in GitHub's dark grey; Okabe-Ito sky blue and vermilion, as in the figures and the banner
 INK, MUTED, PAPER, BLUE, RED = "#1f2328", "#9198a1", "#ffffff", "#56b4e9", "#d55e00"
-TOP = 60  # rows cut from the top of each screenshot
+TOP = 20  # rows cut from the top of each screenshot
 
 # still, source of the evidence, [(first row in view, seconds, caption, is it a failure)]
 SCENES = [
     ("text", "STORED CORPUS · TEXT", [
-        (610, 3.5, "A cited answer from two maintenance notes", False),
-        (1545, 3.0, "Every passage sent to the model is listed", False)]),
+        (400, 3.5, "A cited answer from two maintenance notes", False),
+        (1260, 3.0, "Every passage sent to the model is listed", False)]),
     ("page", "STORED CORPUS · PAGE IMAGES", [
-        (610, 3.5, "Read from a page image; page 2 is reported as withheld", False),
-        (1500, 3.0, "Citation to page 1, the only page sent to the model", False)]),
+        (400, 3.5, "Read from a page image; page 2 is reported as withheld", False),
+        (1202, 3.0, "Citation to page 1, the only page sent to the model", False)]),
     ("text_image", "ATTACHED IMAGE + STORED TEXT", [
-        (440, 3.0, "Supplied media: a label picture, asked with a text corpus", False),
-        (1065, 3.0, "The label names the pump; the stored note has the interval", False)]),
+        (400, 3.0, "Supplied media: a label picture, asked with a text corpus", False),
+        (1215, 3.0, "The label names the pump; the stored note has the interval", False)]),
     ("speech", "STORED CORPUS · SPEECH", [
-        (680, 3.5, "The answer comes from one of three recordings", False),
-        (1762, 4.0, "Cites dock.wav, 2.4–5.2 s; no other audio was sent", False)]),
+        (400, 3.5, "The answer comes from one of three recordings", False),
+        (1442, 4.0, "Cites dock.wav, 2.4–5.2 s; no other audio was sent", False)]),
     ("sound", "STORED CORPUS · SOUND", [
-        (680, 3.0, "Finds a sound that has no words in it", False),
-        (1785, 3.0, "Cites alarm.wav, 0.0–6.0 s", False)]),
+        (400, 3.0, "Finds a sound that has no words in it", False),
+        (1464, 3.0, "Cites alarm.wav, 0.0–6.0 s", False)]),
     ("video", "STORED CORPUS · VIDEO", [
-        (680, 3.5, "The words are right: the red sign says GATE CLOSED", False),
-        (1610, 5.5, "WRONG CITATION: 16–26 s shows the green sign; red is 80–100 s", True)]),
+        (400, 3.5, "The words are right: the red sign says GATE CLOSED", False),
+        (1150, 5.5, "WRONG CITATION: 0–10 s is green; red is 80–100 s", True)]),
     ("no_evidence", "STORED CORPUS · NO EVIDENCE", [
-        (610, 3.0, "Declines: no answer model was called, nothing is cited", False)]),
+        (400, 3.0, "Declines: no answer model was called, nothing is cited", False)]),
 ]
 
 
@@ -95,7 +95,7 @@ def frames():
         ("Speech", "three spoken sentences"),
         ("Video", "a 120 s clip of a changing sign"),
     ], "Generated files and short voice recordings, ingested first by a script through the API.\n"
-       "Screenshots of one run on real models, 2026-12-28, build be92964. Waiting time is cut."), 4500
+       "Screenshots of one run on real models, 2026-12-29, build 2fd09c0. Waiting time is cut."), 4500
     yield card("What the run showed", [
         ("Worked", "text, page images, an attached image, speech, sound"),
         ("Declined", "a question the stored files cannot answer"),
