@@ -8,6 +8,7 @@ prototype API, never directly to Qdrant or model services.
 from __future__ import annotations
 
 import base64
+from html import escape
 import ipaddress
 import mimetypes
 import os
@@ -26,6 +27,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
+from ui.components import theme  # noqa: E402
 from ui.components.delivery_note import delivery_note, location, media_sent, sent_as  # noqa: E402
 
 
@@ -94,8 +96,8 @@ def _require_loopback_api() -> None:
 
 
 st.set_page_config(
-    page_title="Omni-RAG Prototype",
-    page_icon="🔎",
+    page_title="Omni-RAG · Multimodal RAG console",
+    page_icon=":material/hub:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -395,26 +397,53 @@ def _render_evidence(response: dict[str, Any], evidence: list[dict[str, Any]]) -
                 _render_evidence_item(index, item)
 
 
+def _citation_numbers(citations: list[dict[str, Any]]) -> dict[str, int]:
+    """Number each cited ID once, in the order the reply lists its citations."""
+    numbers: dict[str, int] = {}
+    for citation in citations:
+        cid = str(citation.get("citation_id") or citation.get("candidate_id") or "")
+        if cid and cid not in numbers:
+            numbers[cid] = len(numbers) + 1
+    return numbers
+
+
+def _with_citation_marks(answer: str, citations: list[dict[str, Any]]) -> str:
+    """Show each cited ID in the answer as a numbered badge; the IDs stay listed under Citations.
+
+    Only bracketed IDs that the reply's own citation list names are replaced; any other text is left as it is.
+    """
+    numbers = _citation_numbers(citations)
+    if not numbers:
+        return answer
+
+    def replace(match: re.Match[str]) -> str:
+        ids = [part.strip() for part in match.group(1).split(",")]
+        if not all(part in numbers for part in ids):
+            return match.group(0)
+        return " ".join(f":blue-badge[{numbers[part]}]" for part in ids)
+
+    return re.sub(r"\[([^\[\]\n]{1,300})\]", replace, answer)
+
+
 def _render_result(record: dict[str, Any]) -> None:
     response = record["response"]
     route = response.get("route") or "route unavailable"
     outcome = response.get("outcome") or response.get("status") or "unknown"
     timings = response.get("timings_ms") or {}
-    usage = response.get("usage") or {}
     evidence = response.get("evidence") or []
+    citations = response.get("citations") or []
     declined = _reader_declined(response)
+    status = str(response.get("outcome_class") or outcome)
 
-    st.divider()
-    left, right = st.columns([3, 1])
-    with left:
-        st.subheader("Answer")
+    with st.container(key="omni_answer_card"):
+        theme.answer_header(response, status, str(route))
         answer = response.get("answer") or "The gateway returned no answer text."
         if response.get("outcome_class") in ("DEPENDENCY_FAILURE", "REQUEST_FAILED"):
             st.error(f"**No result: the request failed** (`{response['outcome_class']}`). {answer}")
         elif response.get("abstained"):
             st.info(answer)
         else:
-            st.markdown(answer)
+            st.markdown(_with_citation_marks(str(answer), citations))
         if response.get("degraded"):
             st.warning("A step ran in a lesser way: " + ", ".join(f"`{code}`" for code in response.get("degradations") or []))
         if declined:
@@ -429,21 +458,20 @@ def _render_result(record: dict[str, Any]) -> None:
             st.markdown(f"**Media sent to the model:** {media}.")
         _render_withheld_notice(response, [item for item in evidence if _withheld_reason(item)])
         _render_partial_notice(response)
-    with right:
-        st.metric("Answer status", str(response.get("outcome_class") or outcome))
-        st.caption(f"Gateway outcome: `{outcome}`")
-        st.caption(f"Route: `{route}`")
-        st.caption(f"Round trip: {record['elapsed_ms'] / 1000:.2f} s")
 
     request_id = response.get("request_id") or "unknown"
-    st.caption(f"Request `{request_id}` · server time {timings.get('total_server_ms', 'n/a')} ms")
-    metric_columns = st.columns(3)
-    metric_columns[0].metric("Evidence returned", len(response.get("evidence") or []))
-    metric_columns[1].metric("Citations", len(response.get("citations") or []))
-    metric_columns[2].metric("Application calls", (response.get("usage") or {}).get("model_calls", "n/a"))
+    metric_columns = st.columns([1.6, 1, 1, 1.1])
+    metric_columns[0].metric("Answer status", status)
+    metric_columns[1].metric("Evidence", len(evidence))
+    metric_columns[2].metric("Citations", len(citations))
+    metric_columns[3].metric("Time", f"{record['elapsed_ms'] / 1000:.2f} s")
+    st.caption(f"Request `{request_id}` · gateway outcome `{outcome}` · route `{route}` · server time "
+               f"{timings.get('total_server_ms', 'n/a')} ms · application model calls "
+               f"{(response.get('usage') or {}).get('model_calls', 'n/a')}")
     with st.expander("Request pipeline", expanded=True):
         steps = response.get("public_action_trace") or []
         if steps:
+            theme.trace_timeline(steps)
             st.dataframe(
                 [{
                     "Step": step.get("step"),
@@ -467,16 +495,17 @@ def _render_result(record: dict[str, Any]) -> None:
         for line in _usage_observability(response):
             st.caption(line)
 
-    citations = response.get("citations") or []
     with st.expander(f"Citations ({len(citations)})", expanded=bool(citations)):
         if not citations:
             st.caption("No citations were returned.")
+        numbers = _citation_numbers(citations)
         for citation in citations:
             citation_id = citation.get("citation_id") or citation.get("candidate_id") or "unknown"
             valid = citation.get("citation_valid")
             where = ", ".join(part for part in (citation.get("source_name"), location(citation)) if part)
+            number = numbers.get(str(citation_id))
             st.write(
-                f"`{citation_id}` · {where + ' · ' if where else ''}{citation.get('modality') or 'unknown modality'} · "
+                f"{f':blue-badge[{number}] ' if number else ''}`{citation_id}` · {where + ' · ' if where else ''}{citation.get('modality') or 'unknown modality'} · "
                 f"structurally valid: {valid if valid is not None else 'not reported'}"
             )
         st.caption("Structural citation validity confirms source identity, not factual support.")
@@ -494,12 +523,41 @@ def _render_result(record: dict[str, Any]) -> None:
         st.caption(trace_error)
 
 
+# Questions the sample handbook of the CPU demonstration can answer (deploy/standins/sample).
+DEMO_EXAMPLES = [
+    "How often is pump P-7 serviced?",
+    "Where is the assembly point for a fire alarm?",
+    "Where are forklifts charged?",
+]
+
+
+def _use_example(question: str) -> None:
+    st.session_state["question_text"] = question
+
+
 def _render_ask_tab(corpora: list[dict[str, Any]]) -> None:
+    compose, result = st.columns([5, 7], gap="large")
+    with compose, st.container(key="omni_compose"):
+        _render_ask_form(corpora)
+    with result:
+        last = st.session_state.get("omni_prototype_last")
+        if last:
+            st.caption(f"Last question: {last['mode']} · {last['query']}")
+            _render_result(last)
+        else:
+            with st.container(key="omni_empty"):
+                theme.label("Result")
+                st.markdown("**The cited answer appears here.**")
+                st.caption("With it: the evidence that was sent to the model, the citations it checked, "
+                           "and the time each step of the request took.")
+
+
+def _render_ask_form(corpora: list[dict[str, Any]]) -> None:
     options = {row["scope"]: row for row in corpora if row.get("scope")}
     attachment_contexts = _compatible_attachment_contexts(corpora)
     modes = ["Ask an ingested corpus", "Ask about an image", "Ask about audio", "Ask about video frames"]
-    st.subheader("Ask a question")
-    st.write("Choose where the evidence should come from. Add a text corpus to an image, audio, or video question for cross-modal context.")
+    st.subheader("Ask a question", anchor=False)
+    st.caption("Choose where the evidence should come from. Add a text corpus to an image, audio, or video question for cross-modal context.")
     mode = st.radio("Question source", modes, horizontal=True, key="question_source")
     scope: str | None = None
     upload = None
@@ -546,6 +604,10 @@ def _render_ask_tab(corpora: list[dict[str, Any]]) -> None:
         height=90,
         key="question_text",
     )
+    if scope and str(scope).startswith("proto_demo_handbook"):
+        theme.label("Try one")
+        for number, example in enumerate(DEMO_EXAMPLES):
+            st.button(example, key=f"omni_example_{number}", on_click=_use_example, args=(example,))
     include_evidence = st.checkbox(
         "Show retrieved evidence in the response",
         value=True,
@@ -612,11 +674,6 @@ def _render_ask_tab(corpora: list[dict[str, Any]]) -> None:
             except requests.RequestException as exc:
                 st.error(f"Could not reach the prototype API ({type(exc).__name__}). Check readiness before submitting again.")
 
-    last = st.session_state.get("omni_prototype_last")
-    if last:
-        st.caption(f"Last question: {last['mode']} · {last['query']}")
-        _render_result(last)
-
 
 def _render_ingestion_record(record: dict[str, Any]) -> None:
     result = record.get("result") or record
@@ -659,88 +716,98 @@ def _render_ingestion_record(record: dict[str, Any]) -> None:
 
 
 def _render_ingest_tab() -> None:
-    st.subheader("Build a searchable corpus")
-    st.write(
+    with st.container(key="omni_ingest_form"):
+        _render_ingest_form()
+    previous = st.session_state.get("omni_prototype_last_ingest")
+    if previous:
+        _render_ingestion_record(previous)
+
+
+def _render_ingest_form() -> None:
+    st.subheader("Build a searchable corpus", anchor=False)
+    st.caption(
         "Uploads are stored on this prototype host, split into searchable units, embedded, and indexed in a "
         "new collection for a uniquely named `proto_…` scope. The prototype registry is separate from the "
         "normal serving registry."
     )
     st.caption("Each build creates a new prototype scope. It does not replace existing corpora. Qdrant uses the configured project service; unique names are not a separate Qdrant tenant.")
-    kind_label = st.selectbox(
-        "Indexing profile",
-        ["Text passages", "Visual PDF pages", "Image collection", "Audio recordings", "Video recordings"],
-    )
-    kind = {
-        "Text passages": "text",
-        "Visual PDF pages": "pages",
-        "Image collection": "images",
-        "Audio recordings": "audio",
-        "Video recordings": "video",
-    }[kind_label]
-    suffixes = {
-        "text": TEXT_SUFFIXES,
-        "pages": ["pdf"],
-        "images": IMAGE_SUFFIXES + ["txt"],
-        "audio": AUDIO_SUFFIXES,
-        "video": VIDEO_SUFFIXES,
-    }[kind]
-    upload = st.file_uploader(
-        "Documents",
-        type=suffixes,
-        accept_multiple_files=True,
-        help=(
-            "Audio/video: up to 5 files, 35 MiB each, 70 MiB total, 180 seconds per recording, and 24 total segments. "
-            "Text/images/PDF: up to 50 files, 10 MiB each, 20 MiB total. ZIP archives and CSV files are not accepted."
-        ),
-    )
-    name = st.text_input("New corpus label", placeholder="team_handbook", max_chars=20)
-    st.caption("The API adds a unique suffix to each build; reusing a label creates a separate corpus.")
-    description = st.text_input("Description (optional)", max_chars=160)
-    if kind == "images":
-        elements = False
-        st.caption("Optional `.txt` captions are paired with images that share the same filename stem.")
-    elif kind in {"audio", "video"}:
-        elements = False
-        st.caption(
-            "Media are segmented for native retrieval. Audio uses the local CLAP encoder; video uses the Qwen visual embedder. "
-            "Speech in a recording is also transcribed by the media model (one request per speech span) unless "
-            "transcription is turned off. No answer is generated during indexing."
+    left, right = st.columns(2, gap="large")
+    with left:
+        kind_label = st.selectbox(
+            "Indexing profile",
+            ["Text passages", "Visual PDF pages", "Image collection", "Audio recordings", "Video recordings"],
         )
-        status = st.selectbox(
-            "Rights status",
-            ["needs_review", "cleared", "declared_research_use"],
-            help="Indexing is disabled until you record an authorized internal-processing basis.",
+        kind = {
+            "Text passages": "text",
+            "Visual PDF pages": "pages",
+            "Image collection": "images",
+            "Audio recordings": "audio",
+            "Video recordings": "video",
+        }[kind_label]
+        suffixes = {
+            "text": TEXT_SUFFIXES,
+            "pages": ["pdf"],
+            "images": IMAGE_SUFFIXES + ["txt"],
+            "audio": AUDIO_SUFFIXES,
+            "video": VIDEO_SUFFIXES,
+        }[kind]
+        upload = st.file_uploader(
+            "Documents",
+            type=suffixes,
+            accept_multiple_files=True,
+            help=(
+                "Audio/video: up to 5 files, 35 MiB each, 70 MiB total, 180 seconds per recording, and 24 total segments. "
+                "Text/images/PDF: up to 50 files, 10 MiB each, 20 MiB total. ZIP archives and CSV files are not accepted."
+            ),
         )
-        licence = st.selectbox("License / ownership basis", ["-- choose --", *AV_LICENCES])
-        basis = st.text_input("Rights basis", max_chars=500, placeholder="For example: operator-owned recording; permission granted for internal model processing")
-        rights_source = st.text_input("Rights source (optional)", max_chars=300)
-        attribution = st.text_input("Attribution (optional)", max_chars=300)
-    else:
-        status, licence, basis, rights_source, attribution = None, None, None, None, None
-        elements = st.checkbox(
-            "Index tables and text elements separately when supported",
-            value=True,
-            help="Uses the existing element extractor for Markdown/PDF. JSONL records remain passage-indexed.",
-        )
-
-    files = upload or []
-    total_bytes = sum(len(item.getvalue()) for item in files)
-    max_files = 5 if kind in {"audio", "video"} else 50
-    max_file_bytes = 35 * 1024 * 1024 if kind in {"audio", "video"} else 10 * 1024 * 1024
-    upload_valid = len(files) <= max_files and all(len(item.getvalue()) <= max_file_bytes for item in files)
-    if files:
-        st.caption(f"{len(files)} file(s) · {total_bytes / (1024 * 1024):.2f} MiB")
-        st.dataframe(
-            [{"File": item.name, "Size": f"{len(item.getvalue()) / 1024:.1f} KiB"} for item in files],
-            hide_index=True,
-            use_container_width=True,
-        )
-        if len(files) > max_files:
-            st.error(f"This profile accepts at most {max_files} files per build.")
-        elif any(len(item.getvalue()) > max_file_bytes for item in files):
-            st.error(f"Each file must be at most {max_file_bytes // (1024 * 1024)} MiB for this profile.")
-    if not PROTOTYPE_API_KEY:
-        st.warning("The prototype API key is not configured for the Streamlit process.")
+        files = upload or []
+        total_bytes = sum(len(item.getvalue()) for item in files)
+        max_files = 5 if kind in {"audio", "video"} else 50
+        max_file_bytes = 35 * 1024 * 1024 if kind in {"audio", "video"} else 10 * 1024 * 1024
+        upload_valid = len(files) <= max_files and all(len(item.getvalue()) <= max_file_bytes for item in files)
+        if files:
+            st.caption(f"{len(files)} file(s) · {total_bytes / (1024 * 1024):.2f} MiB")
+            st.dataframe(
+                [{"File": item.name, "Size": f"{len(item.getvalue()) / 1024:.1f} KiB"} for item in files],
+                hide_index=True,
+                use_container_width=True,
+            )
+            if len(files) > max_files:
+                st.error(f"This profile accepts at most {max_files} files per build.")
+            elif any(len(item.getvalue()) > max_file_bytes for item in files):
+                st.error(f"Each file must be at most {max_file_bytes // (1024 * 1024)} MiB for this profile.")
+        if not PROTOTYPE_API_KEY:
+            st.warning("The prototype API key is not configured for the Streamlit process.")
+    with right:
+        name = st.text_input("New corpus label", placeholder="team_handbook", max_chars=20)
+        st.caption("The API adds a unique suffix to each build; reusing a label creates a separate corpus.")
+        description = st.text_input("Description (optional)", max_chars=160)
+        if kind == "images":
+            elements = False
+            st.caption("Optional `.txt` captions are paired with images that share the same filename stem.")
+        elif kind in {"audio", "video"}:
+            elements = False
+            st.caption(
+                "Media are segmented for native retrieval. Audio uses the local CLAP encoder; video uses the Qwen visual embedder. "
+                "Speech in a recording is also transcribed by the media model (one request per speech span) unless "
+                "transcription is turned off. No answer is generated during indexing."
+            )
+            status = st.selectbox(
+                "Rights status",
+                ["needs_review", "cleared", "declared_research_use"],
+                help="Indexing is disabled until you record an authorized internal-processing basis.",
+            )
+            licence = st.selectbox("License / ownership basis", ["-- choose --", *AV_LICENCES])
+            basis = st.text_input("Rights basis", max_chars=500, placeholder="For example: operator-owned recording; permission granted for internal model processing")
+            rights_source = st.text_input("Rights source (optional)", max_chars=300)
+            attribution = st.text_input("Attribution (optional)", max_chars=300)
+        else:
+            status, licence, basis, rights_source, attribution = None, None, None, None, None
+            elements = st.checkbox(
+                "Index tables and text elements separately when supported",
+                value=True,
+                help="Uses the existing element extractor for Markdown/PDF. JSONL records remain passage-indexed.",
+            )
 
     av_upload = kind in {"audio", "video"}
     max_build_bytes = 70 * 1024 * 1024 if av_upload else MAX_INGESTION_BYTES
@@ -815,58 +882,78 @@ def _render_ingest_tab() -> None:
             except requests.RequestException as exc:
                 st.error(f"Could not reach the prototype API ({type(exc).__name__}). Check readiness before resubmitting.")
 
-    previous = st.session_state.get("omni_prototype_last_ingest")
-    if previous:
-        _render_ingestion_record(previous)
 
 
 def _render_corpus_tab(corpora: list[dict[str, Any]]) -> None:
-    st.subheader("Corpus library")
-    st.write("These are the prototype corpora available to this local app. They are separate registry entries; each build creates a new scope.")
-    left, right = st.columns([3, 1])
-    with left:
-        st.metric("Prototype corpora", len(corpora))
-    with right:
+    head, refresh = st.columns([4, 1], vertical_alignment="bottom")
+    with head:
+        st.subheader("Corpus library", anchor=False)
+        st.caption("These are the prototype corpora available to this local app. They are separate registry entries; each build creates a new scope.")
+    with refresh:
         if st.button("Refresh list", use_container_width=True):
             st.rerun()
+    modalities = sorted({str(row.get("modality") or "unknown") for row in corpora})
+    counts = st.columns(3)
+    counts[0].metric("Prototype corpora", len(corpora))
+    counts[1].metric("Modalities", len(modalities))
+    counts[2].metric("Text corpora", len([row for row in corpora if row.get("modality") == "text"]))
     if not corpora:
         st.info("No prototype corpora yet. Open **Ingest documents** to add a source.")
         return
-    st.dataframe(
-        [{
-            "Corpus scope": row.get("scope", ""),
-            "Modality": row.get("modality", "unknown"),
-            "Description": row.get("description") or "—",
-            "Qdrant collection": row.get("collection") or "—",
-        } for row in corpora],
-        hide_index=True,
-        use_container_width=True,
-    )
+    grid = st.columns(3)
+    for number, row in enumerate(corpora):
+        with grid[number % 3], st.container(key=f"omni_corpus_{number}"):
+            theme.corpus_card_header(row)
+            if row.get("collection"):
+                st.caption(f"Qdrant collection `{row['collection']}`")
+    with st.expander("Table view"):
+        st.dataframe(
+            [{
+                "Corpus scope": row.get("scope", ""),
+                "Modality": row.get("modality", "unknown"),
+                "Description": row.get("description") or "—",
+                "Qdrant collection": row.get("collection") or "—",
+            } for row in corpora],
+            hide_index=True,
+            use_container_width=True,
+        )
     st.caption("The library lists prototype-created corpora only. It does not expose unrelated production scopes.")
 
 
+def _key_state(configured: bool, on: str = "Configured", off: str = "Not set") -> str:
+    return theme.pill(on, "good") if configured else theme.pill(off, "muted")
+
+
 def main() -> None:
-    st.title("Omni-RAG")
-    st.caption("Multimodal retrieval-augmented assistant · build a private prototype corpus, ask questions, inspect the evidence path")
-    overview = st.columns(3)
-    overview[0].markdown("**1 · Add data**  \nUpload text, PDFs, images, audio, or video")
-    overview[1].markdown("**2 · Retrieve evidence**  \nChoose a corpus or attach media")
-    overview[2].markdown("**3 · Review the answer**  \nInspect citations, latency, and pipeline stages")
+    theme.apply()
+    with st.container(key="omni_hero"):
+        pitch, flow = st.columns([3, 2], gap="large")
+        with pitch:
+            theme.hero_intro()
+            st.title("Omni-RAG", anchor=False)
+            theme.hero_body()
+        with flow:
+            theme.hero_flow()
 
     with st.sidebar:
-        st.subheader("Connection status")
-        st.caption(f"API endpoint: `{_api_endpoint_label(API_BASE_URL)}`")
+        theme.sidebar_brand()
+        theme.label("Connection")
+        endpoint = _api_endpoint_label(API_BASE_URL)
+        operator_trace_key = str(st.session_state.get("omni_operator_trace_key") or "")
+        theme.status_rows([
+            ("API endpoint", f"<code>{escape(endpoint)}</code>"),
+            ("Prototype API key", _key_state(bool(PROTOTYPE_API_KEY))),
+            ("Search API key", _key_state(bool(API_KEY))),
+            ("Operator diagnostics", _key_state(bool(operator_trace_key), "Enabled", "Hidden")),
+        ])
         if not API_BASE_IS_LOOPBACK:
             st.error("Safety lock: this prototype only sends data to a loopback IP. Update SEARCH_API_BASE_URL.")
-        st.caption("Search API key: configured" if API_KEY else "Search API key: not configured")
-        st.caption("Prototype API key: configured" if PROTOTYPE_API_KEY else "Prototype API key: not configured")
         operator_trace_key = st.text_input(
             "Operator trace key (optional)",
             type="password",
             key="omni_operator_trace_key",
             help="Used only for this Streamlit session. It is sent separately from the prototype API key.",
         )
-        st.caption("Operator diagnostics: enabled for this session" if operator_trace_key else "Operator diagnostics: hidden")
         if st.button("Check API readiness", use_container_width=True, disabled=not PROTOTYPE_API_KEY or not API_BASE_IS_LOOPBACK):
             try:
                 _require_loopback_api()
@@ -888,8 +975,14 @@ def main() -> None:
             except requests.RequestException as exc:
                 st.error(f"Prototype API unavailable ({type(exc).__name__}).")
         st.caption("The UI does not retry requests. After a timeout, check request status before resubmitting.")
+        if theme.demo_mode():
+            st.divider()
+            theme.note("Stand-in models",
+                       "Word hashing for search, word overlap for reranking and extractive answers, with no model "
+                       "weights. The page shows the real request path, not answer quality.")
         st.divider()
         st.caption("Prototype uploads are stored on this host. Audio/video builds require documented processing rights.")
+        theme.links()
 
     try:
         corpora = _list_corpora()
@@ -897,7 +990,9 @@ def main() -> None:
         corpora = []
         st.warning(f"The prototype API is not ready ({type(exc).__name__}). Use the sidebar readiness check.")
 
-    ask_tab, ingest_tab, corpus_tab = st.tabs(["Ask a question", "Ingest documents", "Corpus library"])
+    ask_tab, ingest_tab, corpus_tab = st.tabs([
+        ":material/forum: Ask a question", ":material/upload_file: Ingest documents",
+        ":material/library_books: Corpus library"])
     with ask_tab:
         _render_ask_tab(corpora)
     with ingest_tab:
@@ -918,6 +1013,7 @@ def main() -> None:
             "- Uploaded source files and derived PDF images persist on the prototype host. Corpus builds create new collections and never replace an existing scope.\n"
             "- Citation authorization is structural; it does not prove the cited source factually supports the answer."
         )
+    theme.footer()
 
 
 if __name__ == "__main__":

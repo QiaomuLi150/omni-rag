@@ -30,6 +30,8 @@ COPY src ./src
 COPY config ./config
 COPY scripts ./scripts
 COPY ui ./ui
+# Page theme for the Streamlit pages (read from the working directory).
+COPY .streamlit ./.streamlit
 # Stand-in models and sample corpus for the CPU demonstration (compose profile "demo").
 COPY deploy/standins ./deploy/standins
 

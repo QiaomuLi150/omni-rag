@@ -13,6 +13,13 @@ docker compose --profile demo up --build
 Then open <http://127.0.0.1:8501>, pick **Ask an ingested corpus**, choose `demo_handbook` and ask, for example,
 "Where are forklifts charged?" or "Where do visitors sign in?". A question the handbook cannot answer is declined.
 You can also upload your own `.txt` or `.md` files in **Ingest documents**.
+The page offers three of these questions as buttons under the question box.
+
+<p align="center">
+  <img alt="The demo page answering 'How often is pump P-7 serviced?' from the sample handbook with stand-in models: a cited answer, status cards, the request pipeline and the citation list." src="demo/ui/answer.png" width="100%">
+</p>
+<p align="center"><sub>The laptop demo with stand-in models (word-hashing search and extractive answers, no weights). The badge
+in the answer is citation 1, listed under Citations. Screenshot taken on 2026-12-29.</sub></p>
 
 The `demo` service runs three things in one container, because the page and the prototype API talk over loopback only:
 
