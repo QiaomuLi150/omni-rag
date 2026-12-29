@@ -34,6 +34,11 @@ once against the real models on commit `be92964`, with generated files and three
 - Script: 28 embedding, 7 reranker, 9 media-model (4 of them transcriptions) and 1 text-reader requests. Page: 0
   embedding (the queries were cached), 7 reranker, 5 media-model, 1 text-reader. No retries. The answers were read by
   an AI assistant, not by a person. It is a demonstration, not an accuracy measurement.
+- **Second run, 2026-12-29, on `2fd09c0`** (the redesigned page, same files and questions). The script gave 7 of 9: video
+  failed, and the text case failed with `DEPENDENCY_FAILURE` because the text model's server had crashed. With that
+  server restarted, the text case was sent once more and passed. The page was then asked seven of its questions, without
+  the invalid attachment: 6 of 7 had the expected shape. **Video failed the same way in both,** citing 0–10 s. The
+  [animation and screenshots](demo/README.md) are from this run.
 
 ## Which combinations are supported
 
