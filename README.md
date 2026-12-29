@@ -212,7 +212,7 @@ intervals.*
 ### Demonstration
 
 The [real-model demonstration](docs/DEMONSTRATION_GUIDE.md) uses generated files and short spoken recordings:
-**89% of script cases and 88% of Streamlit cases** had the expected reply shape.
+**89% of script cases and 88% of Streamlit cases** had the expected reply shape in the first run.
 
 Most cases are **corpus RAG**: files are ingested first and the question is answered from what is retrieved. In
 **supplied-media QA** the file comes with the question; the demonstration covers this together with a stored text corpus.
