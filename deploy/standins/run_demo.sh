@@ -11,6 +11,8 @@ export SEARCH_API_BASE_URL="http://127.0.0.1:8005"
 export EMBEDDING_SERVICE_URL="http://127.0.0.1:8001" RERANKER_SERVICE_URL="http://127.0.0.1:8002"
 export GENERATION_SERVICE_URL="http://127.0.0.1:8003" GENERATION_MODEL_ID="standin"
 export GENERATION_VISION_URL="http://127.0.0.1:8004" MMR_MINICPMO_BASE_URL="http://127.0.0.1:8004"
+# Tells the page to say that it runs on stand-in models.
+export OMNI_RAG_DEMO_MODE=standin
 export MMR_AV_TRANSCRIPTS="${MMR_AV_TRANSCRIPTS:-0}"
 export MMR_MEDIA_ROOTS="${MMR_MEDIA_ROOTS:-/app/data/corpora}"
 mkdir -p "${MMR_MEDIA_ROOTS%%:*}"
